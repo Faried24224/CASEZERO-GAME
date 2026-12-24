@@ -1,0 +1,151 @@
+import type { CaseKey, GenericAlibi, GenericCaseBundle } from './types'
+
+export const DAILY_HINT_STORAGE_KEY = 'casezero:daily-hint:v1'
+
+export type DailyHintRecord = {
+  date: string
+  used: boolean
+  hintText: string | null
+  caseKey: CaseKey | null
+}
+
+/** Local calendar date key (YYYY-MM-DD) so daily hint resets cleanly each day. */
+export function getTodayKey(): string {
+  const d = new Date()
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+export function loadDailyHintState(): DailyHintRecord {
+  const today = getTodayKey()
+  if (typeof window === 'undefined') {
+    return { date: today, used: false, hintText: null, caseKey: null }
+  }
+  try {
+    const raw = window.localStorage.getItem(DAILY_HINT_STORAGE_KEY)
+    if (!raw) return { date: today, used: false, hintText: null, caseKey: null }
+    const parsed = JSON.parse(raw) as Partial<DailyHintRecord>
+    if (parsed.date !== today) {
+      // New calendar day — reset automatically
+      return { date: today, used: false, hintText: null, caseKey: null }
+    }
+    return {
+      date: today,
+      used: Boolean(parsed.used),
+      hintText: typeof parsed.hintText === 'string' ? parsed.hintText : null,
+      caseKey: parsed.caseKey === 'cz-0001' || parsed.caseKey === 'cz-0002' ? parsed.caseKey : null,
+    }
+  } catch {
+    return { date: today, used: false, hintText: null, caseKey: null }
+  }
+}
+
+export function saveDailyHintState(record: DailyHintRecord) {
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(DAILY_HINT_STORAGE_KEY, JSON.stringify(record))
+  } catch {
+    // ignore storage errors
+  }
+}
+
+/**
+ * Generates a fair, spoiler-free investigative hint from Inspector Hale Rourke
+ * based strictly on what the player has not yet uncovered in the active case.
+ * Never reveals the culprit outright and costs $0 in API calls.
+ */
+export function computeInspectorHint(params: {
+  bundle: GenericCaseBundle
+  explored: string[]
+  discovered: string[]
+  inspectedClues: string[]
+  discoveredCharacters: string[]
+  interviewedCharacters: string[]
+  alibis: GenericAlibi[]
+}): string {
+  const {
+    bundle,
+    explored,
+    discovered,
+    inspectedClues,
+    discoveredCharacters,
+    interviewedCharacters,
+    alibis,
+  } = params
+
+  // 1. Check for unexplored locations first
+  const unexploredLoc = bundle.locations.find((l) => !explored.includes(l.id))
+  if (unexploredLoc) {
+    return bundle.id === 'cz-0002'
+      ? `Rourke lowers his signal scanner: "You're still missing ground truth, Detective. Get eyes on ${unexploredLoc.name} — ${unexploredLoc.description.toLowerCase()} Don't trust any tape until you've cleared every room."`
+      : `Rourke taps the map on his desk: "Don't stare at the same corkboard all night, rookie. You haven't swept ${unexploredLoc.name} yet. Send a team there and pull every record you can."`
+  }
+
+  // 2. Check for discovered clues the player hasn't opened/inspected closely (especially audio forensics)
+  const uninspectedAudio = bundle.clues.find(
+    (c) => discovered.includes(c.id) && c.audioForensics && !inspectedClues.includes(c.id),
+  )
+  if (uninspectedAudio) {
+    return bundle.id === 'cz-0002'
+      ? `Rourke leans over the audio deck: "You logged ${uninspectedAudio.title}, Detective, but you haven't actually run it through the Audio Forensics Lab. Play it closely — try reversing the track or aligning the scrambled packets."`
+      : `Rourke nods toward the evidence tray: "You pulled ${uninspectedAudio.title}, rookie, but never played it back. Listen closely to the timestamps and what's behind the voices."`
+  }
+
+  const uninspected = bundle.clues.find((c) => discovered.includes(c.id) && !inspectedClues.includes(c.id))
+  if (uninspected) {
+    return `Rourke slides a file forward: "Read the fine print on ${uninspected.title} (${uninspected.kind}). Details buried on the back of a log beat ten guesses in an interrogation room."`
+  }
+
+  // 3. Check for discovered characters not yet interviewed
+  const uninterviewed = bundle.characters.find(
+    (c) => c.id !== 'rourke' && discoveredCharacters.includes(c.id) && !interviewedCharacters.includes(c.id),
+  )
+  if (uninterviewed) {
+    return `Rourke rubs the back of his neck: "You unlocked ${uninterviewed.name}'s file (${uninterviewed.role}), yet nobody's sat across from them. Ask what they saw and press them with your recovered logs."`
+  }
+
+  // 4. Check for unverified key alibis
+  const unverifiedKey = bundle.keyAlibiChecks.find((check) => {
+    const alibi = alibis.find((a) => a.characterId === check.characterId)
+    return !alibi || alibi.status === 'unverified'
+  })
+  if (unverifiedKey) {
+    const ch = bundle.characters.find((c) => c.id === unverifiedKey.characterId)
+    return `Rourke circles a line on the Alibis chart: "One claim is still hanging loose — ${ch?.name ?? unverifiedKey.label}. Cross-check their time window against your verified evidence pins before trusting a word."`
+  }
+
+  // 5. All major leads explored — give a sharp closing deduction nudge without naming the culprit
+  if (bundle.id === 'cz-0002') {
+    return `Rourke sets his coffee down: "Every piece is on your board, Detective. Ask yourself two questions: why did nobody hear the 02:17 clip live, and which station key signed both the offline cache and the Relay 4 vocoder patch?"`
+  }
+  return `Rourke leans back and sighs: "You've got the whole board lit up, rookie. Put three threads together: who could reach a sealed penthouse remotely, whose legacy key was never revoked, and who lost billions on the patent."`
+}
+
+export function getInspectorBriefingIntro(caseKey: CaseKey): {
+  headline: string
+  briefingLines: string[]
+  suspectLeadNote: string
+} {
+  if (caseKey === 'cz-0002') {
+    return {
+      headline: 'Precinct 9 Intake Briefing — Night Signal FM',
+      briefingLines: [
+        'Listen up, Detective. Four days after we closed the Kade tower murder, late-night radio host Elias Voss vanished off the air.',
+        'At 02:17 AM, thousands of listeners woke up with a 43-second warning from Elias cached on their phones — telling them not to trust the recording and not to play it backwards. Problem is, nobody remembers hearing it live.',
+        'Three days later, Night Signal FM got a fresh plea for help in Elias’s voice. I brought in four persons of interest for questioning. None of them are clean until their clocks and carrier logs match.',
+      ],
+      suspectLeadNote: 'Suspects Detained / Brought In for Questioning',
+    }
+  }
+  return {
+    headline: 'Precinct 9 Intake Briefing — Aether Tower',
+    briefingLines: [
+      'Glad you’re on shift, Detective. Chief neural architect Dr. Silas Kade was found dead inside Penthouse 404 — top floor of Aether Tower, locked from the inside.',
+      'No gun, no knife, no broken glass. His own Soul Splicer neural implant fried him right in his chair just before midnight, and his household android went blank right as it happened.',
+      'I’ve had patrol bring in our primary suspects for questioning. Remember: everybody in this tower has a secret, so don’t chase the loud lie until you prove who had the window and the key.',
+    ],
+    suspectLeadNote: 'Suspects Detained / Brought In for Questioning',
+  }
+}

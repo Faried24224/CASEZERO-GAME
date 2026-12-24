@@ -8,6 +8,7 @@ import {
   Check,
   Database,
   FileSearch,
+  Lightbulb,
   Mic,
   MicOff,
   Play,
@@ -55,6 +56,7 @@ function ChatWindow({ characterId }: { characterId: string }) {
     statements,
     playerProfile,
     difficulty,
+    dailyHint,
     getCharacter,
   } = useGame()
   const character = getCharacter(characterId)
@@ -438,6 +440,25 @@ function ChatWindow({ characterId }: { characterId: string }) {
               </button>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* Quick Free Daily Hint shortcut when consulting Inspector Hale Rourke */}
+      {characterId === 'rourke' && (
+        <div className="flex items-center justify-between gap-2 border-t border-primary/40 bg-primary/10 px-3 py-1.5">
+          <span className="flex items-center gap-1.5 text-[10px] text-foreground">
+            <Lightbulb className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+            {dailyHint.used
+              ? 'Today’s free hint claimed (resets tomorrow).'
+              : '1 free daily hint ready from Insp. Rourke.'}
+          </span>
+          <button
+            type="button"
+            onClick={() => dispatch({ type: 'setHintModalOpen', open: true })}
+            className="shrink-0 rounded-sm border border-primary/70 bg-background px-2 py-0.5 font-display text-[9px] font-bold uppercase tracking-wider text-primary hover:bg-primary hover:text-primary-foreground"
+          >
+            {dailyHint.used ? 'View Hint' : 'Get Hint'}
+          </button>
         </div>
       )}
 

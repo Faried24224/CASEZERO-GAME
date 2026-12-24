@@ -24,6 +24,13 @@ import {
   type CareerRecord,
   type SolvedCaseRecord,
 } from '@/lib/cases/registry'
+import {
+  computeInspectorHint,
+  getTodayKey,
+  loadDailyHintState,
+  saveDailyHintState,
+  type DailyHintRecord,
+} from '@/lib/cases/hint-engine'
 
 export type BoardItem = { id: string; type: 'clue' | 'character'; x: number; y: number }
 export type BoardLink = { from: string; to: string }
@@ -67,18 +74,25 @@ type State = PersistedSlice & {
   dossierCharacterId: string | null
   alibiBoardOpen: boolean
   notebookOpen: boolean
+  briefingOpen: boolean
+  hintModalOpen: boolean
+  dailyHint: DailyHintRecord
   career: CareerRecord
   discoveryNotice: string | null
 }
 
 type Action =
-  | { type: 'switchCase'; caseKey: CaseKey; hydrated?: Partial<PersistedSlice>; showIntro?: boolean }
+  | { type: 'switchCase'; caseKey: CaseKey; hydrated?: Partial<PersistedSlice>; showIntro?: boolean; showBriefing?: boolean }
   | { type: 'hydrate'; data: Partial<PersistedSlice> }
   | { type: 'hydrateProfile'; profile: PlayerProfile | null }
   | { type: 'hydrateCareer'; career: CareerRecord }
+  | { type: 'hydrateDailyHint'; hint: DailyHintRecord }
   | { type: 'recordSolvedCase'; record: SolvedCaseRecord }
   | { type: 'accept'; profile: PlayerProfile; caseKey?: CaseKey }
   | { type: 'openCaseSelector' }
+  | { type: 'setBriefingOpen'; open: boolean }
+  | { type: 'setHintModalOpen'; open: boolean }
+  | { type: 'setDailyHint'; hint: DailyHintRecord }
   | { type: 'explore'; location: string }
   | { type: 'recordInterview'; id: string }
   | { type: 'recordPresentedEvidence'; characterId: string; clueId: string }
@@ -175,6 +189,9 @@ function initialStateForCase(
     dossierCharacterId: null,
     alibiBoardOpen: false,
     notebookOpen: false,
+    briefingOpen: false,
+    hintModalOpen: false,
+    dailyHint: { date: getTodayKey(), used: false, hintText: null, caseKey: null },
     career: preservedCareer,
     discoveryNotice: null,
     showGrid: true,
@@ -376,7 +393,9 @@ function reducer(state: State, action: Action): State {
       const hydrated = action.hydrated ? hydrateState(fresh, action.hydrated) : fresh
       return {
         ...hydrated,
-        accepted: action.showIntro ? false : hydrated.accepted,
+        accepted: action.showIntro ? false : action.showBriefing ? true : hydrated.accepted,
+        briefingOpen: Boolean(action.showBriefing),
+        dailyHint: state.dailyHint,
         playerProfile: state.playerProfile ?? hydrated.playerProfile,
       }
     }
@@ -386,10 +405,28 @@ function reducer(state: State, action: Action): State {
       return action.profile ? { ...state, playerProfile: action.profile } : state
     case 'hydrateCareer':
       return { ...state, career: action.career }
+    case 'hydrateDailyHint':
+      return { ...state, dailyHint: action.hint }
+    case 'setDailyHint':
+      return { ...state, dailyHint: action.hint }
     case 'recordSolvedCase':
       return { ...state, career: saveSolvedCase(action.record) }
     case 'openCaseSelector':
-      return { ...state, accepted: false, activeChat: null, openClue: null, dossierOpen: false, alibiBoardOpen: false, notebookOpen: false }
+      return {
+        ...state,
+        accepted: false,
+        briefingOpen: false,
+        hintModalOpen: false,
+        activeChat: null,
+        openClue: null,
+        dossierOpen: false,
+        alibiBoardOpen: false,
+        notebookOpen: false,
+      }
+    case 'setBriefingOpen':
+      return { ...state, briefingOpen: action.open }
+    case 'setHintModalOpen':
+      return { ...state, hintModalOpen: action.open }
     case 'setNotebookOpen':
       return { ...state, notebookOpen: action.open }
     case 'accept': {
@@ -401,13 +438,13 @@ function reducer(state: State, action: Action): State {
         const fresh = initialStateForCase(targetKey, state.caseId + 1, action.profile, state.career)
         const base = stored ? hydrateState(fresh, stored) : fresh
         return applyDifficultyStarter(
-          { ...base, accepted: true, playerProfile: action.profile },
+          { ...base, accepted: true, briefingOpen: true, dailyHint: state.dailyHint, playerProfile: action.profile },
           targetBundle,
           action.profile.difficulty,
         )
       }
       return applyDifficultyStarter(
-        { ...state, accepted: true, playerProfile: action.profile },
+        { ...state, accepted: true, briefingOpen: true, playerProfile: action.profile },
         bundle,
         action.profile.difficulty,
       )
@@ -617,7 +654,8 @@ type GameContextValue = State & {
   difficulty: Difficulty
   dispatch: React.Dispatch<Action>
   explore: (location: string) => void
-  switchCase: (caseKey: CaseKey, showIntro?: boolean) => void
+  switchCase: (caseKey: CaseKey, showIntro?: boolean, showBriefing?: boolean) => void
+  requestDailyHint: () => { text: string; alreadyUsed: boolean }
   getCharacter: (id: string) => GenericCharacter | undefined
   getClue: (id: string) => GenericClue | undefined
   getCharacterStatus: (id: string) => InvestigationStatus
@@ -629,17 +667,19 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, 'cz-0001' as CaseKey, (k) => initialStateForCase(k))
   const hydratedRef = useRef(false)
 
-  // Hydrate persisted active case, profile, and career cleanly on client after mount
+  // Hydrate persisted active case, profile, career, and daily hint cleanly on client after mount
   useEffect(() => {
     try {
       const savedActiveCase = window.localStorage.getItem(ACTIVE_CASE_STORAGE_KEY)
       const caseKey: CaseKey = isValidCaseKey(savedActiveCase) ? savedActiveCase : 'cz-0001'
       const savedProfile = readStoredProfile()
       const savedCareer = loadCareerRecord()
+      const savedHint = loadDailyHintState()
       const savedSlice = readStoredSlice(caseKey)
 
       if (savedProfile) dispatch({ type: 'hydrateProfile', profile: savedProfile })
       dispatch({ type: 'hydrateCareer', career: savedCareer })
+      dispatch({ type: 'hydrateDailyHint', hint: savedHint })
       if (caseKey !== 'cz-0001') {
         dispatch({ type: 'switchCase', caseKey, hydrated: savedSlice })
       } else if (savedSlice) {
@@ -714,10 +754,45 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const explore = useCallback((location: string) => dispatch({ type: 'explore', location }), [])
 
-  const switchCase = useCallback((caseKey: CaseKey, showIntro = false) => {
+  const switchCase = useCallback((caseKey: CaseKey, showIntro = false, showBriefing = false) => {
     const stored = readStoredSlice(caseKey)
-    dispatch({ type: 'switchCase', caseKey, hydrated: stored, showIntro })
+    dispatch({ type: 'switchCase', caseKey, hydrated: stored, showIntro, showBriefing })
   }, [])
+
+  const requestDailyHint = useCallback(() => {
+    const current = loadDailyHintState()
+    if (current.used && current.hintText) {
+      dispatch({ type: 'hydrateDailyHint', hint: current })
+      return { text: current.hintText, alreadyUsed: true }
+    }
+    const text = computeInspectorHint({
+      bundle: activeCase,
+      explored: state.explored,
+      discovered,
+      inspectedClues: state.inspectedClues,
+      discoveredCharacters: state.discoveredCharacters,
+      interviewedCharacters: state.interviewedCharacters,
+      alibis: state.alibis,
+    })
+    const next: DailyHintRecord = {
+      date: getTodayKey(),
+      used: true,
+      hintText: text,
+      caseKey: state.caseKey,
+    }
+    saveDailyHintState(next)
+    dispatch({ type: 'setDailyHint', hint: next })
+    return { text, alreadyUsed: false }
+  }, [
+    activeCase,
+    discovered,
+    state.explored,
+    state.inspectedClues,
+    state.discoveredCharacters,
+    state.interviewedCharacters,
+    state.alibis,
+    state.caseKey,
+  ])
 
   const getCharacter = useCallback(
     (id: string) => activeCase.characters.find((c) => c.id === id),
@@ -744,11 +819,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
       dispatch,
       explore,
       switchCase,
+      requestDailyHint,
       getCharacter,
       getClue,
       getCharacterStatus,
     }),
-    [state, activeCase, discovered, difficulty, explore, switchCase, getCharacter, getClue, getCharacterStatus],
+    [state, activeCase, discovered, difficulty, explore, switchCase, requestDailyHint, getCharacter, getClue, getCharacterStatus],
   )
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>

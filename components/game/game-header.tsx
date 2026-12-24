@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { BookOpen, Fingerprint, Layers, Zap, ZapOff } from 'lucide-react'
+import { BookOpen, Fingerprint, Layers, Lightbulb, Zap, ZapOff } from 'lucide-react'
 import { DIFFICULTY_CONFIG } from '@/lib/case-data'
 import { ambientNoir } from '@/lib/audio/ambient'
 import { cn } from '@/lib/utils'
@@ -21,6 +21,7 @@ export function GameHeader() {
     difficulty,
     presentedEvidence,
     statements,
+    dailyHint,
   } = useGame()
   const diffConfig = DIFFICULTY_CONFIG[difficulty]
   const [ambientOn, setAmbientOn] = useState(false)
@@ -101,8 +102,8 @@ export function GameHeader() {
           type="button"
           onClick={toggleAmbient}
           aria-pressed={ambientOn}
-          title={ambientOn ? 'Mute ambient neon hum' : 'Play ambient neon hum (Web Audio, $0)'}
-          aria-label={ambientOn ? 'Mute ambient neon hum' : 'Play ambient neon hum'}
+          title={ambientOn ? 'Mute ambient neon synth music' : 'Play ambient neon synth music (Web Audio, $0)'}
+          aria-label={ambientOn ? 'Mute ambient neon music' : 'Play ambient neon music'}
           className={cn(
             'flex items-center gap-1 rounded-sm border px-2 py-1.5 font-display text-xs font-semibold uppercase tracking-wider transition-colors',
             ambientOn
@@ -112,6 +113,25 @@ export function GameHeader() {
         >
           {ambientOn ? <Zap className="size-3.5" aria-hidden="true" /> : <ZapOff className="size-3.5" aria-hidden="true" />}
           <span className="hidden sm:inline">Neon</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => dispatch({ type: 'setHintModalOpen', open: true })}
+          title={
+            dailyHint.used
+              ? 'Daily free hint claimed — click to review (resets tomorrow)'
+              : 'Consult Lead Inspector for 1 free daily hint'
+          }
+          className={cn(
+            'flex items-center gap-1 rounded-sm border px-2.5 py-1.5 font-display text-xs font-semibold uppercase tracking-wider transition-colors',
+            dailyHint.used
+              ? 'border-border text-muted-foreground hover:border-primary/50 hover:text-foreground'
+              : 'border-primary/70 bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground',
+          )}
+        >
+          <Lightbulb className="size-3.5" aria-hidden="true" />
+          <span>{dailyHint.used ? 'Hint' : 'Hint (1)'}</span>
         </button>
 
         <button

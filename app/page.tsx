@@ -10,6 +10,8 @@ import { CharacterDossier } from '@/components/game/character-dossier'
 import { AlibiBoard } from '@/components/game/alibi-board'
 import { CaseNotebook } from '@/components/game/case-notebook'
 import { DiscoveryToast } from '@/components/game/discovery-toast'
+import { InspectorBriefing } from '@/components/game/inspector-briefing'
+import { HintModal } from '@/components/game/hint-modal'
 
 export default function Page() {
   return (
@@ -33,8 +35,10 @@ export default function Page() {
       <CharacterDossier />
       <AlibiBoard />
       <CaseNotebook />
+      <HintModal />
       <DiscoveryToast />
       <IntroOverlay />
+      <InspectorBriefing />
     </GameProvider>
   )
 }

@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { Award, CheckCircle2, Clock } from 'lucide-react'
+import { ArrowRight, Award, CheckCircle2, Clock } from 'lucide-react'
 import { DIFFICULTY_CONFIG } from '@/lib/case-data'
+import { CASE_LIST } from '@/lib/cases'
 import { cn } from '@/lib/utils'
 import { useGame } from './game-provider'
 import { Modal } from './modal'
@@ -31,8 +32,19 @@ export function VerdictResult({
   outOfAttempts?: boolean
   onClose: () => void
 }) {
-  const { activeCase, discovered, inspectedClues, discoveredCharacters, alibis, playerProfile, difficulty, dispatch } =
-    useGame()
+  const {
+    activeCase,
+    discovered,
+    inspectedClues,
+    discoveredCharacters,
+    alibis,
+    playerProfile,
+    difficulty,
+    switchCase,
+    dispatch,
+  } = useGame()
+  const currentIdx = CASE_LIST.findIndex((c) => c.id === activeCase.id)
+  const nextCase = currentIdx >= 0 && currentIdx + 1 < CASE_LIST.length ? CASE_LIST[currentIdx + 1] : null
   const diffConfig = DIFFICULTY_CONFIG[difficulty]
   const correct = Object.values(result.checks).filter(Boolean).length
   const recordedRef = useRef(false)
@@ -94,7 +106,7 @@ export function VerdictResult({
 
   const nextCaseNote =
     activeCase.id === 'cz-0001'
-      ? 'Open Cases in the header to take on CZ-0002: The Last Transmission.'
+      ? 'Click Next Case below to begin Insp. Rourke’s briefing for CZ-0002: The Last Transmission.'
       : 'Both Precinct 9 active case files are now documented in your career ledger.'
 
   const verdictLabelFor = (k: 'accused' | 'motive' | 'method') => activeCase.verdictLabels[k]
@@ -154,6 +166,41 @@ export function VerdictResult({
               Career Record Updated ·{' '}
             </span>
             Saved to your Precinct 9 dossier ({activeCase.number} · {rank}, {score}/100). {nextCaseNote}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-sm border border-border px-4 py-2 font-display text-xs font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:border-foreground/50 hover:text-foreground"
+            >
+              Stay on Board
+            </button>
+            {nextCase ? (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose()
+                  switchCase(nextCase.id, false, true)
+                }}
+                className="flex items-center gap-2 rounded-sm bg-primary px-5 py-2.5 font-display text-xs font-bold uppercase tracking-[0.2em] text-primary-foreground transition-opacity hover:opacity-90"
+              >
+                Next Case: {nextCase.number}
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose()
+                  dispatch({ type: 'openCaseSelector' })
+                }}
+                className="flex items-center gap-2 rounded-sm bg-primary px-5 py-2.5 font-display text-xs font-bold uppercase tracking-[0.2em] text-primary-foreground transition-opacity hover:opacity-90"
+              >
+                Browse Case Files
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </button>
+            )}
           </div>
         </div>
       ) : (
