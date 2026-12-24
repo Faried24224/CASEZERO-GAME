@@ -1,0 +1,481 @@
+'use client'
+
+import Image from 'next/image'
+import { useEffect, useRef, useState } from 'react'
+import { useChat } from '@ai-sdk/react'
+import {
+  BookmarkPlus,
+  Check,
+  Database,
+  FileSearch,
+  Mic,
+  MicOff,
+  Play,
+  SendHorizonal,
+  Square,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react'
+import { CLUES, characterById, type CharacterId, type Clue } from '@/lib/case-data'
+import { audioAdapter, playAudioCue, speechInputAdapter } from '@/lib/audio/adapter'
+import { VOICE_PROFILES, type AudioPlaybackStatus } from '@/lib/audio/types'
+import { cn } from '@/lib/utils'
+import { useGame } from './game-provider'
+import { getChat, persistChatMessages } from './chat-store'
+
+export function InterrogationPanel() {
+  const { activeChat } = useGame()
+  if (!activeChat) return null
+  return <ChatWindow key={activeChat} characterId={activeChat} />
+}
+
+function ChatWindow({ characterId }: { characterId: CharacterId }) {
+  const { dispatch, discovered } = useGame()
+  const character = characterById(characterId)
+  const voiceProfile = VOICE_PROFILES[characterId]
+  const { messages, sendMessage, status, error } = useChat({ chat: getChat(characterId) })
+
+  const [input, setInput] = useState('')
+  const [savedMsgId, setSavedMsgId] = useState<string | null>(null)
+  const [showEvidenceTray, setShowEvidenceTray] = useState(false)
+  const [autoSpeak, setAutoSpeak] = useState(false)
+  const [listening, setListening] = useState(false)
+  const [ttsSupported, setTtsSupported] = useState(false)
+  const [micSupported, setMicSupported] = useState(false)
+  const [audioStatus, setAudioStatus] = useState<AudioPlaybackStatus>({
+    state: 'idle',
+    messageId: null,
+    progress: 0,
+    muted: false,
+  })
+
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const lastScannedRef = useRef<string>('')
+  const lastSpokenRef = useRef<string>('')
+  const busy = status === 'submitted' || status === 'streaming'
+
+  useEffect(() => {
+    setTtsSupported(audioAdapter.enabled)
+    setMicSupported(speechInputAdapter.enabled)
+    const unsub = audioAdapter.subscribe(setAudioStatus)
+    return () => {
+      unsub()
+      audioAdapter.stop()
+      speechInputAdapter.stopListening().catch(() => {})
+    }
+  }, [])
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight })
+  }, [messages, showEvidenceTray])
+
+  useEffect(() => {
+    inputRef.current?.focus()
+  }, [])
+
+  // Persist transcript, discover references ($0 extra API cost), and optionally speak new replies
+  useEffect(() => {
+    persistChatMessages(characterId, messages)
+    if (status === 'ready') {
+      const latest = messages[messages.length - 1]
+      if (latest && latest.role === 'assistant') {
+        const text = latest.parts
+          .filter((p) => p.type === 'text')
+          .map((p) => p.text)
+          .join('')
+        if (text && latest.id !== lastScannedRef.current) {
+          lastScannedRef.current = latest.id
+          dispatch({ type: 'discoverFromText', text })
+          if (autoSpeak && !audioStatus.muted && ttsSupported && latest.id !== lastSpokenRef.current && latest.id !== `${characterId}-greeting`) {
+            lastSpokenRef.current = latest.id
+            audioAdapter.speak(text, voiceProfile, voiceProfile.defaultEmotion, latest.id).catch(() => {})
+          }
+        }
+      }
+    }
+  }, [characterId, messages, status, dispatch, autoSpeak, audioStatus.muted, ttsSupported, voiceProfile])
+
+  if (!character) return null
+
+  const discoveredClues = CLUES.filter((c) => discovered.includes(c.id))
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault()
+    const text = input.trim()
+    if (!text || busy) return
+    audioAdapter.stop()
+    sendMessage({ text }, { body: { characterId, discovered } })
+    setInput('')
+  }
+
+  const presentEvidence = (clue: Clue) => {
+    if (busy) return
+    audioAdapter.stop()
+    playAudioCue('evidence')
+    const keyFact = clue.body[0] ?? clue.caption
+    const message = `[Presents Evidence: ${clue.title}] "${clue.caption}" (${keyFact}) — What do you have to say about this?`
+    sendMessage({ text: message }, { body: { characterId, discovered } })
+    setShowEvidenceTray(false)
+  }
+
+  const toggleVoiceMessage = (msgId: string, text: string) => {
+    if (audioStatus.state === 'playing' && audioStatus.messageId === msgId) {
+      audioAdapter.stop()
+      return
+    }
+    audioAdapter.speak(text, voiceProfile, voiceProfile.defaultEmotion, msgId).catch(() => {})
+  }
+
+  const toggleMic = async () => {
+    if (!micSupported) return
+    if (listening) {
+      await speechInputAdapter.stopListening()
+      setListening(false)
+      return
+    }
+    audioAdapter.stop()
+    setListening(true)
+    await speechInputAdapter.startListening((transcript, isFinal) => {
+      setInput(transcript)
+      if (isFinal) {
+        setListening(false)
+        inputRef.current?.focus()
+      }
+    })
+  }
+
+  const saveStatement = (msgId: string, text: string) => {
+    const clean = text.trim()
+    if (!clean) return
+    const summary = clean.length > 72 ? `${clean.slice(0, 69)}…` : clean
+    dispatch({
+      type: 'addStatement',
+      statement: {
+        characterId,
+        summary,
+        quote: clean,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        source: 'interrogation',
+      },
+    })
+    playAudioCue('pin')
+    setSavedMsgId(msgId)
+    window.setTimeout(() => setSavedMsgId((curr) => (curr === msgId ? null : curr)), 2000)
+  }
+
+  const activeSpeakingMsg =
+    audioStatus.state === 'playing' && audioStatus.messageId
+      ? messages.find((m) => m.id === audioStatus.messageId)
+      : undefined
+  const activeSubtitle = activeSpeakingMsg
+    ? activeSpeakingMsg.parts
+        .filter((p) => p.type === 'text')
+        .map((p) => p.text)
+        .join('')
+        .replace(/\*[^*]+\*/g, '')
+        .trim()
+    : ''
+
+  return (
+    <div
+      role="dialog"
+      aria-label={`Interrogation with ${character.name}`}
+      className="fixed inset-x-2 bottom-2 z-30 flex h-[74dvh] flex-col rounded-sm border border-primary/60 bg-card shadow-2xl shadow-background lg:absolute lg:inset-x-auto lg:bottom-4 lg:left-4 lg:h-[540px] lg:w-[440px]"
+    >
+      <div className="flex items-center gap-2.5 border-b border-border p-3">
+        <Image
+          src={character.image}
+          alt=""
+          width={40}
+          height={40}
+          className="size-10 rounded-sm border border-primary/40 object-cover"
+        />
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-display text-sm font-bold uppercase">{character.name}</p>
+          <p className="flex items-center gap-1.5 truncate font-display text-[10px] uppercase tracking-widest text-primary">
+            <span className="size-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
+            Channel secured · {character.role}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          disabled={!ttsSupported}
+          onClick={() => audioAdapter.setMuted(!audioStatus.muted)}
+          title={
+            ttsSupported
+              ? audioStatus.muted
+                ? 'Unmute character voice'
+                : `Mute character voice (${voiceProfile.label})`
+              : 'Browser voice playback unavailable'
+          }
+          aria-label={audioStatus.muted ? 'Unmute character voice' : 'Mute character voice'}
+          className={cn(
+            'rounded-sm p-1 transition-colors disabled:cursor-not-allowed disabled:opacity-40',
+            audioStatus.muted ? 'text-accent hover:text-accent' : 'text-muted-foreground hover:text-primary',
+          )}
+        >
+          {audioStatus.muted ? <VolumeX className="size-4" aria-hidden="true" /> : <Volume2 className="size-4" aria-hidden="true" />}
+        </button>
+        <button
+          type="button"
+          onClick={() => dispatch({ type: 'openDossier', id: character.id })}
+          title="Open character dossier"
+          aria-label={`Open dossier for ${character.name}`}
+          className="rounded-sm p-1 text-muted-foreground hover:text-primary"
+        >
+          <Database className="size-4" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={() => dispatch({ type: 'openChat', id: null })}
+          className="rounded-sm p-1 text-muted-foreground hover:text-foreground"
+          aria-label="Close interrogation"
+        >
+          <X className="size-4" />
+        </button>
+      </div>
+
+      <div ref={scrollRef} className="flex flex-1 flex-col gap-3 overflow-y-auto p-3" aria-live="polite">
+        {messages.map((m) => {
+          const text = m.parts
+            .filter((p) => p.type === 'text')
+            .map((p) => p.text)
+            .join('')
+          if (!text) return null
+          const mine = m.role === 'user'
+          const isEvidenceCard = mine && text.startsWith('[Presents Evidence:')
+          const saved = savedMsgId === m.id
+          const isSpeaking = audioStatus.state === 'playing' && audioStatus.messageId === m.id
+
+          return (
+            <div
+              key={m.id}
+              className={cn(
+                'max-w-[88%] rounded-sm px-3 py-2 text-sm leading-relaxed',
+                mine
+                  ? isEvidenceCard
+                    ? 'self-end border border-accent/70 bg-accent/10 text-foreground'
+                    : 'self-end border border-primary/50 bg-primary/10 text-foreground'
+                  : 'self-start bg-muted text-foreground',
+                isSpeaking && 'ring-1 ring-primary',
+              )}
+            >
+              <p className={isEvidenceCard ? 'font-mono text-xs' : undefined}>{text}</p>
+              {!mine && (
+                <div className="mt-1.5 flex flex-wrap items-center justify-end gap-2">
+                  {ttsSupported && (
+                    <button
+                      type="button"
+                      onClick={() => toggleVoiceMessage(m.id, text)}
+                      disabled={audioStatus.muted}
+                      className={cn(
+                        'flex items-center gap-1 rounded-sm px-1.5 py-0.5 font-display text-[9px] uppercase tracking-wider transition-colors disabled:opacity-40',
+                        isSpeaking
+                          ? 'bg-primary/20 text-primary'
+                          : 'text-muted-foreground hover:bg-background/60 hover:text-primary',
+                      )}
+                    >
+                      {isSpeaking ? (
+                        <>
+                          <Square className="size-2.5" aria-hidden="true" />
+                          Stop
+                        </>
+                      ) : (
+                        <>
+                          <Play className="size-2.5" aria-hidden="true" />
+                          Play Voice
+                        </>
+                      )}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => saveStatement(m.id, text)}
+                    className={cn(
+                      'flex items-center gap-1 rounded-sm px-1.5 py-0.5 font-display text-[9px] uppercase tracking-wider transition-colors',
+                      saved
+                        ? 'text-primary'
+                        : 'text-muted-foreground hover:bg-background/60 hover:text-primary',
+                    )}
+                  >
+                    {saved ? (
+                      <>
+                        <Check className="size-2.5" aria-hidden="true" />
+                        Logged
+                      </>
+                    ) : (
+                      <>
+                        <BookmarkPlus className="size-2.5" aria-hidden="true" />
+                        Log Statement
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
+            </div>
+          )
+        })}
+        {status === 'submitted' && (
+          <p className="self-start font-display text-xs uppercase tracking-widest text-muted-foreground">
+            {character.name.split(' ')[0]} is thinking…
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="text-xs text-accent">
+            {formatChatError(error)}
+          </p>
+        )}
+      </div>
+
+      {/* Present Evidence collapsible tray */}
+      {showEvidenceTray && (
+        <div className="max-h-40 overflow-y-auto border-t border-accent/40 bg-background/90 p-2.5">
+          <div className="mb-1.5 flex items-center justify-between">
+            <span className="font-display text-[10px] font-semibold uppercase tracking-widest text-accent">
+              Present Discovered Evidence ({discoveredClues.length})
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowEvidenceTray(false)}
+              className="text-[10px] text-muted-foreground hover:text-foreground"
+            >
+              Close
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            {discoveredClues.map((clue) => (
+              <button
+                key={clue.id}
+                type="button"
+                disabled={busy}
+                onClick={() => presentEvidence(clue)}
+                className="flex flex-col rounded-sm border border-border bg-card p-1.5 text-left transition-colors hover:border-accent hover:bg-accent/10 disabled:opacity-40"
+              >
+                <span className="truncate font-display text-[10px] font-bold uppercase text-foreground">
+                  {clue.title}
+                </span>
+                <span className="truncate text-[9px] text-muted-foreground">{clue.kind}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Voice status & subtitle bar */}
+      <div className="border-t border-border/60 bg-background/50 px-3 py-1.5 text-[10px]">
+        {activeSubtitle ? (
+          <div className="flex flex-col gap-1">
+            <p className="line-clamp-2 italic text-foreground">&ldquo;{activeSubtitle}&rdquo;</p>
+            <div className="h-0.5 w-full overflow-hidden rounded-full bg-muted">
+              <div
+                className="h-full bg-primary transition-all duration-150"
+                style={{ width: `${Math.max(8, Math.round(audioStatus.progress * 100))}%` }}
+              />
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between gap-2 text-muted-foreground">
+            <span className="truncate">
+              Voice: <span className="text-foreground/80">{voiceProfile.label}</span> ({voiceProfile.defaultEmotion} · Web Speech $0)
+            </span>
+            {ttsSupported && (
+              <label className="flex shrink-0 cursor-pointer items-center gap-1">
+                <input
+                  type="checkbox"
+                  checked={autoSpeak}
+                  onChange={(e) => setAutoSpeak(e.target.checked)}
+                  className="accent-primary"
+                />
+                <span>Auto-play</span>
+              </label>
+            )}
+          </div>
+        )}
+      </div>
+
+      <form onSubmit={submit} className="flex gap-1.5 border-t border-border p-3">
+        <button
+          type="button"
+          onClick={() => setShowEvidenceTray((v) => !v)}
+          disabled={busy || discoveredClues.length === 0}
+          title="Present evidence to confront suspect"
+          aria-label="Present evidence"
+          aria-pressed={showEvidenceTray}
+          className={cn(
+            'flex size-9 shrink-0 items-center justify-center rounded-sm border transition-colors disabled:opacity-40',
+            showEvidenceTray
+              ? 'border-accent bg-accent text-accent-foreground'
+              : 'border-accent/50 text-accent hover:bg-accent/10',
+          )}
+        >
+          <FileSearch className="size-4" aria-hidden="true" />
+        </button>
+        <label htmlFor="interrogation-input" className="sr-only">
+          Question for {character.name}
+        </label>
+        <input
+          id="interrogation-input"
+          ref={inputRef}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          maxLength={500}
+          placeholder={listening ? 'Listening… speak your question' : 'Type interrogation query…'}
+          autoComplete="off"
+          className="min-w-0 flex-1 rounded-sm border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+        />
+        <button
+          type="button"
+          disabled={!micSupported || busy}
+          onClick={toggleMic}
+          title={
+            micSupported
+              ? listening
+                ? 'Stop listening'
+                : 'Speak your question (Web Speech API, $0)'
+              : 'Speech recognition unavailable in this browser'
+          }
+          aria-label={listening ? 'Stop voice input' : 'Start voice input'}
+          aria-pressed={listening}
+          className={cn(
+            'flex size-9 shrink-0 items-center justify-center rounded-sm border transition-colors disabled:cursor-not-allowed disabled:opacity-40',
+            listening
+              ? 'border-accent bg-accent text-accent-foreground animate-pulse'
+              : 'border-border text-muted-foreground hover:border-primary hover:text-primary',
+          )}
+        >
+          {micSupported ? <Mic className="size-4" aria-hidden="true" /> : <MicOff className="size-4" aria-hidden="true" />}
+        </button>
+        <button
+          type="submit"
+          disabled={busy || !input.trim()}
+          aria-label="Send question"
+          className="flex size-9 shrink-0 items-center justify-center rounded-sm bg-primary text-primary-foreground disabled:opacity-40"
+        >
+          <SendHorizonal className="size-4" />
+        </button>
+      </form>
+    </div>
+  )
+}
+
+function formatChatError(error: Error): string {
+  const raw = error.message?.trim()
+  if (!raw) {
+    return 'Unable to reach the interrogation service. Please try again.'
+  }
+  try {
+    const parsed = JSON.parse(raw) as { error?: unknown }
+    if (typeof parsed?.error === 'string' && parsed.error.trim()) {
+      return parsed.error.trim()
+    }
+  } catch {
+    // Not JSON; fall through to raw message
+  }
+  if (raw.toLowerCase().includes('failed to fetch') || raw.toLowerCase().includes('networkerror')) {
+    return 'Network error: unable to reach the interrogation API. Check your connection and try again.'
+  }
+  return raw.replace(/AIza[0-9A-Za-z_-]{20,}/g, '[REDACTED]')
+}

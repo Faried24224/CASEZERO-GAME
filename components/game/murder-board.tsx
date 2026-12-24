@@ -1,0 +1,109 @@
+'use client'
+
+import { cn } from '@/lib/utils'
+import { BOARD_HEIGHT, BOARD_WIDTH, useGame } from './game-provider'
+import { BoardCard, CARD_WIDTH } from './board-card'
+
+export function MurderBoard() {
+  const { board, links, linkMode, linkSource, showGrid, dispatch } = useGame()
+
+  const anchor = (id: string) => {
+    const item = board.find((b) => b.id === id)
+    if (!item) return null
+    const width = item.type === 'character' ? CARD_WIDTH.character : CARD_WIDTH.clue
+    return { x: item.x + width / 2, y: item.y + 10 }
+  }
+
+  return (
+    <section aria-label="Murder board" className="flex min-h-0 flex-1 flex-col">
+      <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+        <h2 className="mr-2 font-display text-xs font-semibold uppercase tracking-[0.2em]">Murder Board</h2>
+        <ToolbarButton active={linkMode} onClick={() => dispatch({ type: 'toggleLinkMode' })}>
+          {linkMode ? 'Linking…' : 'Draw String'}
+        </ToolbarButton>
+        <ToolbarButton onClick={() => dispatch({ type: 'autoLink' })}>Auto Link</ToolbarButton>
+        <ToolbarButton active={!showGrid} onClick={() => dispatch({ type: 'toggleGrid' })}>
+          {showGrid ? 'Hide Noise' : 'Show Noise'}
+        </ToolbarButton>
+        <button
+          type="button"
+          onClick={() => dispatch({ type: 'clearLinks' })}
+          className="rounded-sm border border-accent/60 px-2 py-1 font-display text-[11px] font-semibold uppercase tracking-wider text-accent transition-colors hover:bg-accent hover:text-accent-foreground"
+        >
+          Clear Strings
+        </button>
+        <p className="ml-auto text-xs text-muted-foreground" aria-live="polite">
+          {linkMode
+            ? linkSource
+              ? 'Select a second card to tie the string.'
+              : 'Select a card to start a string.'
+            : 'Drag cards to rearrange. Click to inspect.'}
+        </p>
+      </div>
+
+      <div className="relative min-h-[520px] flex-1 overflow-auto">
+        <div
+          className={cn('relative', showGrid && 'board-grid')}
+          style={{ width: BOARD_WIDTH, height: BOARD_HEIGHT }}
+        >
+          <svg
+            className="pointer-events-none absolute inset-0"
+            width={BOARD_WIDTH}
+            height={BOARD_HEIGHT}
+            aria-hidden="true"
+          >
+            {links.map((link, i) => {
+              const a = anchor(link.from)
+              const b = anchor(link.to)
+              if (!a || !b) return null
+              const sag = Math.min(80, Math.hypot(b.x - a.x, b.y - a.y) * 0.15)
+              const mx = (a.x + b.x) / 2
+              const my = (a.y + b.y) / 2 + sag
+              return (
+                <path
+                  key={`${link.from}-${link.to}`}
+                  d={`M ${a.x} ${a.y} Q ${mx} ${my} ${b.x} ${b.y}`}
+                  fill="none"
+                  stroke={i % 2 === 0 ? 'var(--primary)' : 'var(--accent)'}
+                  strokeWidth={2}
+                  strokeDasharray={i % 3 === 0 ? '6 5' : undefined}
+                  opacity={0.85}
+                />
+              )
+            })}
+          </svg>
+          {board.map((item) => (
+            <BoardCard key={item.id} item={item} />
+          ))}
+        </div>
+        {showGrid && <div className="scanlines pointer-events-none absolute inset-0 opacity-40" aria-hidden="true" />}
+      </div>
+    </section>
+  )
+}
+
+function ToolbarButton({
+  active,
+  onClick,
+  children,
+}: {
+  active?: boolean
+  onClick: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={cn(
+        'rounded-sm border px-2 py-1 font-display text-[11px] font-semibold uppercase tracking-wider transition-colors',
+        active
+          ? 'border-primary bg-primary text-primary-foreground'
+          : 'border-primary/50 text-primary hover:bg-primary/10',
+      )}
+    >
+      {children}
+    </button>
+  )
+}
