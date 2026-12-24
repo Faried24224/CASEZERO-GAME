@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { BookOpen, Fingerprint, Layers, Lightbulb, Zap, ZapOff } from 'lucide-react'
+import { BookOpen, Fingerprint, HelpCircle, Layers, Lightbulb, Zap, ZapOff } from 'lucide-react'
 import { DIFFICULTY_CONFIG } from '@/lib/case-data'
 import { ambientNoir } from '@/lib/audio/ambient'
 import { cn } from '@/lib/utils'
@@ -56,12 +56,17 @@ export function GameHeader() {
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-sidebar px-4 py-3">
       <div className="flex items-center gap-6">
-        <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => dispatch({ type: 'openTitle' })}
+          title="Return to title screen"
+          className="flex items-center gap-2 rounded-sm transition-opacity hover:opacity-85"
+        >
           <span className="flex size-8 items-center justify-center rounded-sm border border-primary/60 text-primary">
             <Fingerprint className="size-5" aria-hidden="true" />
           </span>
           <span className="font-display text-lg font-bold uppercase tracking-wider">Case Zero</span>
-        </div>
+        </button>
         <div className="hidden flex-col border-l border-border pl-6 md:flex">
           <span className="font-display text-[11px] uppercase tracking-[0.2em] text-primary">
             Active Investigation · {activeCase.number}
@@ -132,6 +137,17 @@ export function GameHeader() {
         >
           <Lightbulb className="size-3.5" aria-hidden="true" />
           <span>{dailyHint.used ? 'Hint' : 'Hint (1)'}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => dispatch({ type: 'setHelpOpen', open: true })}
+          title="Open player guide & field manual"
+          aria-label="Open Help guide"
+          className="flex items-center gap-1 rounded-sm border border-border px-2 py-1.5 font-display text-xs font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:border-primary/60 hover:text-primary"
+        >
+          <HelpCircle className="size-3.5" aria-hidden="true" />
+          <span className="hidden sm:inline">Help</span>
         </button>
 
         <button

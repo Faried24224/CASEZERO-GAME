@@ -570,10 +570,24 @@ function formatChatError(error: Error): string {
       return parsed.error.trim()
     }
   } catch {
-    // Not JSON; fall through to raw message
+    // Not JSON; fall through to friendly error classification
   }
-  if (raw.toLowerCase().includes('failed to fetch') || raw.toLowerCase().includes('networkerror')) {
+  const lower = raw.toLowerCase()
+  if (
+    lower.includes('function_invocation_timeout') ||
+    lower.includes('an error occurred with your deployment') ||
+    lower.includes('gateway timeout') ||
+    lower.includes('timed out') ||
+    lower.includes('timeout') ||
+    lower.includes('504')
+  ) {
+    return 'The interrogation channel timed out before the suspect responded. Please try sending your question again.'
+  }
+  if (lower.includes('failed to fetch') || lower.includes('networkerror')) {
     return 'Network error: unable to reach the interrogation API. Check your connection and try again.'
+  }
+  if (lower.includes('<html') || lower.includes('<!doctype') || lower.includes('function_invocation_failed')) {
+    return 'The interrogation service ran into a temporary interruption. Please try sending your question again.'
   }
   return raw.replace(/AIza[0-9A-Za-z_-]{20,}/g, '[REDACTED]')
 }

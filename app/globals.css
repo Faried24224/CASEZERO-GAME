@@ -107,3 +107,101 @@
 @utility glow-primary {
   box-shadow: 0 0 0 1px var(--primary), 0 0 18px oklch(0.8 0.13 205 / 35%);
 }
+
+@keyframes cityKenBurns {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.04) translate3d(-0.6%, -0.4%, 0);
+  }
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes mistDrift {
+  0% {
+    transform: translate3d(-4%, 0, 0);
+    opacity: 0.22;
+  }
+  50% {
+    transform: translate3d(4%, -1.5%, 0);
+    opacity: 0.36;
+  }
+  100% {
+    transform: translate3d(-4%, 0, 0);
+    opacity: 0.22;
+  }
+}
+
+@keyframes beaconPulse {
+  0%, 100% {
+    opacity: 0.25;
+  }
+  18% {
+    opacity: 1;
+  }
+  26% {
+    opacity: 0.35;
+  }
+  34% {
+    opacity: 0.95;
+  }
+  70% {
+    opacity: 0.2;
+  }
+}
+
+@keyframes neonFlicker {
+  0%, 100% {
+    opacity: 0.88;
+  }
+  8% {
+    opacity: 0.42;
+  }
+  10% {
+    opacity: 0.92;
+  }
+  44% {
+    opacity: 0.78;
+  }
+  46% {
+    opacity: 0.32;
+  }
+  48% {
+    opacity: 0.95;
+  }
+  76% {
+    opacity: 0.65;
+  }
+  78% {
+    opacity: 0.9;
+  }
+}
+
+.city-ken-burns {
+  animation: cityKenBurns 36s ease-in-out infinite;
+}
+
+.city-mist {
+  animation: mistDrift 22s ease-in-out infinite;
+}
+
+.city-beacon {
+  animation: beaconPulse 4.2s ease-in-out infinite;
+}
+
+.city-flicker {
+  animation: neonFlicker 6.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .city-ken-burns,
+  .city-mist,
+  .city-beacon,
+  .city-flicker {
+    animation: none !important;
+  }
+}
+

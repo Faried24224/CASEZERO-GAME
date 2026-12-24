@@ -12,10 +12,13 @@ import {
   isRetryableGeminiError,
 } from '@/lib/gemini'
 
-export const maxDuration = 30
+export const maxDuration = 60
 
 const MAX_MESSAGES = 40
 const MAX_TEXT_LENGTH = 800
+const OPEN_TIMEOUT_MS = 18_000
+const STREAM_CHUNK_TIMEOUT_MS = 15_000
+const RETRY_BUDGET_MS = 6_000
 const validDifficulties = new Set(['rookie', 'detective', 'hardboiled'])
 const validAlibiStatuses = new Set(['unverified', 'partially_confirmed', 'confirmed', 'contradicted', 'fabricated'])
 
@@ -68,26 +71,62 @@ function buildConversationPayload(messages: UIMessage[]): {
   return { openingGreeting, input }
 }
 
+class InterrogationTimeoutError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'InterrogationTimeoutError'
+  }
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new InterrogationTimeoutError(`${label} timed out after ${ms}ms`))
+    }, ms)
+    promise.then(
+      (value) => {
+        clearTimeout(timer)
+        resolve(value)
+      },
+      (err) => {
+        clearTimeout(timer)
+        reject(err)
+      },
+    )
+  })
+}
+
 async function openGeminiStream(
   systemInstruction: string,
   input: InteractionStep[],
 ) {
   const ai = getGeminiClient()
   const maxAttempts = 2
+  const startedAt = Date.now()
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
-      return await ai.interactions.create({
-        model: GEMINI_MODEL,
-        system_instruction: systemInstruction,
-        input,
-        generation_config: { thinking_level: 'low' },
-        stream: true,
-        store: false,
-      })
+      return await withTimeout(
+        ai.interactions.create({
+          model: GEMINI_MODEL,
+          system_instruction: systemInstruction,
+          input,
+          generation_config: { thinking_level: 'low' },
+          stream: true,
+          store: false,
+        }),
+        OPEN_TIMEOUT_MS,
+        'Gemini interrogation request',
+      )
     } catch (err) {
-      if (attempt < maxAttempts && isRetryableGeminiError(err)) {
-        await new Promise((resolve) => setTimeout(resolve, 400 * attempt))
+      const elapsed = Date.now() - startedAt
+      if (
+        !(err instanceof InterrogationTimeoutError) &&
+        attempt < maxAttempts &&
+        elapsed < RETRY_BUDGET_MS &&
+        isRetryableGeminiError(err)
+      ) {
+        await new Promise((resolve) => setTimeout(resolve, 350 * attempt))
         continue
       }
       throw err
@@ -246,14 +285,23 @@ export async function POST(req: Request) {
     alibiSummaries,
     flaggedStatements,
   })
+  const composureRule =
+    'If the detective insults, swears at, or provokes you, stay composed and firmly in character without escalating profanity — push back calmly as your character would and redirect them to the facts, logs, or evidence.'
   const systemInstruction = openingGreeting
-    ? `${basePrompt}\nYou already opened this interrogation with: "${openingGreeting}"`
-    : basePrompt
+    ? `${basePrompt}\n${composureRule}\nYou already opened this interrogation with: "${openingGreeting}"`
+    : `${basePrompt}\n${composureRule}`
 
   let geminiStream: Awaited<ReturnType<typeof openGeminiStream>>
   try {
     geminiStream = await openGeminiStream(systemInstruction, input)
   } catch (err) {
+    if (err instanceof InterrogationTimeoutError) {
+      console.error('[interrogate] Gemini setup timed out:', err.message)
+      return Response.json(
+        { error: 'The interrogation channel timed out before the suspect responded. Please try sending your question again.' },
+        { status: 504 },
+      )
+    }
     const { status, message } = formatGeminiError(err)
     console.error('[interrogate] Gemini setup failed:', status, message)
     return Response.json({ error: message }, { status })
@@ -261,14 +309,25 @@ export async function POST(req: Request) {
 
   const stream = createUIMessageStream({
     onError: (err) => {
+      if (err instanceof InterrogationTimeoutError) {
+        return 'The interrogation channel timed out before the suspect finished responding. Please try sending your question again.'
+      }
       const { message } = formatGeminiError(err)
       return message
     },
     execute: async ({ writer }) => {
       const textId = `gemini-${Date.now()}`
       let started = false
+      const iterator = geminiStream[Symbol.asyncIterator]()
       try {
-        for await (const event of geminiStream) {
+        while (true) {
+          const step = await withTimeout(
+            iterator.next(),
+            STREAM_CHUNK_TIMEOUT_MS,
+            'Gemini stream response',
+          )
+          if (step.done) break
+          const event = step.value
           if (event.event_type === 'step.delta' && event.delta.type === 'text' && event.delta.text) {
             if (!started) {
               writer.write({ type: 'text-start', id: textId })
@@ -286,8 +345,19 @@ export async function POST(req: Request) {
           })
         }
       } catch (err) {
+        if (typeof iterator.return === 'function') {
+          iterator.return().catch(() => {})
+        }
         if (started) {
           writer.write({ type: 'text-end', id: textId })
+        }
+        if (err instanceof InterrogationTimeoutError) {
+          console.error('[interrogate] Gemini stream timed out:', err.message)
+          writer.write({
+            type: 'error',
+            errorText: 'The interrogation channel timed out before the suspect finished responding. Please try sending your question again.',
+          })
+          return
         }
         const { status, message } = formatGeminiError(err)
         console.error('[interrogate] Gemini stream failed:', status, message)

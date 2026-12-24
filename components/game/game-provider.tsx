@@ -76,6 +76,8 @@ type State = PersistedSlice & {
   notebookOpen: boolean
   briefingOpen: boolean
   hintModalOpen: boolean
+  helpOpen: boolean
+  showTitle: boolean
   dailyHint: DailyHintRecord
   career: CareerRecord
   discoveryNotice: string | null
@@ -88,6 +90,10 @@ type Action =
   | { type: 'hydrateCareer'; career: CareerRecord }
   | { type: 'hydrateDailyHint'; hint: DailyHintRecord }
   | { type: 'recordSolvedCase'; record: SolvedCaseRecord }
+  | { type: 'startFromTitle' }
+  | { type: 'resumeFromTitle' }
+  | { type: 'openTitle' }
+  | { type: 'setHelpOpen'; open: boolean }
   | { type: 'accept'; profile: PlayerProfile; caseKey?: CaseKey }
   | { type: 'openCaseSelector' }
   | { type: 'setBriefingOpen'; open: boolean }
@@ -191,6 +197,8 @@ function initialStateForCase(
     notebookOpen: false,
     briefingOpen: false,
     hintModalOpen: false,
+    helpOpen: false,
+    showTitle: true,
     dailyHint: { date: getTodayKey(), used: false, hintText: null, caseKey: null },
     career: preservedCareer,
     discoveryNotice: null,
@@ -395,10 +403,39 @@ function reducer(state: State, action: Action): State {
         ...hydrated,
         accepted: action.showIntro ? false : action.showBriefing ? true : hydrated.accepted,
         briefingOpen: Boolean(action.showBriefing),
+        showTitle: state.showTitle && !action.showIntro && !action.showBriefing,
         dailyHint: state.dailyHint,
         playerProfile: state.playerProfile ?? hydrated.playerProfile,
       }
     }
+    case 'startFromTitle':
+      return {
+        ...state,
+        showTitle: false,
+        accepted: false,
+        briefingOpen: false,
+        helpOpen: false,
+      }
+    case 'resumeFromTitle':
+      return {
+        ...state,
+        showTitle: false,
+        helpOpen: false,
+      }
+    case 'openTitle':
+      return {
+        ...state,
+        showTitle: true,
+        activeChat: null,
+        openClue: null,
+        dossierOpen: false,
+        alibiBoardOpen: false,
+        notebookOpen: false,
+        hintModalOpen: false,
+        helpOpen: false,
+      }
+    case 'setHelpOpen':
+      return { ...state, helpOpen: action.open }
     case 'hydrate':
       return hydrateState(state, action.data)
     case 'hydrateProfile':
@@ -438,13 +475,20 @@ function reducer(state: State, action: Action): State {
         const fresh = initialStateForCase(targetKey, state.caseId + 1, action.profile, state.career)
         const base = stored ? hydrateState(fresh, stored) : fresh
         return applyDifficultyStarter(
-          { ...base, accepted: true, briefingOpen: true, dailyHint: state.dailyHint, playerProfile: action.profile },
+          {
+            ...base,
+            showTitle: false,
+            accepted: true,
+            briefingOpen: true,
+            dailyHint: state.dailyHint,
+            playerProfile: action.profile,
+          },
           targetBundle,
           action.profile.difficulty,
         )
       }
       return applyDifficultyStarter(
-        { ...state, accepted: true, briefingOpen: true, playerProfile: action.profile },
+        { ...state, showTitle: false, accepted: true, briefingOpen: true, playerProfile: action.profile },
         bundle,
         action.profile.difficulty,
       )

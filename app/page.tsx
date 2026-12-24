@@ -12,6 +12,8 @@ import { CaseNotebook } from '@/components/game/case-notebook'
 import { DiscoveryToast } from '@/components/game/discovery-toast'
 import { InspectorBriefing } from '@/components/game/inspector-briefing'
 import { HintModal } from '@/components/game/hint-modal'
+import { TitleScreen } from '@/components/game/title-screen'
+import { HelpModal } from '@/components/game/help-modal'
 
 export default function Page() {
   return (
@@ -37,8 +39,10 @@ export default function Page() {
       <CaseNotebook />
       <HintModal />
       <DiscoveryToast />
+      <TitleScreen />
       <IntroOverlay />
       <InspectorBriefing />
+      <HelpModal />
     </GameProvider>
   )
 }

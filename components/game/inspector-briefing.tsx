@@ -15,7 +15,7 @@ import { Modal } from './modal'
  * suspects brought in for questioning.
  */
 export function InspectorBriefing() {
-  const { activeCase, briefingOpen, accepted, playerProfile, getCharacter, dispatch } = useGame()
+  const { activeCase, briefingOpen, showTitle, accepted, playerProfile, getCharacter, dispatch } = useGame()
   const [ttsSupported, setTtsSupported] = useState(false)
   const [audioStatus, setAudioStatus] = useState<AudioPlaybackStatus>({
     state: 'idle',
@@ -33,7 +33,7 @@ export function InspectorBriefing() {
     }
   }, [])
 
-  if (!accepted || !briefingOpen) return null
+  if (showTitle || !accepted || !briefingOpen) return null
 
   const rourke = getCharacter('rourke')
   const rourkeVoice = activeCase.voiceProfiles.rourke

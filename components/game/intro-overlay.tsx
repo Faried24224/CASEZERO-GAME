@@ -18,7 +18,7 @@ const DIFFICULTY_ICONS: Record<Difficulty, React.ComponentType<{ className?: str
 }
 
 export function IntroOverlay() {
-  const { accepted, caseKey, playerProfile, career, dispatch } = useGame()
+  const { accepted, showTitle, caseKey, playerProfile, career, dispatch } = useGame()
   const [selectedCase, setSelectedCase] = useState<CaseKey>(caseKey)
   const [name, setName] = useState(playerProfile?.name ?? '')
   const [age, setAge] = useState(playerProfile?.age ? String(playerProfile.age) : '')
@@ -36,7 +36,7 @@ export function IntroOverlay() {
     setDifficulty(playerProfile.difficulty)
   }, [playerProfile])
 
-  if (accepted) return null
+  if (showTitle || accepted) return null
 
   const previewCase = getCaseBundle(selectedCase)
   const activeConfig = DIFFICULTY_CONFIG[difficulty]
