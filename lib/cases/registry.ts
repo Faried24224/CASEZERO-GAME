@@ -29,7 +29,7 @@ export const CASE_REGISTRY: CaseRegistryEntry[] = [
     date: '2087-11-18',
     tagline: "Some messages aren't meant to be heard.",
     status: 'active',
-    thumbnail: '/case/broadcast-room.jpg',
+    thumbnail: '/case/case2-cover.jpg',
   },
 ]
 

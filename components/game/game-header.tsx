@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { BookOpen, CloudOff, CloudRain, Fingerprint, Layers } from 'lucide-react'
+import { BookOpen, Fingerprint, Layers, Zap, ZapOff } from 'lucide-react'
 import { DIFFICULTY_CONFIG } from '@/lib/case-data'
 import { ambientNoir } from '@/lib/audio/ambient'
 import { cn } from '@/lib/utils'
@@ -101,8 +101,8 @@ export function GameHeader() {
           type="button"
           onClick={toggleAmbient}
           aria-pressed={ambientOn}
-          title={ambientOn ? 'Mute ambient rain & neon hum' : 'Play ambient rain & neon hum (Web Audio, $0)'}
-          aria-label={ambientOn ? 'Mute ambient rain' : 'Play ambient rain'}
+          title={ambientOn ? 'Mute ambient neon hum' : 'Play ambient neon hum (Web Audio, $0)'}
+          aria-label={ambientOn ? 'Mute ambient neon hum' : 'Play ambient neon hum'}
           className={cn(
             'flex items-center gap-1 rounded-sm border px-2 py-1.5 font-display text-xs font-semibold uppercase tracking-wider transition-colors',
             ambientOn
@@ -110,8 +110,8 @@ export function GameHeader() {
               : 'border-border text-muted-foreground hover:border-primary/60 hover:text-foreground',
           )}
         >
-          {ambientOn ? <CloudRain className="size-3.5" aria-hidden="true" /> : <CloudOff className="size-3.5" aria-hidden="true" />}
-          <span className="hidden sm:inline">Rain</span>
+          {ambientOn ? <Zap className="size-3.5" aria-hidden="true" /> : <ZapOff className="size-3.5" aria-hidden="true" />}
+          <span className="hidden sm:inline">Neon</span>
         </button>
 
         <button

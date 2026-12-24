@@ -84,10 +84,15 @@ export function AlibiBoard() {
   const toggleArrayId = (arr: string[], id: string): string[] =>
     arr.includes(id) ? arr.filter((x) => x !== id) : [...arr, id]
 
+  const effectiveNewChar =
+    discoveredCharacters.includes(newChar) && getCharacter(newChar)
+      ? newChar
+      : discoveredCharacters[0] ?? activeCase.characters[0]?.id ?? ''
+
   const submitNewAlibi = (e: React.FormEvent) => {
     e.preventDefault()
     if (!newLoc.trim() || !newTime.trim() || !newSummary.trim()) return
-    const charId = getCharacter(newChar)?.id ?? discoveredCharacters[0] ?? activeCase.characters[0]?.id
+    const charId = effectiveNewChar
     if (!charId) return
     dispatch({
       type: 'addAlibi',
@@ -277,7 +282,7 @@ export function AlibiBoard() {
         {showAdd && (
           <form onSubmit={submitNewAlibi} className="grid grid-cols-1 gap-2 rounded-sm border border-primary/40 bg-background p-3 sm:grid-cols-3">
             <select
-              value={newChar}
+              value={effectiveNewChar}
               onChange={(e) => setNewChar(e.target.value)}
               className="rounded-sm border border-input bg-card px-2 py-1.5 text-xs focus:border-primary focus:outline-none"
             >

@@ -15,7 +15,7 @@ export const CASE_0002_BUNDLE: GenericCaseBundle = {
   timeLabel: 'Anomaly Burst',
   timeValue: '02:17 AM (43s)',
   relationshipHeading: 'Relationship to Elias Voss',
-  coverImage: '/case/broadcast-room.jpg',
+  coverImage: '/case/case2-cover.jpg',
   starterLocationId: 'broadcast-room',
   rookieExtraLocations: ['signal-archive'],
   rookieExtraLocationLabel: 'Signal Archive pre-explored at start',
@@ -302,7 +302,7 @@ export const CASE_0002_BUNDLE: GenericCaseBundle = {
       name: 'Insp. Hale Rourke',
       role: 'Precinct 9 Handler',
       category: 'investigator',
-      image: '/case/rourke.png',
+      image: '/case/case2-rourke.jpg',
       bio: 'Your gruff Precinct 9 mentor returning from the Silas Kade case. Overseeing the quiet hunt for Elias Voss while the city comms office breathes down his neck.',
       occupation: 'Inspector, Precinct 9 Major Crimes',
       background: 'Doesn’t trust magic AI voice detectors, closed government files, or empty broadcast booths.',
@@ -344,7 +344,7 @@ export const CASE_0002_BUNDLE: GenericCaseBundle = {
       title: 'The 43-Second Transmission',
       kind: 'Audio',
       location: 'broadcast-room',
-      image: '/case/audio-log.png',
+      image: '/case/case2-audio-anomaly.jpg',
       caption: 'Viral recording cached onto thousands of listener devices at 02:17 AM.',
       body: [
         '[00:00] ELIAS: "If you\'re hearing this, then something has gone terribly wrong."',
@@ -411,6 +411,7 @@ export const CASE_0002_BUNDLE: GenericCaseBundle = {
       title: 'Day 3 Plea Transmission',
       kind: 'Audio',
       location: 'signal-archive',
+      image: '/case/case2-plea-tape.jpg',
       caption: 'Incoming call in Elias’s voice received 72 hours after his disappearance.',
       body: [
         '[00:00] ELIAS(?): "Please... if anyone at Night Signal hears this, I’m still out here."',
@@ -504,6 +505,7 @@ export const CASE_0002_BUNDLE: GenericCaseBundle = {
       title: 'Portable Vocoder Tape',
       kind: 'Audio',
       location: 'old-relay',
+      image: '/case/case2-vocoder-drive.jpg',
       caption: 'Hidden micro-drive recovered behind Relay 4’s breaker panel.',
       body: [
         'PROJECT FILE: "EV_SYNTH_PATCH_V2.bin" — built from 400 hrs of Elias’s archived broadcasts.',
@@ -548,6 +550,7 @@ export const CASE_0002_BUNDLE: GenericCaseBundle = {
       id: 'elias-apartment',
       name: "Elias's Apartment",
       description: 'Private research ledger, contact records, and his courier dispatch receipt.',
+      image: '/case/case2-elias-apartment.jpg',
       clues: ['contact-ledger', 'burner-note'],
     },
     {

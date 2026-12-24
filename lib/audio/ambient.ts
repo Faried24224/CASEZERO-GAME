@@ -1,15 +1,16 @@
 'use client'
 
 /**
- * $0 Web Audio ambient soundscape generator.
- * Synthesizes soft cyber-noir filtered rain noise and a subtle low neon hum
- * directly in the browser with zero external audio files or API calls.
+ * $0 Web Audio ambient neon soundscape generator.
+ * Synthesizes a warm cyber-noir neon transformer hum, subtle electric ballast
+ * harmonics, and gentle tube-buzz modulation directly in the browser with zero
+ * rain noise, external audio files, or API calls.
  */
-class AmbientNoirEngine {
+class AmbientNeonEngine {
   private ctx: AudioContext | null = null
   private masterGain: GainNode | null = null
-  private noiseSource: AudioBufferSourceNode | null = null
-  private humOsc: OscillatorNode | null = null
+  private nodes: AudioNode[] = []
+  private oscillators: OscillatorNode[] = []
   private active = false
 
   get isPlaying(): boolean {
@@ -28,57 +29,85 @@ class AmbientNoirEngine {
       const ctx = new AudioCtx()
       const master = ctx.createGain()
       master.gain.setValueAtTime(0.0001, ctx.currentTime)
-      master.gain.exponentialRampToValueAtTime(0.12, ctx.currentTime + 1.2)
+      master.gain.exponentialRampToValueAtTime(0.095, ctx.currentTime + 1.1)
       master.connect(ctx.destination)
 
-      // Soft pink-ish rain bed via looped white noise through a lowpass + highpass filter
-      const bufferSize = ctx.sampleRate * 3
-      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate)
-      const data = buffer.getChannelData(0)
-      let b0 = 0
-      let b1 = 0
-      let b2 = 0
-      for (let i = 0; i < bufferSize; i++) {
-        const white = Math.random() * 2 - 1
-        b0 = 0.997 * b0 + white * 0.029
-        b1 = 0.985 * b1 + white * 0.032
-        b2 = 0.95 * b2 + white * 0.048
-        data[i] = (b0 + b1 + b2 + white * 0.012) * 0.65
-      }
+      // Gentle master lowpass so the neon buzz stays warm and atmospheric, never harsh
+      const toneFilter = ctx.createBiquadFilter()
+      toneFilter.type = 'lowpass'
+      toneFilter.frequency.setValueAtTime(420, ctx.currentTime)
+      toneFilter.Q.setValueAtTime(1.1, ctx.currentTime)
+      toneFilter.connect(master)
 
-      const noise = ctx.createBufferSource()
-      noise.buffer = buffer
-      noise.loop = true
+      // Slow breathing LFO that softly modulates filter warmth (subtle glowing-tube pulse)
+      const lfo = ctx.createOscillator()
+      lfo.type = 'sine'
+      lfo.frequency.setValueAtTime(0.16, ctx.currentTime)
 
-      const rainFilter = ctx.createBiquadFilter()
-      rainFilter.type = 'bandpass'
-      rainFilter.frequency.setValueAtTime(900, ctx.currentTime)
-      rainFilter.Q.setValueAtTime(0.55, ctx.currentTime)
+      const lfoFilterGain = ctx.createGain()
+      lfoFilterGain.gain.setValueAtTime(90, ctx.currentTime)
+      lfo.connect(lfoFilterGain)
+      lfoFilterGain.connect(toneFilter.frequency)
 
-      const rainGain = ctx.createGain()
-      rainGain.gain.setValueAtTime(0.45, ctx.currentTime)
+      // Core 60 Hz neon transformer fundamental
+      const baseOsc = ctx.createOscillator()
+      baseOsc.type = 'sine'
+      baseOsc.frequency.setValueAtTime(60, ctx.currentTime)
+      const baseGain = ctx.createGain()
+      baseGain.gain.setValueAtTime(0.42, ctx.currentTime)
+      baseOsc.connect(baseGain)
+      baseGain.connect(toneFilter)
 
-      noise.connect(rainFilter)
-      rainFilter.connect(rainGain)
-      rainGain.connect(master)
-      noise.start()
+      // Slightly detuned 120 Hz + 120.7 Hz electric ballast pair for authentic stereo-like shimmer
+      const harmA = ctx.createOscillator()
+      harmA.type = 'triangle'
+      harmA.frequency.setValueAtTime(120, ctx.currentTime)
+      const harmAGain = ctx.createGain()
+      harmAGain.gain.setValueAtTime(0.18, ctx.currentTime)
+      harmA.connect(harmAGain)
+      harmAGain.connect(toneFilter)
 
-      // Subtle distant neon hum (gentle warm sine)
-      const hum = ctx.createOscillator()
-      hum.type = 'sine'
-      hum.frequency.setValueAtTime(60, ctx.currentTime)
+      const harmB = ctx.createOscillator()
+      harmB.type = 'sawtooth'
+      harmB.frequency.setValueAtTime(120.65, ctx.currentTime)
+      const harmBGain = ctx.createGain()
+      harmBGain.gain.setValueAtTime(0.065, ctx.currentTime)
+      harmB.connect(harmBGain)
+      harmBGain.connect(toneFilter)
 
-      const humGain = ctx.createGain()
-      humGain.gain.setValueAtTime(0.035, ctx.currentTime)
+      // Faint high glass-tube electric resonance (bandpassed 240 Hz harmonic, gentle flicker)
+      const buzzOsc = ctx.createOscillator()
+      buzzOsc.type = 'sawtooth'
+      buzzOsc.frequency.setValueAtTime(240, ctx.currentTime)
 
-      hum.connect(humGain)
-      humGain.connect(master)
-      hum.start()
+      const buzzFilter = ctx.createBiquadFilter()
+      buzzFilter.type = 'bandpass'
+      buzzFilter.frequency.setValueAtTime(240, ctx.currentTime)
+      buzzFilter.Q.setValueAtTime(4.5, ctx.currentTime)
+
+      const buzzGain = ctx.createGain()
+      buzzGain.gain.setValueAtTime(0.04, ctx.currentTime)
+
+      // Subtle second LFO for delicate tube flicker intensity
+      const flickerLfo = ctx.createOscillator()
+      flickerLfo.type = 'sine'
+      flickerLfo.frequency.setValueAtTime(2.4, ctx.currentTime)
+      const flickerGain = ctx.createGain()
+      flickerGain.gain.setValueAtTime(0.015, ctx.currentTime)
+      flickerLfo.connect(flickerGain)
+      flickerGain.connect(buzzGain.gain)
+
+      buzzOsc.connect(buzzFilter)
+      buzzFilter.connect(buzzGain)
+      buzzGain.connect(master)
+
+      const oscs = [lfo, flickerLfo, baseOsc, harmA, harmB, buzzOsc]
+      for (const osc of oscs) osc.start()
 
       this.ctx = ctx
       this.masterGain = master
-      this.noiseSource = noise
-      this.humOsc = hum
+      this.oscillators = oscs
+      this.nodes = [toneFilter, lfoFilterGain, baseGain, harmAGain, harmBGain, buzzFilter, buzzGain, flickerGain]
       this.active = true
       return true
     } catch {
@@ -94,13 +123,12 @@ class AmbientNoirEngine {
     }
     const ctx = this.ctx
     const master = this.masterGain
-    const noise = this.noiseSource
-    const hum = this.humOsc
+    const oscs = this.oscillators
 
     this.ctx = null
     this.masterGain = null
-    this.noiseSource = null
-    this.humOsc = null
+    this.oscillators = []
+    this.nodes = []
     this.active = false
 
     try {
@@ -110,8 +138,7 @@ class AmbientNoirEngine {
       master.gain.exponentialRampToValueAtTime(0.0001, now + 0.5)
       window.setTimeout(() => {
         try {
-          noise?.stop()
-          hum?.stop()
+          for (const osc of oscs) osc.stop()
           ctx.close().catch(() => {})
         } catch {
           // ignore
@@ -131,4 +158,4 @@ class AmbientNoirEngine {
   }
 }
 
-export const ambientNoir = new AmbientNoirEngine()
+export const ambientNoir = new AmbientNeonEngine()

@@ -118,13 +118,24 @@ export function IntroOverlay() {
                       : 'border-border bg-muted/30 text-muted-foreground hover:border-primary/50 hover:text-foreground',
                   )}
                 >
-                  <div className="min-w-0">
-                    <p className="flex items-center gap-1.5 font-display text-[10px] font-bold uppercase tracking-wider">
-                      {solved && <CheckCircle2 className="size-3 shrink-0 text-primary" aria-hidden="true" />}
-                      <span className={isSelected ? 'text-primary' : undefined}>{entry.number}</span>
-                    </p>
-                    <p className="truncate text-[11px] font-semibold text-foreground">{entry.title}</p>
-                    <p className="line-clamp-1 text-[10px] text-muted-foreground">{entry.tagline}</p>
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="relative h-11 w-14 shrink-0 overflow-hidden rounded-sm border border-border/80">
+                      <Image
+                        src={entry.coverImage}
+                        alt={`${entry.title} preview`}
+                        fill
+                        sizes="56px"
+                        className="object-cover"
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="flex items-center gap-1.5 font-display text-[10px] font-bold uppercase tracking-wider">
+                        {solved && <CheckCircle2 className="size-3 shrink-0 text-primary" aria-hidden="true" />}
+                        <span className={isSelected ? 'text-primary' : undefined}>{entry.number}</span>
+                      </p>
+                      <p className="truncate text-[11px] font-semibold text-foreground">{entry.title}</p>
+                      <p className="line-clamp-1 text-[10px] text-muted-foreground">{entry.tagline}</p>
+                    </div>
                   </div>
                   {solved && (
                     <span className="shrink-0 font-mono text-[10px] text-primary">
