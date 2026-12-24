@@ -2,22 +2,22 @@
 
 import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
-import { Play, Square, Users, Volume2 } from 'lucide-react'
-import { characterById, clueById, LOCATIONS } from '@/lib/case-data'
+import { AlertCircle, Play, Radio, RotateCcw, Square, Users, Volume2, Waves } from 'lucide-react'
 import { playAudioCue } from '@/lib/audio/adapter'
+import type { AudioForensicsMeta } from '@/lib/cases/types'
 import { cn } from '@/lib/utils'
 import { useGame } from './game-provider'
 import { Modal } from './modal'
 
 export function EvidenceDialog() {
-  const { openClue, dispatch } = useGame()
-  const clue = openClue ? clueById(openClue) : undefined
+  const { openClue, activeCase, getClue, getCharacter, dispatch } = useGame()
+  const clue = openClue ? getClue(openClue) : undefined
   if (!clue) return null
-  const location = LOCATIONS.find((l) => l.id === clue.location)
+  const location = activeCase.locations.find((l) => l.id === clue.location)
 
   return (
-    <Modal key={clue.id} title={clue.title} onClose={() => dispatch({ type: 'openClue', id: null })} wide>
-      <div className="flex flex-col gap-5 md:flex-row">
+    <Modal key={`${activeCase.id}-${clue.id}`} title={clue.title} onClose={() => dispatch({ type: 'openClue', id: null })} wide>
+      <div className="flex max-h-[80dvh] flex-col gap-5 overflow-y-auto md:flex-row">
         {clue.image && (
           <div className="relative aspect-square w-full shrink-0 bg-paper p-2 md:w-64">
             <div className="relative size-full">
@@ -31,8 +31,8 @@ export function EvidenceDialog() {
           </p>
           <p className="text-sm italic text-muted-foreground">{clue.caption}</p>
 
-          {clue.id === 'audio-log' ? (
-            <AudioLogPlayer lines={clue.body} />
+          {clue.audioForensics ? (
+            <AudioForensicsLab forensics={clue.audioForensics} />
           ) : (
             <div className="rounded-sm bg-paper p-4 text-paper-foreground">
               <ul className="flex flex-col gap-2 font-mono text-[13px] leading-relaxed">
@@ -50,7 +50,7 @@ export function EvidenceDialog() {
                 Referenced Dossiers:
               </span>
               {clue.referencedCharacters.map((charId) => {
-                const ch = characterById(charId)
+                const ch = getCharacter(charId)
                 if (!ch) return null
                 return (
                   <button
@@ -74,10 +74,17 @@ export function EvidenceDialog() {
   )
 }
 
-function AudioLogPlayer({ lines }: { lines: string[] }) {
+function AudioForensicsLab({ forensics }: { forensics: AudioForensicsMeta }) {
+  const [mode, setMode] = useState<'normal' | 'reversed'>('normal')
   const [playing, setPlaying] = useState(false)
   const [activeIndex, setActiveIndex] = useState<number>(-1)
+  const [decodedFragments, setDecodedFragments] = useState<string[]>([])
   const timerRef = useRef<number | null>(null)
+
+  const hasReversed = Boolean(forensics.reversedTranscript && forensics.reversedTranscript.length > 0)
+  const lines = mode === 'reversed' && forensics.reversedTranscript
+    ? forensics.reversedTranscript
+    : forensics.normalTranscript
 
   const stopPlayback = () => {
     if (timerRef.current !== null) {
@@ -93,10 +100,16 @@ function AudioLogPlayer({ lines }: { lines: string[] }) {
 
   useEffect(() => stopPlayback, [])
 
+  const switchMode = (next: 'normal' | 'reversed') => {
+    stopPlayback()
+    setMode(next)
+    playAudioCue(next === 'reversed' ? 'alert' : 'pin')
+  }
+
   const startPlayback = () => {
     stopPlayback()
     setPlaying(true)
-    playAudioCue('static')
+    playAudioCue(mode === 'reversed' ? 'alert' : 'static')
 
     const speakLine = (idx: number) => {
       if (idx >= lines.length) {
@@ -111,9 +124,9 @@ function AudioLogPlayer({ lines }: { lines: string[] }) {
       if (typeof window !== 'undefined' && 'speechSynthesis' in window && clean) {
         const utt = new SpeechSynthesisUtterance(clean)
         const isFemale = line.includes('FEMALE VOICE')
-        const isSystem = line.includes('SYSTEM:')
-        utt.rate = isSystem ? 0.9 : 0.96
-        utt.pitch = isFemale ? 1.15 : isSystem ? 0.72 : 0.88
+        const isSystem = line.includes('SYSTEM:') || line.includes('CARRIER')
+        utt.rate = mode === 'reversed' ? 0.88 : isSystem ? 0.92 : 0.96
+        utt.pitch = mode === 'reversed' ? 0.78 : isFemale ? 1.15 : isSystem ? 0.72 : 0.88
         utt.volume = 0.9
         utt.onend = () => {
           timerRef.current = window.setTimeout(() => speakLine(idx + 1), 350)
@@ -130,66 +143,112 @@ function AudioLogPlayer({ lines }: { lines: string[] }) {
     speakLine(0)
   }
 
+  const toggleFragment = (id: string) => {
+    playAudioCue('pin')
+    setDecodedFragments((prev) => (prev.includes(id) ? prev : [...prev, id]))
+  }
+
   return (
     <div className="flex flex-col gap-3 rounded-sm border border-primary/50 bg-background p-4">
-      <div className="flex items-center justify-between gap-3 border-b border-border pb-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
         <div className="flex items-center gap-2">
           <Volume2 className={cn('size-4', playing ? 'text-accent animate-pulse' : 'text-primary')} aria-hidden="true" />
-          <span className="font-display text-[11px] font-semibold uppercase tracking-widest text-primary">
-            Recovered Audio Tape · 23:31 – 23:46
-          </span>
+          <div className="min-w-0">
+            <span className="block font-display text-[11px] font-semibold uppercase tracking-widest text-primary">
+              {forensics.tapeLabel}
+            </span>
+            <span className="block font-mono text-[10px] text-muted-foreground">{forensics.durationLabel}</span>
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={playing ? stopPlayback : startPlayback}
-          className={cn(
-            'flex items-center gap-1.5 rounded-sm border px-2.5 py-1 font-display text-[10px] font-bold uppercase tracking-wider transition-colors',
-            playing
-              ? 'border-accent bg-accent text-accent-foreground'
-              : 'border-primary bg-primary text-primary-foreground hover:opacity-90',
-          )}
-        >
-          {playing ? (
-            <>
-              <Square className="size-3" aria-hidden="true" />
-              Stop Tape
-            </>
-          ) : (
-            <>
-              <Play className="size-3" aria-hidden="true" />
-              Play Audio Log
-            </>
-          )}
-        </button>
-      </div>
 
-      {/* Subtle animated waveform bars */}
-      <div className="flex h-6 items-end gap-1" aria-hidden="true">
-        {Array.from({ length: 28 }).map((_, i) => (
-          <span
-            key={i}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {hasReversed && (
+            <button
+              type="button"
+              onClick={() => switchMode(mode === 'normal' ? 'reversed' : 'normal')}
+              className={cn(
+                'flex items-center gap-1 rounded-sm border px-2 py-1 font-display text-[10px] font-bold uppercase tracking-wider transition-colors',
+                mode === 'reversed'
+                  ? 'border-accent bg-accent/20 text-accent'
+                  : 'border-border text-muted-foreground hover:border-accent hover:text-accent',
+              )}
+            >
+              <RotateCcw className="size-3" aria-hidden="true" />
+              {mode === 'reversed' ? 'Reversed Track' : 'Play Backwards'}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={playing ? stopPlayback : startPlayback}
             className={cn(
-              'flex-1 rounded-sm transition-all duration-200',
-              playing ? (i % 3 === 0 ? 'bg-accent' : 'bg-primary') : 'bg-muted',
+              'flex items-center gap-1.5 rounded-sm border px-2.5 py-1 font-display text-[10px] font-bold uppercase tracking-wider transition-colors',
+              playing
+                ? 'border-accent bg-accent text-accent-foreground'
+                : 'border-primary bg-primary text-primary-foreground hover:opacity-90',
             )}
-            style={{
-              height: playing ? `${25 + ((i * 19 + (activeIndex + 1) * 23) % 75)}%` : `${15 + ((i * 13) % 30)}%`,
-            }}
-          />
-        ))}
+          >
+            {playing ? (
+              <>
+                <Square className="size-3" aria-hidden="true" />
+                Stop Tape
+              </>
+            ) : (
+              <>
+                <Play className="size-3" aria-hidden="true" />
+                {mode === 'reversed' ? 'Decode Reverse' : 'Play Audio Log'}
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
-      <ul className="flex flex-col gap-2 font-mono text-[12px] leading-relaxed">
+      {/* Waveform display */}
+      <div className="flex h-7 items-end gap-1" aria-hidden="true">
+        {Array.from({ length: 30 }).map((_, i) => {
+          const idx = mode === 'reversed' ? 29 - i : i
+          return (
+            <span
+              key={i}
+              className={cn(
+                'flex-1 rounded-sm transition-all duration-200',
+                playing
+                  ? mode === 'reversed' || i % 3 === 0
+                    ? 'bg-accent'
+                    : 'bg-primary'
+                  : mode === 'reversed'
+                    ? 'bg-accent/40'
+                    : 'bg-muted',
+              )}
+              style={{
+                height: playing ? `${22 + ((idx * 19 + (activeIndex + 1) * 23) % 78)}%` : `${15 + ((idx * 13) % 38)}%`,
+              }}
+            />
+          )
+        })}
+      </div>
+
+      {/* Mode banner when reversed */}
+      {mode === 'reversed' && (
+        <div className="flex items-center gap-2 rounded-sm border border-accent/60 bg-accent/10 px-2.5 py-1.5 text-[11px] text-accent">
+          <Waves className="size-3.5 shrink-0" aria-hidden="true" />
+          <span>Phase-inverted sub-track isolated — reversed carrier hum stripped.</span>
+        </div>
+      )}
+
+      {/* Transcript lines */}
+      <ul className="flex flex-col gap-1.5 font-mono text-[12px] leading-relaxed">
         {lines.map((line, i) => {
           const active = i === activeIndex
           return (
             <li
-              key={line}
+              key={`${mode}-${i}`}
               className={cn(
                 'rounded-sm px-2 py-1 transition-colors',
                 active
                   ? 'border border-accent/60 bg-accent/15 text-foreground'
-                  : 'text-muted-foreground',
+                  : mode === 'reversed'
+                    ? 'border border-accent/25 bg-accent/5 text-foreground/90'
+                    : 'text-muted-foreground',
               )}
             >
               {line}
@@ -197,8 +256,64 @@ function AudioLogPlayer({ lines }: { lines: string[] }) {
           )
         })}
       </ul>
-      <p className="text-[10px] text-muted-foreground">
-        Uses browser Web Speech synthesis ($0 cost) with live transcript highlighting.
+
+      {/* Interactive Signal Fragment Reassembly */}
+      {forensics.fragments && forensics.fragments.length > 0 && (
+        <div className="flex flex-col gap-2 border-t border-border pt-3">
+          <p className="flex items-center gap-1.5 font-display text-[10px] font-semibold uppercase tracking-widest text-primary">
+            <Radio className="size-3.5" aria-hidden="true" />
+            Signal Fragment Reconstruction ({decodedFragments.length}/{forensics.fragments.length} aligned)
+          </p>
+          <div className="flex flex-col gap-1.5">
+            {forensics.fragments.map((frag) => {
+              const decoded = decodedFragments.includes(frag.id)
+              return (
+                <button
+                  key={frag.id}
+                  type="button"
+                  onClick={() => toggleFragment(frag.id)}
+                  className={cn(
+                    'flex flex-col gap-0.5 rounded-sm border p-2 text-left transition-colors',
+                    decoded
+                      ? 'border-primary/60 bg-primary/10 text-foreground'
+                      : 'border-dashed border-accent/60 bg-accent/5 text-muted-foreground hover:bg-accent/10',
+                  )}
+                >
+                  <span className="flex items-center justify-between font-display text-[9px] uppercase tracking-wider">
+                    <span className={decoded ? 'text-primary' : 'text-accent'}>{frag.label}</span>
+                    <span>{decoded ? 'Realigned' : 'Click to align carrier'}</span>
+                  </span>
+                  <span className="font-mono text-[11px]">
+                    {decoded ? frag.reconstructed : frag.scrambled}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Ambiguous Authenticity Readings */}
+      <div className="grid grid-cols-1 gap-1.5 border-t border-border pt-2.5 sm:grid-cols-3">
+        {forensics.authenticitySignals.map((sig) => (
+          <div
+            key={sig.label}
+            className={cn(
+              'rounded-sm border px-2 py-1.5',
+              sig.tone === 'warn' ? 'border-accent/40 bg-accent/5' : 'border-border bg-muted/40',
+            )}
+          >
+            <p className="font-display text-[9px] uppercase tracking-wider text-muted-foreground">{sig.label}</p>
+            <p className={cn('mt-0.5 text-[11px] font-medium', sig.tone === 'warn' ? 'text-accent' : 'text-foreground')}>
+              {sig.reading}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      <p className="flex items-start gap-1.5 text-[10px] text-muted-foreground">
+        <AlertCircle className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
+        <span>{forensics.disclaimer}</span>
       </p>
     </div>
   )

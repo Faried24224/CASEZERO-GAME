@@ -2,17 +2,25 @@
 
 import { Chat } from '@ai-sdk/react'
 import { DefaultChatTransport, type UIMessage } from 'ai/ui'
-import { characterById, type CharacterId } from '@/lib/case-data'
+import { getCaseBundle } from '@/lib/cases'
+import type { CaseKey } from '@/lib/cases/types'
 
-const CHAT_STORAGE_KEY = 'casezero:chats:v1'
-const chats = new Map<CharacterId, Chat<UIMessage>>()
+function storageKeyForCase(caseKey: CaseKey): string {
+  return caseKey === 'cz-0001' ? 'casezero:chats:v1' : `casezero:chats:${caseKey}:v1`
+}
 
-function loadStoredMessages(id: CharacterId): UIMessage[] | null {
+const chats = new Map<string, Chat<UIMessage>>()
+
+function mapKey(caseKey: CaseKey, id: string) {
+  return `${caseKey}:${id}`
+}
+
+function loadStoredMessages(caseKey: CaseKey, id: string): UIMessage[] | null {
   if (typeof window === 'undefined') return null
   try {
-    const raw = window.localStorage.getItem(CHAT_STORAGE_KEY)
+    const raw = window.localStorage.getItem(storageKeyForCase(caseKey))
     if (!raw) return null
-    const all = JSON.parse(raw) as Partial<Record<CharacterId, UIMessage[]>>
+    const all = JSON.parse(raw) as Partial<Record<string, UIMessage[]>>
     const msgs = all[id]
     if (!Array.isArray(msgs) || msgs.length === 0) return null
     return msgs.filter(
@@ -27,44 +35,61 @@ function loadStoredMessages(id: CharacterId): UIMessage[] | null {
   }
 }
 
-export function persistChatMessages(id: CharacterId, messages: UIMessage[]) {
+export function persistChatMessages(caseKey: CaseKey, id: string, messages: UIMessage[]) {
   if (typeof window === 'undefined') return
   try {
-    const raw = window.localStorage.getItem(CHAT_STORAGE_KEY)
-    const all = raw ? (JSON.parse(raw) as Partial<Record<CharacterId, UIMessage[]>>) : {}
+    const key = storageKeyForCase(caseKey)
+    const raw = window.localStorage.getItem(key)
+    const all = raw ? (JSON.parse(raw) as Partial<Record<string, UIMessage[]>>) : {}
     all[id] = messages.slice(-40)
-    window.localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(all))
+    window.localStorage.setItem(key, JSON.stringify(all))
   } catch {
     // Ignore storage quota or serialization errors
   }
 }
 
-export function getChat(id: CharacterId) {
-  let chat = chats.get(id)
+export function getChat(caseKey: CaseKey, id: string) {
+  const mk = mapKey(caseKey, id)
+  let chat = chats.get(mk)
   if (!chat) {
-    const character = characterById(id)
-    const stored = loadStoredMessages(id)
+    const bundle = getCaseBundle(caseKey)
+    const character = bundle.characters.find((c) => c.id === id)
+    const stored = loadStoredMessages(caseKey, id)
     const initialMessages: UIMessage[] =
       stored ??
       (character
-        ? [{ id: `${id}-greeting`, role: 'assistant', parts: [{ type: 'text', text: character.greeting }] }]
+        ? [{ id: `${caseKey}-${id}-greeting`, role: 'assistant', parts: [{ type: 'text', text: character.greeting }] }]
         : [])
     chat = new Chat<UIMessage>({
-      id: `interrogation-${id}`,
+      id: `interrogation-${caseKey}-${id}`,
       transport: new DefaultChatTransport({ api: '/api/interrogate' }),
       messages: initialMessages,
     })
-    chats.set(id, chat)
+    chats.set(mk, chat)
   }
   return chat
 }
 
-export function resetChats() {
-  chats.clear()
+export function resetChats(caseKey?: CaseKey) {
+  if (!caseKey) {
+    chats.clear()
+    if (typeof window === 'undefined') return
+    try {
+      window.localStorage.removeItem(storageKeyForCase('cz-0001'))
+      window.localStorage.removeItem(storageKeyForCase('cz-0002'))
+    } catch {
+      // ignore
+    }
+    return
+  }
+  const prefix = `${caseKey}:`
+  for (const k of Array.from(chats.keys())) {
+    if (k.startsWith(prefix)) chats.delete(k)
+  }
   if (typeof window === 'undefined') return
   try {
-    window.localStorage.removeItem(CHAT_STORAGE_KEY)
+    window.localStorage.removeItem(storageKeyForCase(caseKey))
   } catch {
-    // Ignore storage errors
+    // ignore
   }
 }

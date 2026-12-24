@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Gavel } from 'lucide-react'
-import { CHARACTERS, DIFFICULTY_CONFIG, METHODS, MOTIVES } from '@/lib/case-data'
+import { DIFFICULTY_CONFIG } from '@/lib/case-data'
 import { useGame } from './game-provider'
 import { resetChats } from './chat-store'
 import { SectionTitle } from './section-title'
@@ -12,12 +12,12 @@ const selectClass =
   'w-full rounded-sm border border-input bg-background px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none disabled:opacity-50'
 
 export function VerdictForm() {
-  const { caseId } = useGame()
-  return <VerdictFormInner key={caseId} />
+  const { caseId, caseKey } = useGame()
+  return <VerdictFormInner key={`${caseKey}:${caseId}`} />
 }
 
 function VerdictFormInner() {
-  const { difficulty, warrantAttempts, dispatch } = useGame()
+  const { activeCase, caseKey, difficulty, warrantAttempts, dispatch } = useGame()
   const [result, setResult] = useState<VerdictResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
@@ -25,6 +25,7 @@ function VerdictFormInner() {
   const maxAttempts = DIFFICULTY_CONFIG[difficulty].maxAttempts
   const attemptsLeft = maxAttempts === null ? null : Math.max(0, maxAttempts - warrantAttempts)
   const outOfAttempts = maxAttempts !== null && warrantAttempts >= maxAttempts && !result?.solved
+  const labels = activeCase.verdictLabels
 
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -37,6 +38,7 @@ function VerdictFormInner() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          caseId: caseKey,
           accused: data.get('accused'),
           motive: data.get('motive'),
           method: data.get('method'),
@@ -74,25 +76,27 @@ function VerdictFormInner() {
 
       <form onSubmit={onSubmit} className="flex flex-col gap-2">
         <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-          Accused
+          {labels.accused}
           <select name="accused" required defaultValue="" disabled={outOfAttempts} className={selectClass}>
             <option value="" disabled>
-              Select accused…
+              {labels.accusedPlaceholder}
             </option>
-            {CHARACTERS.filter((c) => c.isSuspect).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
+            {activeCase.characters
+              .filter((c) => c.isSuspect)
+              .map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
           </select>
         </label>
         <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-          Motive
+          {labels.motive}
           <select name="motive" required defaultValue="" disabled={outOfAttempts} className={selectClass}>
             <option value="" disabled>
-              Select motive…
+              {labels.motivePlaceholder}
             </option>
-            {MOTIVES.map((m) => (
+            {activeCase.motives.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.label}
               </option>
@@ -100,12 +104,12 @@ function VerdictFormInner() {
           </select>
         </label>
         <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-          Method
+          {labels.method}
           <select name="method" required defaultValue="" disabled={outOfAttempts} className={selectClass}>
             <option value="" disabled>
-              Select method…
+              {labels.methodPlaceholder}
             </option>
-            {METHODS.map((m) => (
+            {activeCase.methods.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.label}
               </option>
@@ -121,7 +125,7 @@ function VerdictFormInner() {
           <button
             type="button"
             onClick={() => {
-              resetChats()
+              resetChats(caseKey)
               dispatch({ type: 'newCase' })
             }}
             className="mt-2 rounded-sm border border-accent bg-accent/15 py-3 font-display text-xs font-bold uppercase tracking-[0.2em] text-accent transition-colors hover:bg-accent hover:text-accent-foreground"

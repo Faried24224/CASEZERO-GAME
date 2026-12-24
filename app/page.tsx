@@ -8,6 +8,7 @@ import { EvidenceDialog } from '@/components/game/evidence-dialog'
 import { IntroOverlay } from '@/components/game/intro-overlay'
 import { CharacterDossier } from '@/components/game/character-dossier'
 import { AlibiBoard } from '@/components/game/alibi-board'
+import { CaseNotebook } from '@/components/game/case-notebook'
 import { DiscoveryToast } from '@/components/game/discovery-toast'
 
 export default function Page() {
@@ -31,6 +32,7 @@ export default function Page() {
       <EvidenceDialog />
       <CharacterDossier />
       <AlibiBoard />
+      <CaseNotebook />
       <DiscoveryToast />
       <IntroOverlay />
     </GameProvider>

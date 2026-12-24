@@ -2,29 +2,28 @@
 
 import Image from 'next/image'
 import { FileText, FolderOpen, MapPin, Search } from 'lucide-react'
-import { CASE_FILE, CLUES, LOCATIONS } from '@/lib/case-data'
 import { useGame } from './game-provider'
 import { SectionTitle } from './section-title'
 
 export function CaseFilesSidebar() {
-  const { explored, explore, discovered, dispatch } = useGame()
-  const clues = CLUES.filter((c) => discovered.includes(c.id))
+  const { activeCase, explored, explore, discovered, dispatch } = useGame()
+  const clues = activeCase.clues.filter((c) => discovered.includes(c.id))
 
   return (
     <aside aria-label="Case files" className="flex flex-col gap-5 overflow-y-auto border-r border-border bg-sidebar p-4">
       <section className="flex flex-col gap-3">
         <SectionTitle icon={<FolderOpen className="size-4" aria-hidden="true" />}>Case Briefing</SectionTitle>
         <p className="rounded-sm border border-dashed border-primary/30 bg-background/60 p-3 font-display text-sm italic leading-relaxed text-muted-foreground">
-          {CASE_FILE.briefing}
+          {activeCase.briefing}
         </p>
         <dl className="grid grid-cols-2 gap-2 text-xs">
           <div className="rounded-sm bg-muted p-2">
-            <dt className="font-display uppercase tracking-wider text-muted-foreground">Victim</dt>
-            <dd className="mt-1 text-foreground">{CASE_FILE.victim}</dd>
+            <dt className="font-display uppercase tracking-wider text-muted-foreground">{activeCase.victimLabel}</dt>
+            <dd className="mt-1 text-foreground">{activeCase.victimValue}</dd>
           </div>
           <div className="rounded-sm bg-muted p-2">
-            <dt className="font-display uppercase tracking-wider text-muted-foreground">Time of death</dt>
-            <dd className="mt-1 text-foreground">{CASE_FILE.timeOfDeath}</dd>
+            <dt className="font-display uppercase tracking-wider text-muted-foreground">{activeCase.timeLabel}</dt>
+            <dd className="mt-1 text-foreground">{activeCase.timeValue}</dd>
           </div>
         </dl>
       </section>
@@ -32,7 +31,7 @@ export function CaseFilesSidebar() {
       <section className="flex flex-col gap-3">
         <SectionTitle icon={<MapPin className="size-4" aria-hidden="true" />}>Locations</SectionTitle>
         <ul className="flex flex-col gap-2">
-          {LOCATIONS.map((loc) => {
+          {activeCase.locations.map((loc) => {
             const isExplored = explored.includes(loc.id)
             return (
               <li key={loc.id} className="overflow-hidden rounded-sm border border-border bg-card">

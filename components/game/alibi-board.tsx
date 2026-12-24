@@ -3,19 +3,8 @@
 import Image from 'next/image'
 import { useMemo, useState } from 'react'
 import { AlertTriangle, CheckCircle2, Clock, Plus, Scale, ShieldAlert } from 'lucide-react'
-import {
-  ALIBI_STATUS_LABELS,
-  CASE_DATE,
-  CHARACTERS,
-  CLUES,
-  DIFFICULTY_CONFIG,
-  characterById,
-  clueById,
-  type AlibiRecord,
-  type AlibiStatus,
-  type CharacterId,
-  type ClueId,
-} from '@/lib/case-data'
+import { ALIBI_STATUS_LABELS, DIFFICULTY_CONFIG, type AlibiStatus } from '@/lib/case-data'
+import type { GenericAlibi, GenericCharacter, GenericClue } from '@/lib/cases/types'
 import { cn } from '@/lib/utils'
 import { useGame } from './game-provider'
 import { Modal } from './modal'
@@ -28,58 +17,49 @@ const ALIBI_STATUSES: AlibiStatus[] = [
   'fabricated',
 ]
 
-// Visual timeline spans 22:00 (0 min) to 00:15 (135 min)
-const TL_START_MIN = 22 * 60
-const TL_TOTAL_MIN = 135
-
-function parseClockToMinutes(raw: string): number | null {
+function parseClockToMinutes(raw: string, startMin: number): number | null {
   const m = raw.match(/(\d{1,2}):(\d{2})/)
   if (!m) return null
   let h = Number(m[1])
   const min = Number(m[2])
-  if (h < 12) h += 24 // 00:xx / 01:xx belong after midnight
+  // Handle overnight wrap (e.g. 00:15 after 22:00) cleanly for Case 001
+  if (startMin >= 18 * 60 && h < 12) h += 24
   return h * 60 + min
 }
 
-function parseWindow(windowStr: string): { startPct: number; widthPct: number; startMin: number; endMin: number } | null {
-  const parts = windowStr.split(/[–-]/).map((p) => parseClockToMinutes(p.trim()))
+function parseWindow(
+  windowStr: string,
+  startMin: number,
+  totalMin: number,
+): { startPct: number; widthPct: number; startMin: number; endMin: number } | null {
+  const parts = windowStr.split(/[–-]/).map((p) => parseClockToMinutes(p.trim(), startMin))
   if (parts.length < 2 || parts[0] === null || parts[1] === null) return null
-  const clampedStart = Math.max(TL_START_MIN, Math.min(TL_START_MIN + TL_TOTAL_MIN, parts[0]))
-  const clampedEnd = Math.max(clampedStart + 3, Math.min(TL_START_MIN + TL_TOTAL_MIN, parts[1]))
+  const clampedStart = Math.max(startMin, Math.min(startMin + totalMin, parts[0]))
+  const clampedEnd = Math.max(clampedStart + 3, Math.min(startMin + totalMin, parts[1]))
   return {
-    startPct: ((clampedStart - TL_START_MIN) / TL_TOTAL_MIN) * 100,
-    widthPct: Math.max(4, ((clampedEnd - clampedStart) / TL_TOTAL_MIN) * 100),
+    startPct: ((clampedStart - startMin) / totalMin) * 100,
+    widthPct: Math.max(4, ((clampedEnd - clampedStart) / totalMin) * 100),
     startMin: parts[0],
     endMin: parts[1],
   }
 }
 
-type EvidencePin = {
-  id: string
-  time: string
-  startMin: number
-  endMin: number
-  label: string
-  clueId: ClueId
-  accent?: boolean
-}
-
-const EVIDENCE_PINS: EvidencePin[] = [
-  { id: 'pin-door', time: '22:08–22:41', startMin: 22 * 60 + 8, endMin: 22 * 60 + 41, label: 'MAINT-0447 Spoof', clueId: 'door-log' },
-  { id: 'pin-vip', time: '23:19–23:52', startMin: 23 * 60 + 19, endMin: 23 * 60 + 52, label: 'E. Vance VIP (Booth 3)', clueId: 'vip-pass', accent: true },
-  { id: 'pin-call', time: '23:31', startMin: 23 * 60 + 31, endMin: 23 * 60 + 34, label: 'Remote Call', clueId: 'audio-log', accent: true },
-  { id: 'pin-tod', time: '23:45–23:50', startMin: 23 * 60 + 45, endMin: 23 * 60 + 50, label: 'TOD Window', clueId: 'crime-scene', accent: true },
-  { id: 'pin-override', time: '23:46', startMin: 23 * 60 + 46, endMin: 23 * 60 + 49, label: 'Override Burst', clueId: 'audio-log', accent: true },
-  { id: 'pin-alarm', time: '23:58', startMin: 23 * 60 + 58, endMin: 24 * 60 + 1, label: 'Unit-7 Alarm', clueId: 'door-log' },
-]
-
-const HOUR_TICKS = ['22:00', '22:30', '23:00', '23:30', '00:00']
-
 export function AlibiBoard() {
-  const { alibiBoardOpen, alibis, discovered, discoveredCharacters, statements, difficulty, dispatch } = useGame()
+  const {
+    activeCase,
+    alibiBoardOpen,
+    alibis,
+    discovered,
+    discoveredCharacters,
+    statements,
+    difficulty,
+    getCharacter,
+    getClue,
+    dispatch,
+  } = useGame()
   const showTimelineWarnings = DIFFICULTY_CONFIG[difficulty].showTimelineWarnings
   const [showAdd, setShowAdd] = useState(false)
-  const [newChar, setNewChar] = useState<CharacterId>('elena')
+  const [newChar, setNewChar] = useState<string>(activeCase.characters[0]?.id ?? '')
   const [newLoc, setNewLoc] = useState('')
   const [newTime, setNewTime] = useState('')
   const [newSummary, setNewSummary] = useState('')
@@ -98,20 +78,23 @@ export function AlibiBoard() {
 
   if (!alibiBoardOpen) return null
 
-  const toggleArrayId = <T extends string>(arr: T[], id: T): T[] =>
-    arr.includes(id) ? arr.filter((x) => x !== id) : [...arr, id]
+  const { startMin: tlStartMin, totalMin: tlTotalMin, ticks, evidencePins } = activeCase.timeline
+  const visiblePins = evidencePins.filter((p) => discovered.includes(p.clueId))
 
-  const visiblePins = EVIDENCE_PINS.filter((p) => discovered.includes(p.clueId))
+  const toggleArrayId = (arr: string[], id: string): string[] =>
+    arr.includes(id) ? arr.filter((x) => x !== id) : [...arr, id]
 
   const submitNewAlibi = (e: React.FormEvent) => {
     e.preventDefault()
     if (!newLoc.trim() || !newTime.trim() || !newSummary.trim()) return
+    const charId = getCharacter(newChar)?.id ?? discoveredCharacters[0] ?? activeCase.characters[0]?.id
+    if (!charId) return
     dispatch({
       type: 'addAlibi',
       alibi: {
-        characterId: newChar,
+        characterId: charId,
         claimedLocation: newLoc.trim(),
-        date: CASE_DATE,
+        date: activeCase.date,
         timeWindow: newTime.trim(),
         claimedPeople: [],
         supportingClueIds: [],
@@ -164,12 +147,12 @@ export function AlibiBoard() {
           Unverified alibis are <strong>not</strong> assumed false. Compare claimed windows against discovered evidence pins and named references below before marking a claim <strong>Contradicted</strong> or establishing deliberate deception as <strong>Fabricated</strong>.
         </p>
 
-        {/* Interactive 22:00 – 00:15 Timeline Lane Chart */}
+        {/* Interactive Timeline Lane Chart */}
         <div className="rounded-sm border border-border bg-background/70 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="flex items-center gap-1.5 font-display text-[10px] uppercase tracking-widest text-primary">
               <Clock className="size-3.5" aria-hidden="true" />
-              Interactive Timeline Reconstruction · {CASE_DATE}
+              Interactive Timeline Reconstruction · {activeCase.date}
             </p>
             <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
               <span className="flex items-center gap-1">
@@ -183,19 +166,14 @@ export function AlibiBoard() {
 
           <div className="mt-3 overflow-x-auto">
             <div className="min-w-[540px]">
-              {/* Axis header */}
               <div className="mb-1.5 grid grid-cols-[132px_minmax(0,1fr)] items-center gap-2 text-[10px] font-mono text-muted-foreground">
                 <span />
                 <div className="relative h-4 border-b border-border">
-                  {HOUR_TICKS.map((tick) => {
-                    const tMin = parseClockToMinutes(tick) ?? TL_START_MIN
-                    const pct = ((tMin - TL_START_MIN) / TL_TOTAL_MIN) * 100
+                  {ticks.map((tick) => {
+                    const tMin = parseClockToMinutes(tick, tlStartMin) ?? tlStartMin
+                    const pct = ((tMin - tlStartMin) / tlTotalMin) * 100
                     return (
-                      <span
-                        key={tick}
-                        className="absolute -translate-x-1/2"
-                        style={{ left: `${pct}%` }}
-                      >
+                      <span key={tick} className="absolute -translate-x-1/2" style={{ left: `${pct}%` }}>
                         {tick}
                       </span>
                     )
@@ -203,15 +181,14 @@ export function AlibiBoard() {
                 </div>
               </div>
 
-              {/* Evidence pins row */}
               <div className="mb-2 grid grid-cols-[132px_minmax(0,1fr)] items-center gap-2">
                 <span className="truncate font-display text-[10px] uppercase tracking-wider text-primary">
                   Verified Logs
                 </span>
                 <div className="relative h-7 rounded-sm bg-muted/40">
                   {visiblePins.map((pin) => {
-                    const startPct = ((pin.startMin - TL_START_MIN) / TL_TOTAL_MIN) * 100
-                    const widthPct = Math.max(2.5, ((pin.endMin - pin.startMin) / TL_TOTAL_MIN) * 100)
+                    const startPct = ((pin.startMin - tlStartMin) / tlTotalMin) * 100
+                    const widthPct = Math.max(2.5, ((pin.endMin - pin.startMin) / tlTotalMin) * 100)
                     return (
                       <button
                         key={pin.id}
@@ -231,11 +208,10 @@ export function AlibiBoard() {
                 </div>
               </div>
 
-              {/* Character alibi lanes */}
               <div className="flex flex-col gap-1.5">
                 {alibis.map((alibi) => {
-                  const ch = characterById(alibi.characterId)
-                  const parsed = parseWindow(alibi.timeWindow)
+                  const ch = getCharacter(alibi.characterId)
+                  const parsed = parseWindow(alibi.timeWindow, tlStartMin, tlTotalMin)
                   if (!ch || !parsed) return null
                   const overlappingEvidence = visiblePins.filter(
                     (p) =>
@@ -302,10 +278,10 @@ export function AlibiBoard() {
           <form onSubmit={submitNewAlibi} className="grid grid-cols-1 gap-2 rounded-sm border border-primary/40 bg-background p-3 sm:grid-cols-3">
             <select
               value={newChar}
-              onChange={(e) => setNewChar(e.target.value as CharacterId)}
+              onChange={(e) => setNewChar(e.target.value)}
               className="rounded-sm border border-input bg-card px-2 py-1.5 text-xs focus:border-primary focus:outline-none"
             >
-              {CHARACTERS.filter((c) => discoveredCharacters.includes(c.id)).map((c) => (
+              {activeCase.characters.filter((c) => discoveredCharacters.includes(c.id)).map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
                 </option>
@@ -321,7 +297,7 @@ export function AlibiBoard() {
             <input
               value={newTime}
               onChange={(e) => setNewTime(e.target.value)}
-              placeholder="Time window (e.g. 23:15–23:55)"
+              placeholder="Time window (e.g. 01:45–02:30)"
               required
               className="rounded-sm border border-input bg-card px-2 py-1.5 font-mono text-xs focus:border-primary focus:outline-none"
             />
@@ -346,8 +322,11 @@ export function AlibiBoard() {
             <AlibiCard
               key={alibi.id}
               alibi={alibi}
+              clues={activeCase.clues}
               discovered={discovered}
               discoveredCharacters={discoveredCharacters}
+              getCharacter={getCharacter}
+              getClue={getClue}
               relatedStatements={statements.filter((s) => s.characterId === alibi.characterId)}
               onUpdate={(patch) => dispatch({ type: 'updateAlibi', id: alibi.id, patch })}
               onInspectCharacter={(id) => {
@@ -369,24 +348,30 @@ export function AlibiBoard() {
 
 function AlibiCard({
   alibi,
+  clues,
   discovered,
   discoveredCharacters,
+  getCharacter,
+  getClue,
   relatedStatements,
   onUpdate,
   onInspectCharacter,
   onInterview,
   onToggleArray,
 }: {
-  alibi: AlibiRecord
-  discovered: ClueId[]
-  discoveredCharacters: CharacterId[]
+  alibi: GenericAlibi
+  clues: GenericClue[]
+  discovered: string[]
+  discoveredCharacters: string[]
+  getCharacter: (id: string) => GenericCharacter | undefined
+  getClue: (id: string) => GenericClue | undefined
   relatedStatements: { id: string; summary: string; timestamp: string; flaggedContradiction?: boolean }[]
-  onUpdate: (patch: Partial<Omit<AlibiRecord, 'id' | 'characterId'>>) => void
-  onInspectCharacter: (id: CharacterId) => void
-  onInterview: (id: CharacterId) => void
-  onToggleArray: <T extends string>(arr: T[], id: T) => T[]
+  onUpdate: (patch: Partial<Omit<GenericAlibi, 'id' | 'characterId'>>) => void
+  onInspectCharacter: (id: string) => void
+  onInterview: (id: string) => void
+  onToggleArray: (arr: string[], id: string) => string[]
 }) {
-  const character = characterById(alibi.characterId)
+  const character = getCharacter(alibi.characterId)
   if (!character) return null
 
   const discoveredContradictions = alibi.contradictingClueIds.filter((id) => discovered.includes(id))
@@ -493,7 +478,7 @@ function AlibiCard({
               <span className="text-xs text-muted-foreground">No witnesses named yet</span>
             ) : (
               Array.from(new Set([...alibi.claimedPeople, ...alibi.corroboratingCharacterIds])).map((refId) => {
-                const ref = characterById(refId)
+                const ref = getCharacter(refId)
                 const unlocked = discoveredCharacters.includes(refId)
                 if (!ref) return null
                 return unlocked ? (
@@ -521,7 +506,7 @@ function AlibiCard({
           </p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {discovered.map((clueId) => {
-              const clue = clueById(clueId)
+              const clue = getClue(clueId)
               if (!clue) return null
               const isSupport = discoveredSupports.includes(clueId)
               const isContra = discoveredContradictions.includes(clueId)
@@ -584,8 +569,8 @@ function AlibiCard({
           className="w-full rounded-sm border border-input bg-background px-2.5 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
         />
         <span className="text-[10px] text-muted-foreground">
-          {CLUES.filter((c) => discoveredContradictions.includes(c.id)).length} contradicting ·{' '}
-          {CLUES.filter((c) => discoveredSupports.includes(c.id)).length} supporting · {alibi.updatedAt}
+          {clues.filter((c) => discoveredContradictions.includes(c.id)).length} contradicting ·{' '}
+          {clues.filter((c) => discoveredSupports.includes(c.id)).length} supporting · {alibi.updatedAt}
         </span>
       </div>
     </article>

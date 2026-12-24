@@ -3,12 +3,8 @@
 import Image from 'next/image'
 import { useState } from 'react'
 import { Database, FolderSearch, MessageSquare, Pin, Scale, Shield, Users } from 'lucide-react'
-import {
-  ALIBI_STATUS_LABELS,
-  CATEGORY_LABELS,
-  CHARACTERS,
-  type Character,
-} from '@/lib/case-data'
+import { ALIBI_STATUS_LABELS, CATEGORY_LABELS } from '@/lib/case-data'
+import type { GenericCharacter } from '@/lib/cases/types'
 import { cn } from '@/lib/utils'
 import { useGame } from './game-provider'
 import { SectionTitle } from './section-title'
@@ -17,10 +13,10 @@ import { VerdictForm } from './verdict-form'
 type SidebarTab = 'all' | 'suspects' | 'leads' | 'precinct'
 
 export function SuspectsSidebar() {
-  const { discoveredCharacters, alibis, dispatch } = useGame()
+  const { activeCase, discoveredCharacters, alibis, dispatch } = useGame()
   const [tab, setTab] = useState<SidebarTab>('all')
 
-  const discovered = CHARACTERS.filter((c) => discoveredCharacters.includes(c.id))
+  const discovered = activeCase.characters.filter((c) => discoveredCharacters.includes(c.id))
   const suspects = discovered.filter((c) => c.isSuspect)
   const leads = discovered.filter((c) => !c.isSuspect && c.category !== 'investigator')
   const investigators = discovered.filter((c) => c.category === 'investigator')
@@ -31,7 +27,7 @@ export function SuspectsSidebar() {
       <section className="flex flex-col gap-2.5">
         <div className="flex items-center justify-between gap-2">
           <SectionTitle icon={<Users className="size-4" aria-hidden="true" />}>
-            Characters · {discoveredCharacters.length}/{CHARACTERS.length}
+            Characters · {discoveredCharacters.length}/{activeCase.characters.length}
           </SectionTitle>
         </div>
 
@@ -130,7 +126,7 @@ export function SuspectsSidebar() {
   )
 }
 
-function CharacterRow({ character }: { character: Character }) {
+function CharacterRow({ character }: { character: GenericCharacter }) {
   const { activeChat, board, alibis, dispatch } = useGame()
   const active = activeChat === character.id
   const pinned = board.some((b) => b.id === character.id)

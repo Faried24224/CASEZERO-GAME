@@ -1,30 +1,29 @@
 'use client'
 
 import Image from 'next/image'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   AlertTriangle,
   Database,
   Lock,
   MessageSquare,
   Pin,
+  Play,
   Plus,
   Scale,
+  Square,
   Volume2,
 } from 'lucide-react'
 import {
   ALIBI_STATUS_LABELS,
   CATEGORY_LABELS,
-  CHARACTERS,
   DIFFICULTY_CONFIG,
   INVESTIGATION_STATUS_LABELS,
-  LOCATIONS,
-  characterById,
   type CharacterCategory,
-  type CharacterId,
   type InvestigationStatus,
 } from '@/lib/case-data'
-import { VOICE_PROFILES } from '@/lib/audio/types'
+import { audioAdapter } from '@/lib/audio/adapter'
+import type { AudioPlaybackStatus } from '@/lib/audio/types'
 import { cn } from '@/lib/utils'
 import { useGame } from './game-provider'
 import { Modal } from './modal'
@@ -49,6 +48,7 @@ const STATUS_OPTIONS: InvestigationStatus[] = [
 
 export function CharacterDossier() {
   const {
+    activeCase,
     dossierOpen,
     dossierCharacterId,
     discoveredCharacters,
@@ -57,6 +57,7 @@ export function CharacterDossier() {
     board,
     difficulty,
     dispatch,
+    getCharacter,
     getCharacterStatus,
   } = useGame()
   const showUnlockHints = DIFFICULTY_CONFIG[difficulty].showUnlockHints
@@ -65,21 +66,37 @@ export function CharacterDossier() {
   const [stmtSummary, setStmtSummary] = useState('')
   const [stmtQuote, setStmtQuote] = useState('')
   const [stmtTime, setStmtTime] = useState('')
+  const [ttsSupported, setTtsSupported] = useState(false)
+  const [audioStatus, setAudioStatus] = useState<AudioPlaybackStatus>({
+    state: 'idle',
+    messageId: null,
+    progress: 0,
+    muted: false,
+  })
+
+  useEffect(() => {
+    setTtsSupported(audioAdapter.enabled)
+    const unsub = audioAdapter.subscribe(setAudioStatus)
+    return () => {
+      unsub()
+      audioAdapter.stop()
+    }
+  }, [])
 
   const discoveredList = useMemo(
     () =>
-      CHARACTERS.filter(
+      activeCase.characters.filter(
         (c) => discoveredCharacters.includes(c.id) && (filter === 'all' || c.category === filter),
       ),
-    [discoveredCharacters, filter],
+    [activeCase, discoveredCharacters, filter],
   )
 
   const lockedList = useMemo(
     () =>
-      CHARACTERS.filter(
+      activeCase.characters.filter(
         (c) => !discoveredCharacters.includes(c.id) && (filter === 'all' || c.category === filter),
       ),
-    [discoveredCharacters, filter],
+    [activeCase, discoveredCharacters, filter],
   )
 
   const selectedId =
@@ -87,14 +104,14 @@ export function CharacterDossier() {
       ? dossierCharacterId
       : discoveredList[0]?.id ?? discoveredCharacters[0] ?? null
 
-  const selected = selectedId ? characterById(selectedId) : undefined
+  const selected = selectedId ? getCharacter(selectedId) : undefined
 
   if (!dossierOpen) return null
 
   const charStatements = selected ? statements.filter((s) => s.characterId === selected.id) : []
   const charAlibis = selected ? alibis.filter((a) => a.characterId === selected.id) : []
   const pinned = selected ? board.some((b) => b.id === selected.id) : false
-  const voice = selected ? VOICE_PROFILES[selected.id] : null
+  const voice = selected ? activeCase.voiceProfiles[selected.id] ?? null : null
 
   const handleAddStatement = (e: React.FormEvent) => {
     e.preventDefault()
@@ -117,7 +134,7 @@ export function CharacterDossier() {
 
   return (
     <Modal
-      title={`Character & Reference Database (${discoveredCharacters.length}/${CHARACTERS.length})`}
+      title={`Character & Reference Database (${discoveredCharacters.length}/${activeCase.characters.length})`}
       onClose={() => dispatch({ type: 'closeDossier' })}
       wide
     >
@@ -281,7 +298,7 @@ export function CharacterDossier() {
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <InfoBlock title="Background" text={selected.background} />
-                  <InfoBlock title="Relationship to Dr. Silas Kade" text={selected.relationshipToVictim} />
+                  <InfoBlock title={activeCase.relationshipHeading} text={selected.relationshipToVictim} />
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -292,14 +309,14 @@ export function CharacterDossier() {
                         <span className="text-xs text-muted-foreground">None logged</span>
                       ) : (
                         selected.associates.map((assocId) => {
-                          const assoc = characterById(assocId)
+                          const assoc = getCharacter(assocId)
                           const known = discoveredCharacters.includes(assocId)
                           if (!assoc) return null
                           return known ? (
                             <button
                               key={assocId}
                               type="button"
-                              onClick={() => dispatch({ type: 'openDossier', id: assocId as CharacterId })}
+                              onClick={() => dispatch({ type: 'openDossier', id: assocId })}
                               className="rounded-sm border border-primary/40 bg-card px-2 py-0.5 text-xs text-primary hover:bg-primary/10"
                             >
                               {assoc.name}
@@ -311,7 +328,7 @@ export function CharacterDossier() {
                               onClick={() =>
                                 dispatch({
                                   type: 'discoverCharacter',
-                                  id: assocId as CharacterId,
+                                  id: assocId,
                                   reason: `${selected.name}'s dossier`,
                                 })
                               }
@@ -330,7 +347,7 @@ export function CharacterDossier() {
                     <p className="font-display text-[10px] uppercase tracking-widest text-primary">Relevant Locations</p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {selected.locations.map((locId) => {
-                        const loc = LOCATIONS.find((l) => l.id === locId)
+                        const loc = activeCase.locations.find((l) => l.id === locId)
                         return (
                           <span key={locId} className="rounded-sm bg-card px-2 py-0.5 text-xs text-foreground">
                             {loc?.name ?? locId}
@@ -477,12 +494,41 @@ export function CharacterDossier() {
                   )}
                 </div>
 
-                {voice && (
-                  <div className="flex items-center gap-2 rounded-sm border border-dashed border-border bg-muted/30 px-3 py-2 text-[11px] text-muted-foreground">
-                    <Volume2 className="size-3.5 shrink-0 text-primary/70" aria-hidden="true" />
-                    <span>
-                      Voice Profile Prepared: <span className="text-foreground">{voice.label}</span> ({voice.defaultEmotion} · {voice.timbre})
+                {voice && selected && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-dashed border-border bg-muted/30 px-3 py-2 text-[11px] text-muted-foreground">
+                    <span className="flex items-center gap-2">
+                      <Volume2 className="size-3.5 shrink-0 text-primary/70" aria-hidden="true" />
+                      <span>
+                        Voice Profile: <span className="text-foreground">{voice.label}</span> ({voice.defaultEmotion} · {voice.timbre})
+                      </span>
                     </span>
+                    {ttsSupported && (
+                      <button
+                        type="button"
+                        disabled={audioStatus.muted}
+                        onClick={() => {
+                          const previewId = `dossier-preview-${selected.id}`
+                          if (audioStatus.state === 'playing' && audioStatus.messageId === previewId) {
+                            audioAdapter.stop()
+                          } else {
+                            audioAdapter.speak(selected.greeting, voice, voice.defaultEmotion, previewId).catch(() => {})
+                          }
+                        }}
+                        className="flex items-center gap-1 rounded-sm border border-primary/50 bg-background px-2 py-1 font-display text-[10px] font-semibold uppercase tracking-wider text-primary hover:bg-primary/10 disabled:opacity-40"
+                      >
+                        {audioStatus.state === 'playing' && audioStatus.messageId === `dossier-preview-${selected.id}` ? (
+                          <>
+                            <Square className="size-2.5" aria-hidden="true" />
+                            Stop Preview
+                          </>
+                        ) : (
+                          <>
+                            <Play className="size-2.5" aria-hidden="true" />
+                            Preview Voice
+                          </>
+                        )}
+                      </button>
+                    )}
                   </div>
                 )}
               </>

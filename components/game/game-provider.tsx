@@ -2,68 +2,54 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react'
 import {
-  CASE_DATE,
-  CHARACTERS,
-  CLUES,
   DIFFICULTY_CONFIG,
-  INITIAL_ALIBIS,
-  LOCATIONS,
-  SUGGESTED_LINKS,
-  characterById,
-  type AlibiRecord,
   type AlibiStatus,
-  type CharacterId,
-  type ClueId,
   type Difficulty,
   type InvestigationStatus,
-  type LocationId,
   type PlayerProfile,
-  type PresentedEvidenceRecord,
-  type StatementRecord,
 } from '@/lib/case-data'
+import { getCaseBundle, isValidCaseKey } from '@/lib/cases'
+import type {
+  CaseKey,
+  GenericAlibi,
+  GenericCaseBundle,
+  GenericCharacter,
+  GenericClue,
+  GenericStatement,
+} from '@/lib/cases/types'
+import {
+  emptyCareerRecord,
+  loadCareerRecord,
+  saveSolvedCase,
+  type CareerRecord,
+  type SolvedCaseRecord,
+} from '@/lib/cases/registry'
 
 export type BoardItem = { id: string; type: 'clue' | 'character'; x: number; y: number }
 export type BoardLink = { from: string; to: string }
+export type PresentedEvidenceEntry = { characterId: string; clueId: string }
 
 export const BOARD_WIDTH = 1280
 export const BOARD_HEIGHT = 820
-const STATE_STORAGE_KEY = 'casezero:state:v1'
 
-const DEFAULT_POSITIONS: Record<string, { x: number; y: number }> = {
-  'crime-scene': { x: 60, y: 50 },
-  'residue-report': { x: 290, y: 40 },
-  'vip-pass': { x: 520, y: 55 },
-  elena: { x: 770, y: 45 },
-  claire: { x: 1020, y: 45 },
-  'neural-shunt': { x: 40, y: 290 },
-  'audio-log': { x: 270, y: 290 },
-  'patent-filing': { x: 510, y: 300 },
-  marcus: { x: 770, y: 290 },
-  unit7: { x: 1020, y: 290 },
-  'door-log': { x: 50, y: 540 },
-  'data-spike': { x: 280, y: 550 },
-  jax: { x: 520, y: 530 },
-  wren: { x: 770, y: 530 },
-  tomas: { x: 1020, y: 530 },
-  'bartender-statement': { x: 110, y: 690 },
-  vesper: { x: 380, y: 690 },
-  moss: { x: 610, y: 690 },
-  priya: { x: 840, y: 690 },
-  chen: { x: 1060, y: 690 },
-  rourke: { x: 1060, y: 170 },
+const PROFILE_STORAGE_KEY = 'casezero:profile:v1'
+const ACTIVE_CASE_STORAGE_KEY = 'casezero:active-case:v1'
+
+function stateStorageKey(caseKey: CaseKey): string {
+  return caseKey === 'cz-0001' ? 'casezero:state:v1' : `casezero:state:${caseKey}:v1`
 }
 
 type PersistedSlice = {
   accepted: boolean
   playerProfile: PlayerProfile | null
-  explored: LocationId[]
-  inspectedClues: ClueId[]
-  interviewedCharacters: CharacterId[]
-  presentedEvidence: PresentedEvidenceRecord[]
-  discoveredCharacters: CharacterId[]
-  characterStatuses: Partial<Record<CharacterId, InvestigationStatus>>
-  statements: StatementRecord[]
-  alibis: AlibiRecord[]
+  explored: string[]
+  inspectedClues: string[]
+  interviewedCharacters: string[]
+  presentedEvidence: PresentedEvidenceEntry[]
+  discoveredCharacters: string[]
+  characterStatuses: Partial<Record<string, InvestigationStatus>>
+  statements: GenericStatement[]
+  alibis: GenericAlibi[]
   board: BoardItem[]
   links: BoardLink[]
   showGrid: boolean
@@ -72,64 +58,73 @@ type PersistedSlice = {
 }
 
 type State = PersistedSlice & {
+  caseKey: CaseKey
   linkMode: boolean
   linkSource: string | null
-  activeChat: CharacterId | null
-  openClue: ClueId | null
+  activeChat: string | null
+  openClue: string | null
   dossierOpen: boolean
-  dossierCharacterId: CharacterId | null
+  dossierCharacterId: string | null
   alibiBoardOpen: boolean
+  notebookOpen: boolean
+  career: CareerRecord
   discoveryNotice: string | null
 }
 
 type Action =
+  | { type: 'switchCase'; caseKey: CaseKey; hydrated?: Partial<PersistedSlice>; showIntro?: boolean }
   | { type: 'hydrate'; data: Partial<PersistedSlice> }
-  | { type: 'accept'; profile: PlayerProfile }
-  | { type: 'explore'; location: LocationId }
-  | { type: 'recordInterview'; id: CharacterId }
-  | { type: 'recordPresentedEvidence'; characterId: CharacterId; clueId: ClueId }
+  | { type: 'hydrateProfile'; profile: PlayerProfile | null }
+  | { type: 'hydrateCareer'; career: CareerRecord }
+  | { type: 'recordSolvedCase'; record: SolvedCaseRecord }
+  | { type: 'accept'; profile: PlayerProfile; caseKey?: CaseKey }
+  | { type: 'openCaseSelector' }
+  | { type: 'explore'; location: string }
+  | { type: 'recordInterview'; id: string }
+  | { type: 'recordPresentedEvidence'; characterId: string; clueId: string }
   | { type: 'incrementWarrantAttempt' }
-  | { type: 'discoverCharacter'; id: CharacterId; reason?: string }
+  | { type: 'setNotebookOpen'; open: boolean }
+  | { type: 'discoverCharacter'; id: string; reason?: string }
   | { type: 'discoverFromText'; text: string }
-  | { type: 'setCharacterStatus'; id: CharacterId; status: InvestigationStatus }
-  | { type: 'addStatement'; statement: Omit<StatementRecord, 'id'> }
+  | { type: 'setCharacterStatus'; id: string; status: InvestigationStatus }
+  | { type: 'addStatement'; statement: Omit<GenericStatement, 'id'> }
   | { type: 'toggleStatementFlag'; id: string }
-  | { type: 'updateAlibi'; id: string; patch: Partial<Omit<AlibiRecord, 'id' | 'characterId'>> }
-  | { type: 'addAlibi'; alibi: Omit<AlibiRecord, 'id' | 'updatedAt'> }
-  | { type: 'pin'; id: CharacterId }
+  | { type: 'updateAlibi'; id: string; patch: Partial<Omit<GenericAlibi, 'id' | 'characterId'>> }
+  | { type: 'addAlibi'; alibi: Omit<GenericAlibi, 'id' | 'updatedAt'> }
+  | { type: 'pin'; id: string }
   | { type: 'move'; id: string; x: number; y: number }
   | { type: 'toggleLinkMode' }
   | { type: 'pick'; id: string }
   | { type: 'autoLink' }
   | { type: 'clearLinks' }
   | { type: 'toggleGrid' }
-  | { type: 'openChat'; id: CharacterId | null }
-  | { type: 'openClue'; id: ClueId | null }
-  | { type: 'openDossier'; id?: CharacterId | null }
+  | { type: 'openChat'; id: string | null }
+  | { type: 'openClue'; id: string | null }
+  | { type: 'openDossier'; id?: string | null }
   | { type: 'closeDossier' }
   | { type: 'setAlibiBoardOpen'; open: boolean }
   | { type: 'clearNotice' }
   | { type: 'resetView' }
   | { type: 'newCase' }
 
-const pos = (id: string) => DEFAULT_POSITIONS[id] ?? { x: 500, y: 300 }
+const pos = (bundle: GenericCaseBundle, id: string) => bundle.defaultPositions[id] ?? { x: 500, y: 300 }
 
-const clueItems = (location: LocationId): BoardItem[] =>
-  (LOCATIONS.find((l) => l.id === location)?.clues ?? []).map((id) => ({
+const clueItems = (bundle: GenericCaseBundle, locationId: string): BoardItem[] =>
+  (bundle.locations.find((l) => l.id === locationId)?.clues ?? []).map((id) => ({
     id,
     type: 'clue' as const,
-    ...pos(id),
+    ...pos(bundle, id),
   }))
 
-function seedStatementsFor(characterIds: CharacterId[]): StatementRecord[] {
-  const records: StatementRecord[] = []
+function seedStatementsFor(bundle: GenericCaseBundle, characterIds: string[]): GenericStatement[] {
+  const records: GenericStatement[] = []
   for (const id of characterIds) {
-    const ch = characterById(id)
+    const ch = bundle.characters.find((c) => c.id === id)
     if (!ch) continue
     ch.initialStatements.forEach((s, i) => {
       records.push({
         ...s,
-        id: `stmt-seed-${id}-${i}`,
+        id: `stmt-seed-${bundle.id}-${id}-${i}`,
         characterId: id,
       })
     })
@@ -137,29 +132,39 @@ function seedStatementsFor(characterIds: CharacterId[]): StatementRecord[] {
   return records
 }
 
-function addMissingSeedStatements(existing: StatementRecord[], characterIds: CharacterId[]): StatementRecord[] {
+function addMissingSeedStatements(
+  bundle: GenericCaseBundle,
+  existing: GenericStatement[],
+  characterIds: string[],
+): GenericStatement[] {
   const existingIds = new Set(existing.map((s) => s.id))
-  const additions = seedStatementsFor(characterIds).filter((s) => !existingIds.has(s.id))
+  const additions = seedStatementsFor(bundle, characterIds).filter((s) => !existingIds.has(s.id))
   return additions.length ? [...existing, ...additions] : existing
 }
 
-function initialState(caseId = 0, preservedProfile: PlayerProfile | null = null): State {
-  const starterCharacters = CHARACTERS.filter((c) => c.startsDiscovered).map((c) => c.id)
+function initialStateForCase(
+  caseKey: CaseKey,
+  caseId = 0,
+  preservedProfile: PlayerProfile | null = null,
+  preservedCareer: CareerRecord = emptyCareerRecord(),
+): State {
+  const bundle = getCaseBundle(caseKey)
+  const starterCharacters = bundle.characters.filter((c) => c.startsDiscovered).map((c) => c.id)
   return {
+    caseKey,
     accepted: false,
     playerProfile: preservedProfile,
-    explored: ['penthouse'],
+    explored: [bundle.starterLocationId],
     inspectedClues: [],
     interviewedCharacters: [],
     presentedEvidence: [],
     discoveredCharacters: starterCharacters,
     characterStatuses: {},
-    statements: seedStatementsFor(starterCharacters),
-    alibis: INITIAL_ALIBIS.map((a) => ({ ...a })),
+    statements: seedStatementsFor(bundle, starterCharacters),
+    alibis: bundle.initialAlibis.map((a) => ({ ...a })),
     board: [
-      ...clueItems('penthouse'),
-      { id: 'elena', type: 'character', ...pos('elena') },
-      { id: 'jax', type: 'character', ...pos('jax') },
+      ...clueItems(bundle, bundle.starterLocationId),
+      ...bundle.initialBoardCharacters.map((id) => ({ id, type: 'character' as const, ...pos(bundle, id) })),
     ],
     links: [],
     linkMode: false,
@@ -169,6 +174,8 @@ function initialState(caseId = 0, preservedProfile: PlayerProfile | null = null)
     dossierOpen: false,
     dossierCharacterId: null,
     alibiBoardOpen: false,
+    notebookOpen: false,
+    career: preservedCareer,
     discoveryNotice: null,
     showGrid: true,
     warrantAttempts: 0,
@@ -181,13 +188,14 @@ const sameLink = (a: BoardLink, b: BoardLink) =>
 
 function unlockCharacters(
   state: State,
-  ids: CharacterId[],
+  bundle: GenericCaseBundle,
+  ids: string[],
   reason: string,
-): { discoveredCharacters: CharacterId[]; statements: StatementRecord[]; discoveryNotice: string | null } {
+): { discoveredCharacters: string[]; statements: GenericStatement[]; discoveryNotice: string | null } {
   const set = new Set(state.discoveredCharacters)
-  const newlyUnlocked: CharacterId[] = []
+  const newlyUnlocked: string[] = []
   for (const id of ids) {
-    if (!set.has(id) && characterById(id)) {
+    if (!set.has(id) && bundle.characters.some((c) => c.id === id)) {
       set.add(id)
       newlyUnlocked.push(id)
     }
@@ -199,118 +207,210 @@ function unlockCharacters(
       discoveryNotice: state.discoveryNotice,
     }
   }
-  const names = newlyUnlocked.map((id) => characterById(id)?.name ?? id).join(', ')
+  const names = newlyUnlocked.map((id) => bundle.characters.find((c) => c.id === id)?.name ?? id).join(', ')
   const discoveredCharacters = Array.from(set)
   return {
     discoveredCharacters,
-    statements: addMissingSeedStatements(state.statements, newlyUnlocked),
+    statements: addMissingSeedStatements(bundle, state.statements, newlyUnlocked),
     discoveryNotice: `New dossier unlocked: ${names} (${reason})`,
   }
 }
 
-function reducer(state: State, action: Action): State {
-  switch (action.type) {
-    case 'hydrate': {
-      const data = action.data
-      const validChars = new Set(CHARACTERS.map((c) => c.id))
-      const validLocs = new Set(LOCATIONS.map((l) => l.id))
-      const validClues = new Set(CLUES.map((c) => c.id))
-      const starterChars = CHARACTERS.filter((c) => c.startsDiscovered).map((c) => c.id)
+function hydrateState(base: State, data: Partial<PersistedSlice>): State {
+  const bundle = getCaseBundle(base.caseKey)
+  const validChars = new Set(bundle.characters.map((c) => c.id))
+  const validLocs = new Set(bundle.locations.map((l) => l.id))
+  const validClues = new Set(bundle.clues.map((c) => c.id))
+  const starterChars = bundle.characters.filter((c) => c.startsDiscovered).map((c) => c.id)
 
-      const mergedChars = Array.from(
-        new Set([
-          ...starterChars,
-          ...(Array.isArray(data.discoveredCharacters)
-            ? data.discoveredCharacters.filter((id): id is CharacterId => validChars.has(id))
-            : []),
-        ]),
+  const mergedChars = Array.from(
+    new Set([
+      ...starterChars,
+      ...(Array.isArray(data.discoveredCharacters)
+        ? data.discoveredCharacters.filter((id): id is string => typeof id === 'string' && validChars.has(id))
+        : []),
+    ]),
+  )
+
+  const explored =
+    Array.isArray(data.explored) && data.explored.length > 0
+      ? Array.from(
+          new Set([
+            bundle.starterLocationId,
+            ...data.explored.filter((l): l is string => typeof l === 'string' && validLocs.has(l)),
+          ]),
+        )
+      : base.explored
+
+  const inspectedClues = Array.isArray(data.inspectedClues)
+    ? data.inspectedClues.filter((c): c is string => typeof c === 'string' && validClues.has(c))
+    : base.inspectedClues
+
+  const board = Array.isArray(data.board) && data.board.length > 0 ? data.board : base.board
+  const links = Array.isArray(data.links) ? data.links : base.links
+  const statements = Array.isArray(data.statements)
+    ? addMissingSeedStatements(bundle, data.statements, mergedChars)
+    : addMissingSeedStatements(bundle, base.statements, mergedChars)
+  const alibis = Array.isArray(data.alibis) && data.alibis.length > 0 ? data.alibis : base.alibis
+
+  const validDifficulties = new Set<Difficulty>(['rookie', 'detective', 'hardboiled'])
+  const rawProfile = data.playerProfile
+  const playerProfile: PlayerProfile | null =
+    rawProfile &&
+    typeof rawProfile.name === 'string' &&
+    rawProfile.name.trim().length > 0 &&
+    typeof rawProfile.age === 'number' &&
+    Number.isFinite(rawProfile.age) &&
+    rawProfile.age >= 13 &&
+    rawProfile.age <= 120 &&
+    validDifficulties.has(rawProfile.difficulty)
+      ? {
+          name: rawProfile.name.trim().slice(0, 32),
+          age: Math.round(rawProfile.age),
+          difficulty: rawProfile.difficulty,
+        }
+      : base.playerProfile
+
+  const interviewedCharacters = Array.isArray(data.interviewedCharacters)
+    ? Array.from(new Set(data.interviewedCharacters.filter((id): id is string => typeof id === 'string' && validChars.has(id))))
+    : base.interviewedCharacters
+
+  const presentedEvidence = Array.isArray(data.presentedEvidence)
+    ? data.presentedEvidence.filter(
+        (e): e is PresentedEvidenceEntry =>
+          !!e && validChars.has(e.characterId) && validClues.has(e.clueId),
       )
+    : base.presentedEvidence
 
-      const explored =
-        Array.isArray(data.explored) && data.explored.length > 0
-          ? Array.from(new Set(['penthouse' as LocationId, ...data.explored.filter((l): l is LocationId => validLocs.has(l))]))
-          : state.explored
+  return {
+    ...base,
+    accepted: typeof data.accepted === 'boolean' ? data.accepted : base.accepted,
+    playerProfile,
+    explored,
+    inspectedClues,
+    interviewedCharacters,
+    presentedEvidence,
+    discoveredCharacters: mergedChars,
+    characterStatuses: data.characterStatuses ?? base.characterStatuses,
+    statements,
+    alibis,
+    board,
+    links,
+    showGrid: typeof data.showGrid === 'boolean' ? data.showGrid : base.showGrid,
+    warrantAttempts:
+      typeof data.warrantAttempts === 'number' && Number.isFinite(data.warrantAttempts) && data.warrantAttempts >= 0
+        ? Math.floor(data.warrantAttempts)
+        : base.warrantAttempts,
+    caseId: typeof data.caseId === 'number' ? data.caseId : base.caseId,
+  }
+}
 
-      const inspectedClues = Array.isArray(data.inspectedClues)
-        ? data.inspectedClues.filter((c): c is ClueId => validClues.has(c))
-        : state.inspectedClues
+function readStoredSlice(caseKey: CaseKey): Partial<PersistedSlice> | undefined {
+  if (typeof window === 'undefined') return undefined
+  try {
+    const raw = window.localStorage.getItem(stateStorageKey(caseKey))
+    if (!raw) return undefined
+    return JSON.parse(raw) as Partial<PersistedSlice>
+  } catch {
+    return undefined
+  }
+}
 
-      const board = Array.isArray(data.board) && data.board.length > 0 ? data.board : state.board
-      const links = Array.isArray(data.links) ? data.links : state.links
-      const statements = Array.isArray(data.statements)
-        ? addMissingSeedStatements(data.statements, mergedChars)
-        : addMissingSeedStatements(state.statements, mergedChars)
-      const alibis = Array.isArray(data.alibis) && data.alibis.length > 0 ? data.alibis : state.alibis
+function readStoredProfile(): PlayerProfile | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const raw = window.localStorage.getItem(PROFILE_STORAGE_KEY)
+    if (!raw) return null
+    const p = JSON.parse(raw) as Partial<PlayerProfile>
+    const valid = new Set<Difficulty>(['rookie', 'detective', 'hardboiled'])
+    if (
+      typeof p.name === 'string' &&
+      p.name.trim().length > 0 &&
+      typeof p.age === 'number' &&
+      Number.isFinite(p.age) &&
+      p.age >= 13 &&
+      p.age <= 120 &&
+      p.difficulty &&
+      valid.has(p.difficulty)
+    ) {
+      return { name: p.name.trim().slice(0, 32), age: Math.round(p.age), difficulty: p.difficulty }
+    }
+    return null
+  } catch {
+    return null
+  }
+}
 
-      const validDifficulties = new Set<Difficulty>(['rookie', 'detective', 'hardboiled'])
-      const rawProfile = data.playerProfile
-      const playerProfile: PlayerProfile | null =
-        rawProfile &&
-        typeof rawProfile.name === 'string' &&
-        rawProfile.name.trim().length > 0 &&
-        typeof rawProfile.age === 'number' &&
-        Number.isFinite(rawProfile.age) &&
-        rawProfile.age >= 13 &&
-        rawProfile.age <= 120 &&
-        validDifficulties.has(rawProfile.difficulty)
-          ? { name: rawProfile.name.trim().slice(0, 32), age: Math.round(rawProfile.age), difficulty: rawProfile.difficulty }
-          : state.playerProfile
+function saveStoredProfile(profile: PlayerProfile) {
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile))
+  } catch {
+    // ignore
+  }
+}
 
-      const interviewedCharacters = Array.isArray(data.interviewedCharacters)
-        ? Array.from(new Set(data.interviewedCharacters.filter((id): id is CharacterId => validChars.has(id))))
-        : state.interviewedCharacters
+function applyDifficultyStarter(state: State, bundle: GenericCaseBundle, difficulty: Difficulty): State {
+  const extras = difficulty === 'rookie' ? bundle.rookieExtraLocations.filter((l) => !state.explored.includes(l)) : []
+  if (extras.length === 0) return state
+  const existingBoardIds = new Set(state.board.map((b) => b.id))
+  const addedClues = extras.flatMap((loc) => clueItems(bundle, loc).filter((i) => !existingBoardIds.has(i.id)))
+  const toUnlock = bundle.characters
+    .filter((c) => c.discoverOnLocations?.some((loc) => extras.includes(loc)))
+    .map((c) => c.id)
+  const unlocked = unlockCharacters(state, bundle, toUnlock, `${DIFFICULTY_CONFIG[difficulty].label} briefing`)
+  return {
+    ...state,
+    explored: [...state.explored, ...extras],
+    board: [...state.board, ...addedClues],
+    ...unlocked,
+  }
+}
 
-      const presentedEvidence = Array.isArray(data.presentedEvidence)
-        ? data.presentedEvidence.filter(
-            (e): e is PresentedEvidenceRecord =>
-              !!e && validChars.has(e.characterId) && validClues.has(e.clueId),
-          )
-        : state.presentedEvidence
+function reducer(state: State, action: Action): State {
+  const bundle = getCaseBundle(state.caseKey)
 
+  switch (action.type) {
+    case 'switchCase': {
+      const fresh = initialStateForCase(action.caseKey, state.caseId + 1, state.playerProfile, state.career)
+      const hydrated = action.hydrated ? hydrateState(fresh, action.hydrated) : fresh
       return {
-        ...state,
-        accepted: typeof data.accepted === 'boolean' ? data.accepted : state.accepted,
-        playerProfile,
-        explored,
-        inspectedClues,
-        interviewedCharacters,
-        presentedEvidence,
-        discoveredCharacters: mergedChars,
-        characterStatuses: data.characterStatuses ?? state.characterStatuses,
-        statements,
-        alibis,
-        board,
-        links,
-        showGrid: typeof data.showGrid === 'boolean' ? data.showGrid : state.showGrid,
-        warrantAttempts:
-          typeof data.warrantAttempts === 'number' && Number.isFinite(data.warrantAttempts) && data.warrantAttempts >= 0
-            ? Math.floor(data.warrantAttempts)
-            : state.warrantAttempts,
-        caseId: typeof data.caseId === 'number' ? data.caseId : state.caseId,
+        ...hydrated,
+        accepted: action.showIntro ? false : hydrated.accepted,
+        playerProfile: state.playerProfile ?? hydrated.playerProfile,
       }
     }
+    case 'hydrate':
+      return hydrateState(state, action.data)
+    case 'hydrateProfile':
+      return action.profile ? { ...state, playerProfile: action.profile } : state
+    case 'hydrateCareer':
+      return { ...state, career: action.career }
+    case 'recordSolvedCase':
+      return { ...state, career: saveSolvedCase(action.record) }
+    case 'openCaseSelector':
+      return { ...state, accepted: false, activeChat: null, openClue: null, dossierOpen: false, alibiBoardOpen: false, notebookOpen: false }
+    case 'setNotebookOpen':
+      return { ...state, notebookOpen: action.open }
     case 'accept': {
-      const cfg = DIFFICULTY_CONFIG[action.profile.difficulty]
-      const extraLocations = cfg.starterLocations.filter((l) => !state.explored.includes(l))
-      if (extraLocations.length === 0) {
-        return { ...state, accepted: true, playerProfile: action.profile }
+      saveStoredProfile(action.profile)
+      const targetKey = action.caseKey ?? state.caseKey
+      if (targetKey !== state.caseKey) {
+        const stored = readStoredSlice(targetKey)
+        const targetBundle = getCaseBundle(targetKey)
+        const fresh = initialStateForCase(targetKey, state.caseId + 1, action.profile, state.career)
+        const base = stored ? hydrateState(fresh, stored) : fresh
+        return applyDifficultyStarter(
+          { ...base, accepted: true, playerProfile: action.profile },
+          targetBundle,
+          action.profile.difficulty,
+        )
       }
-      const existingBoardIds = new Set(state.board.map((b) => b.id))
-      const addedClues = extraLocations.flatMap((loc) =>
-        clueItems(loc).filter((i) => !existingBoardIds.has(i.id)),
+      return applyDifficultyStarter(
+        { ...state, accepted: true, playerProfile: action.profile },
+        bundle,
+        action.profile.difficulty,
       )
-      const toUnlock = CHARACTERS.filter((c) =>
-        c.discoverOnLocations?.some((loc) => extraLocations.includes(loc)),
-      ).map((c) => c.id)
-      const unlocked = unlockCharacters(state, toUnlock, `${cfg.label} briefing`)
-      return {
-        ...state,
-        accepted: true,
-        playerProfile: action.profile,
-        explored: [...state.explored, ...extraLocations],
-        board: [...state.board, ...addedClues],
-        ...unlocked,
-      }
     }
     case 'recordInterview':
       if (state.interviewedCharacters.includes(action.id)) return state
@@ -333,30 +433,32 @@ function reducer(state: State, action: Action): State {
     case 'explore': {
       if (state.explored.includes(action.location)) return state
       const existing = new Set(state.board.map((b) => b.id))
-      const locName = LOCATIONS.find((l) => l.id === action.location)?.name ?? action.location
-      const toUnlock = CHARACTERS.filter((c) => c.discoverOnLocations?.includes(action.location)).map((c) => c.id)
-      const unlocked = unlockCharacters(state, toUnlock, `Exploring ${locName}`)
+      const locName = bundle.locations.find((l) => l.id === action.location)?.name ?? action.location
+      const toUnlock = bundle.characters.filter((c) => c.discoverOnLocations?.includes(action.location)).map((c) => c.id)
+      const unlocked = unlockCharacters(state, bundle, toUnlock, `Exploring ${locName}`)
       return {
         ...state,
         explored: [...state.explored, action.location],
-        board: [...state.board, ...clueItems(action.location).filter((i) => !existing.has(i.id))],
+        board: [...state.board, ...clueItems(bundle, action.location).filter((i) => !existing.has(i.id))],
         ...unlocked,
       }
     }
     case 'discoverCharacter': {
-      const unlocked = unlockCharacters(state, [action.id], action.reason ?? 'Reference lead')
+      const unlocked = unlockCharacters(state, bundle, [action.id], action.reason ?? 'Reference lead')
       return { ...state, ...unlocked }
     }
     case 'discoverFromText': {
       const lower = action.text.toLowerCase()
       if (!lower.trim()) return state
-      const matches = CHARACTERS.filter(
-        (c) =>
-          !state.discoveredCharacters.includes(c.id) &&
-          c.discoverKeywords?.some((kw) => lower.includes(kw.toLowerCase())),
-      ).map((c) => c.id)
+      const matches = bundle.characters
+        .filter(
+          (c) =>
+            !state.discoveredCharacters.includes(c.id) &&
+            c.discoverKeywords?.some((kw) => lower.includes(kw.toLowerCase())),
+        )
+        .map((c) => c.id)
       if (matches.length === 0) return state
-      const unlocked = unlockCharacters(state, matches, 'Referenced in interrogation')
+      const unlocked = unlockCharacters(state, bundle, matches, 'Referenced in interrogation')
       return { ...state, ...unlocked }
     }
     case 'setCharacterStatus':
@@ -365,12 +467,12 @@ function reducer(state: State, action: Action): State {
         characterStatuses: { ...state.characterStatuses, [action.id]: action.status },
       }
     case 'addStatement': {
-      const newStmt: StatementRecord = {
+      const newStmt: GenericStatement = {
         ...action.statement,
         id: `stmt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       }
       const unlocked = action.statement.relatedCharacterIds?.length
-        ? unlockCharacters(state, action.statement.relatedCharacterIds, 'Logged testimony reference')
+        ? unlockCharacters(state, bundle, action.statement.relatedCharacterIds, 'Logged testimony reference')
         : {
             discoveredCharacters: state.discoveredCharacters,
             statements: state.statements,
@@ -397,7 +499,6 @@ function reducer(state: State, action: Action): State {
           if (a.id !== action.id) return a
           const nextDeception = action.patch.deceptionEstablished ?? a.deceptionEstablished
           let nextStatus: AlibiStatus = action.patch.status ?? a.status
-          // Enforce rule: Fabricated requires deliberate deception to be established
           if (nextStatus === 'fabricated' && !nextDeception) {
             nextStatus = 'contradicted'
           }
@@ -413,9 +514,9 @@ function reducer(state: State, action: Action): State {
     }
     case 'addAlibi': {
       const stamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-      const newAlibi: AlibiRecord = {
+      const newAlibi: GenericAlibi = {
         ...action.alibi,
-        date: action.alibi.date || CASE_DATE,
+        date: action.alibi.date || bundle.date,
         status:
           action.alibi.status === 'fabricated' && !action.alibi.deceptionEstablished
             ? 'contradicted'
@@ -430,7 +531,7 @@ function reducer(state: State, action: Action): State {
     }
     case 'pin':
       if (state.board.some((b) => b.id === action.id)) return state
-      return { ...state, board: [...state.board, { id: action.id, type: 'character', ...pos(action.id) }] }
+      return { ...state, board: [...state.board, { id: action.id, type: 'character', ...pos(bundle, action.id) }] }
     case 'move':
       return {
         ...state,
@@ -454,7 +555,7 @@ function reducer(state: State, action: Action): State {
       if (!DIFFICULTY_CONFIG[diff].autoLinkEnabled) return state
       const onBoard = new Set(state.board.map((b) => b.id))
       const next = [...state.links]
-      for (const [from, to] of SUGGESTED_LINKS) {
+      for (const [from, to] of bundle.suggestedLinks) {
         const link = { from, to }
         if (onBoard.has(from) && onBoard.has(to) && !next.some((l) => sameLink(l, link))) next.push(link)
       }
@@ -468,15 +569,15 @@ function reducer(state: State, action: Action): State {
       return { ...state, activeChat: action.id }
     case 'openClue': {
       if (!action.id) return { ...state, openClue: null }
-      const clue = CLUES.find((c) => c.id === action.id)
+      const clue = bundle.clues.find((c) => c.id === action.id)
       const inspectedClues = state.inspectedClues.includes(action.id)
         ? state.inspectedClues
         : [...state.inspectedClues, action.id]
       const toUnlock = [
-        ...CHARACTERS.filter((c) => c.discoverOnClues?.includes(action.id!)).map((c) => c.id),
+        ...bundle.characters.filter((c) => c.discoverOnClues?.includes(action.id!)).map((c) => c.id),
         ...(clue?.referencedCharacters ?? []),
       ]
-      const unlocked = unlockCharacters(state, toUnlock, `Evidence: ${clue?.title ?? action.id}`)
+      const unlocked = unlockCharacters(state, bundle, toUnlock, `Evidence: ${clue?.title ?? action.id}`)
       return {
         ...state,
         openClue: action.id,
@@ -497,40 +598,52 @@ function reducer(state: State, action: Action): State {
     case 'clearNotice':
       return { ...state, discoveryNotice: null }
     case 'resetView':
-      return { ...state, board: state.board.map((b) => ({ ...b, ...pos(b.id) })), linkMode: false, linkSource: null }
+      return { ...state, board: state.board.map((b) => ({ ...b, ...pos(bundle, b.id) })), linkMode: false, linkSource: null }
     case 'newCase':
       if (typeof window !== 'undefined') {
         try {
-          window.localStorage.removeItem(STATE_STORAGE_KEY)
+          window.localStorage.removeItem(stateStorageKey(state.caseKey))
         } catch {
           // ignore
         }
       }
-      return initialState(state.caseId + 1, state.playerProfile)
+      return initialStateForCase(state.caseKey, state.caseId + 1, state.playerProfile, state.career)
   }
 }
 
 type GameContextValue = State & {
-  discovered: ClueId[]
+  activeCase: GenericCaseBundle
+  discovered: string[]
   difficulty: Difficulty
   dispatch: React.Dispatch<Action>
-  explore: (location: LocationId) => void
-  getCharacterStatus: (id: CharacterId) => InvestigationStatus
+  explore: (location: string) => void
+  switchCase: (caseKey: CaseKey, showIntro?: boolean) => void
+  getCharacter: (id: string) => GenericCharacter | undefined
+  getClue: (id: string) => GenericClue | undefined
+  getCharacterStatus: (id: string) => InvestigationStatus
 }
 
 const GameContext = createContext<GameContextValue | null>(null)
 
 export function GameProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, 0, initialState)
+  const [state, dispatch] = useReducer(reducer, 'cz-0001' as CaseKey, (k) => initialStateForCase(k))
   const hydratedRef = useRef(false)
 
-  // Hydrate persisted state cleanly on client after first mount (avoids SSR mismatch)
+  // Hydrate persisted active case, profile, and career cleanly on client after mount
   useEffect(() => {
     try {
-      const raw = window.localStorage.getItem(STATE_STORAGE_KEY)
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<PersistedSlice>
-        dispatch({ type: 'hydrate', data: parsed })
+      const savedActiveCase = window.localStorage.getItem(ACTIVE_CASE_STORAGE_KEY)
+      const caseKey: CaseKey = isValidCaseKey(savedActiveCase) ? savedActiveCase : 'cz-0001'
+      const savedProfile = readStoredProfile()
+      const savedCareer = loadCareerRecord()
+      const savedSlice = readStoredSlice(caseKey)
+
+      if (savedProfile) dispatch({ type: 'hydrateProfile', profile: savedProfile })
+      dispatch({ type: 'hydrateCareer', career: savedCareer })
+      if (caseKey !== 'cz-0001') {
+        dispatch({ type: 'switchCase', caseKey, hydrated: savedSlice })
+      } else if (savedSlice) {
+        dispatch({ type: 'hydrate', data: savedSlice })
       }
     } catch {
       // Ignore corrupt storage
@@ -539,7 +652,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  // Save state slice across sessions
+  // Persist active case key + case-scoped state
   useEffect(() => {
     if (!hydratedRef.current) return
     const toSave: PersistedSlice = {
@@ -560,11 +673,13 @@ export function GameProvider({ children }: { children: ReactNode }) {
       caseId: state.caseId,
     }
     try {
-      window.localStorage.setItem(STATE_STORAGE_KEY, JSON.stringify(toSave))
+      window.localStorage.setItem(ACTIVE_CASE_STORAGE_KEY, state.caseKey)
+      window.localStorage.setItem(stateStorageKey(state.caseKey), JSON.stringify(toSave))
     } catch {
-      // Ignore storage quota errors
+      // ignore
     }
   }, [
+    state.caseKey,
     state.accepted,
     state.playerProfile,
     state.explored,
@@ -582,31 +697,58 @@ export function GameProvider({ children }: { children: ReactNode }) {
     state.caseId,
   ])
 
-  // Auto-dismiss discovery notice banner after 5.5s
   useEffect(() => {
     if (!state.discoveryNotice) return
     const timer = window.setTimeout(() => dispatch({ type: 'clearNotice' }), 5500)
     return () => window.clearTimeout(timer)
   }, [state.discoveryNotice])
 
+  const activeCase = useMemo(() => getCaseBundle(state.caseKey), [state.caseKey])
+
   const discovered = useMemo(
-    () => LOCATIONS.filter((l) => state.explored.includes(l.id)).flatMap((l) => l.clues),
-    [state.explored],
+    () => activeCase.locations.filter((l) => state.explored.includes(l.id)).flatMap((l) => l.clues),
+    [activeCase, state.explored],
   )
 
   const difficulty: Difficulty = state.playerProfile?.difficulty ?? 'detective'
 
-  const explore = useCallback((location: LocationId) => dispatch({ type: 'explore', location }), [])
+  const explore = useCallback((location: string) => dispatch({ type: 'explore', location }), [])
+
+  const switchCase = useCallback((caseKey: CaseKey, showIntro = false) => {
+    const stored = readStoredSlice(caseKey)
+    dispatch({ type: 'switchCase', caseKey, hydrated: stored, showIntro })
+  }, [])
+
+  const getCharacter = useCallback(
+    (id: string) => activeCase.characters.find((c) => c.id === id),
+    [activeCase],
+  )
+
+  const getClue = useCallback(
+    (id: string) => activeCase.clues.find((c) => c.id === id),
+    [activeCase],
+  )
 
   const getCharacterStatus = useCallback(
-    (id: CharacterId): InvestigationStatus =>
-      state.characterStatuses[id] ?? characterById(id)?.defaultStatus ?? 'active_lead',
-    [state.characterStatuses],
+    (id: string): InvestigationStatus =>
+      state.characterStatuses[id] ?? activeCase.characters.find((c) => c.id === id)?.defaultStatus ?? 'active_lead',
+    [state.characterStatuses, activeCase],
   )
 
   const value = useMemo(
-    () => ({ ...state, discovered, difficulty, dispatch, explore, getCharacterStatus }),
-    [state, discovered, difficulty, explore, getCharacterStatus],
+    () => ({
+      ...state,
+      activeCase,
+      discovered,
+      difficulty,
+      dispatch,
+      explore,
+      switchCase,
+      getCharacter,
+      getClue,
+      getCharacterStatus,
+    }),
+    [state, activeCase, discovered, difficulty, explore, switchCase, getCharacter, getClue, getCharacterStatus],
   )
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>

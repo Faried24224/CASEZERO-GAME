@@ -2,7 +2,6 @@
 
 import Image from 'next/image'
 import { useRef } from 'react'
-import { characterById, clueById, type CharacterId, type ClueId } from '@/lib/case-data'
 import { cn } from '@/lib/utils'
 import { BOARD_HEIGHT, BOARD_WIDTH, useGame, type BoardItem } from './game-provider'
 
@@ -15,7 +14,7 @@ function tilt(id: string) {
 }
 
 export function BoardCard({ item }: { item: BoardItem }) {
-  const { dispatch, linkMode, linkSource, activeChat } = useGame()
+  const { dispatch, linkMode, linkSource, activeChat, getCharacter, getClue } = useGame()
   const drag = useRef<{ dx: number; dy: number; startX: number; startY: number; moved: boolean } | null>(null)
   const width = item.type === 'character' ? CARD_WIDTH.character : CARD_WIDTH.clue
 
@@ -23,9 +22,9 @@ export function BoardCard({ item }: { item: BoardItem }) {
     if (linkMode) {
       dispatch({ type: 'pick', id: item.id })
     } else if (item.type === 'clue') {
-      dispatch({ type: 'openClue', id: item.id as ClueId })
+      dispatch({ type: 'openClue', id: item.id })
     } else {
-      dispatch({ type: 'openChat', id: item.id as CharacterId })
+      dispatch({ type: 'openChat', id: item.id })
     }
   }
 
@@ -59,8 +58,8 @@ export function BoardCard({ item }: { item: BoardItem }) {
   }
 
   const selected = linkSource === item.id || activeChat === item.id
-  const character = item.type === 'character' ? characterById(item.id) : undefined
-  const clue = item.type === 'clue' ? clueById(item.id) : undefined
+  const character = item.type === 'character' ? getCharacter(item.id) : undefined
+  const clue = item.type === 'clue' ? getClue(item.id) : undefined
   const label = character ? `${character.name}, ${character.role}` : clue ? `${clue.title}, ${clue.kind}` : item.id
 
   return (

@@ -17,21 +17,34 @@ import {
   VolumeX,
   X,
 } from 'lucide-react'
-import { CLUES, characterById, type CharacterId, type Clue } from '@/lib/case-data'
 import { audioAdapter, playAudioCue, speechInputAdapter } from '@/lib/audio/adapter'
-import { VOICE_PROFILES, type AudioPlaybackStatus } from '@/lib/audio/types'
+import type { AudioPlaybackStatus, VoiceProfile } from '@/lib/audio/types'
+import type { GenericClue } from '@/lib/cases/types'
 import { cn } from '@/lib/utils'
 import { useGame } from './game-provider'
 import { getChat, persistChatMessages } from './chat-store'
 
 export function InterrogationPanel() {
-  const { activeChat } = useGame()
+  const { activeChat, caseKey } = useGame()
   if (!activeChat) return null
-  return <ChatWindow key={activeChat} characterId={activeChat} />
+  return <ChatWindow key={`${caseKey}:${activeChat}`} characterId={activeChat} />
 }
 
-function ChatWindow({ characterId }: { characterId: CharacterId }) {
+const FALLBACK_VOICE: VoiceProfile = {
+  voiceId: 'casezero-default',
+  provider: 'web-speech',
+  label: 'Standard Voice',
+  timbre: 'Neutral cyber-noir delivery',
+  defaultEmotion: 'neutral',
+  rate: 0.98,
+  pitch: 0,
+  subtitleStyle: 'default',
+}
+
+function ChatWindow({ characterId }: { characterId: string }) {
   const {
+    activeCase,
+    caseKey,
     dispatch,
     discovered,
     inspectedClues,
@@ -42,10 +55,11 @@ function ChatWindow({ characterId }: { characterId: CharacterId }) {
     statements,
     playerProfile,
     difficulty,
+    getCharacter,
   } = useGame()
-  const character = characterById(characterId)
-  const voiceProfile = VOICE_PROFILES[characterId]
-  const { messages, sendMessage, status, error } = useChat({ chat: getChat(characterId) })
+  const character = getCharacter(characterId)
+  const voiceProfile = activeCase.voiceProfiles[characterId] ?? FALLBACK_VOICE
+  const { messages, sendMessage, status, error } = useChat({ chat: getChat(caseKey, characterId) })
 
   const [input, setInput] = useState('')
   const [savedMsgId, setSavedMsgId] = useState<string | null>(null)
@@ -88,7 +102,7 @@ function ChatWindow({ characterId }: { characterId: CharacterId }) {
 
   // Persist transcript, discover references ($0 extra API cost), and optionally speak new replies
   useEffect(() => {
-    persistChatMessages(characterId, messages)
+    persistChatMessages(caseKey, characterId, messages)
     if (status === 'ready') {
       const latest = messages[messages.length - 1]
       if (latest && latest.role === 'assistant') {
@@ -99,20 +113,26 @@ function ChatWindow({ characterId }: { characterId: CharacterId }) {
         if (text && latest.id !== lastScannedRef.current) {
           lastScannedRef.current = latest.id
           dispatch({ type: 'discoverFromText', text })
-          if (autoSpeak && !audioStatus.muted && ttsSupported && latest.id !== lastSpokenRef.current && latest.id !== `${characterId}-greeting`) {
+          if (
+            autoSpeak &&
+            !audioStatus.muted &&
+            ttsSupported &&
+            latest.id !== lastSpokenRef.current &&
+            !latest.id.endsWith('-greeting')
+          ) {
             lastSpokenRef.current = latest.id
             audioAdapter.speak(text, voiceProfile, voiceProfile.defaultEmotion, latest.id).catch(() => {})
           }
         }
       }
     }
-  }, [characterId, messages, status, dispatch, autoSpeak, audioStatus.muted, ttsSupported, voiceProfile])
+  }, [caseKey, characterId, messages, status, dispatch, autoSpeak, audioStatus.muted, ttsSupported, voiceProfile])
 
   if (!character) return null
 
-  const discoveredClues = CLUES.filter((c) => discovered.includes(c.id))
+  const discoveredClues = activeCase.clues.filter((c) => discovered.includes(c.id))
 
-  const buildRequestBody = (extraPresented?: { characterId: CharacterId; clueId: Clue['id'] }) => {
+  const buildRequestBody = (extraPresented?: { characterId: string; clueId: string }) => {
     const nextInterviewed = interviewedCharacters.includes(characterId)
       ? interviewedCharacters
       : [...interviewedCharacters, characterId]
@@ -132,6 +152,7 @@ function ChatWindow({ characterId }: { characterId: CharacterId }) {
       .map((s) => s.summary)
 
     return {
+      caseId: caseKey,
       characterId,
       discovered,
       player: {
@@ -161,7 +182,7 @@ function ChatWindow({ characterId }: { characterId: CharacterId }) {
     setInput('')
   }
 
-  const presentEvidence = (clue: Clue) => {
+  const presentEvidence = (clue: GenericClue) => {
     if (busy) return
     audioAdapter.stop()
     playAudioCue('evidence')

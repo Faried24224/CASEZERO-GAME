@@ -1,7 +1,8 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
 import { Award, CheckCircle2, Clock } from 'lucide-react'
-import { CHARACTERS, CLUES, DIFFICULTY_CONFIG } from '@/lib/case-data'
+import { DIFFICULTY_CONFIG } from '@/lib/case-data'
 import { cn } from '@/lib/utils'
 import { useGame } from './game-provider'
 import { Modal } from './modal'
@@ -11,17 +12,6 @@ export type VerdictResponse = {
   checks: { accused: boolean; motive: boolean; method: boolean }
   reveal: string | null
 }
-
-const TRUTH_TIMELINE = [
-  { time: '22:08–22:41', text: 'Jax Miller enters Penthouse 404 with Tomas Reyes’s cloned MAINT-0447 badge (hired by Wren).' },
-  { time: '22:19–22:37', text: 'Jax copies Soul Splicer source files onto a read-only data spike while Kade is away.' },
-  { time: '22:45', text: 'Dr. Elena Vance clocks out of Rookery Clinic (confirmed by Nurse Claire Sato).' },
-  { time: '23:00–00:15', text: 'Vesper Lyra performs continuously on stage at The Glitch Bar (confirmed by Moss).' },
-  { time: '23:19–23:52', text: 'Elena scans her VIP pass into Booth 3, connecting to the private Aether tower relay node.' },
-  { time: '23:31–23:33', text: 'Elena calls Kade remotely from Booth 3; they argue about the amended patent.' },
-  { time: '23:46', text: 'Elena triggers her unrevoked legacy medical override, causing fatal overload and wiping Unit-7’s buffer.' },
-  { time: '23:58', text: 'Unit-7 finds Dr. Kade unresponsive and raises the alarm.' },
-]
 
 function computeRank(score: number): string {
   if (score >= 90) return 'Lead Inspector'
@@ -41,39 +31,73 @@ export function VerdictResult({
   outOfAttempts?: boolean
   onClose: () => void
 }) {
-  const { discovered, inspectedClues, discoveredCharacters, alibis, playerProfile, difficulty } = useGame()
+  const { activeCase, discovered, inspectedClues, discoveredCharacters, alibis, playerProfile, difficulty, dispatch } =
+    useGame()
   const diffConfig = DIFFICULTY_CONFIG[difficulty]
   const correct = Object.values(result.checks).filter(Boolean).length
+  const recordedRef = useRef(false)
 
-  const elenaAlibi = alibis.find((a) => a.characterId === 'elena')
-  const vesperAlibi = alibis.find((a) => a.characterId === 'vesper')
-  const tomasAlibi = alibis.find((a) => a.characterId === 'tomas')
-  const jaxAlibi = alibis.find((a) => a.characterId === 'jax')
+  const alibiEvaluations = activeCase.keyAlibiChecks.map((check) => {
+    const alibi = alibis.find((a) => a.characterId === check.characterId)
+    const ok = Boolean(alibi && check.expected.includes(alibi.status))
+    return {
+      key: check.characterId,
+      label: check.label,
+      ok,
+      status: alibi?.status ?? 'unverified',
+    }
+  })
 
-  const accurateAlibis = [
-    elenaAlibi && (elenaAlibi.status === 'contradicted' || elenaAlibi.status === 'fabricated'),
-    vesperAlibi && vesperAlibi.status === 'confirmed',
-    tomasAlibi && tomasAlibi.status === 'confirmed',
-    jaxAlibi && (jaxAlibi.status === 'contradicted' || jaxAlibi.status === 'fabricated'),
-  ].filter(Boolean).length
+  const totalKeyAlibis = Math.max(1, alibiEvaluations.length)
+  const accurateAlibis = alibiEvaluations.filter((item) => item.ok).length
+
+  const totalClues = Math.max(1, activeCase.clues.length)
+  const totalCharacters = Math.max(1, activeCase.characters.length)
 
   const score = Math.min(
     100,
     Math.round(
-      (discovered.length / CLUES.length) * 20 +
-        (inspectedClues.length / CLUES.length) * 15 +
-        (discoveredCharacters.length / CHARACTERS.length) * 25 +
-        (accurateAlibis / 4) * 25 +
+      (discovered.length / totalClues) * 20 +
+        (inspectedClues.length / totalClues) * 15 +
+        (discoveredCharacters.length / totalCharacters) * 25 +
+        (accurateAlibis / totalKeyAlibis) * 25 +
         Math.max(0, 15 - (attempts - 1) * 5) +
         diffConfig.scoreBonus,
     ),
   )
+
+  const rank = computeRank(score)
+
+  useEffect(() => {
+    if (!result.solved || recordedRef.current) return
+    recordedRef.current = true
+    dispatch({
+      type: 'recordSolvedCase',
+      record: {
+        caseId: activeCase.id,
+        caseNumber: activeCase.number,
+        title: activeCase.title,
+        score,
+        rank,
+        difficulty,
+        attempts,
+        solvedAt: new Date().toISOString().slice(0, 10),
+      },
+    })
+  }, [result.solved, dispatch, activeCase.id, activeCase.number, activeCase.title, score, rank, difficulty, attempts])
 
   const title = result.solved
     ? 'Case Closed — Detective Review'
     : outOfAttempts
       ? 'Case Pulled by the DA'
       : 'Warrant Rejected'
+
+  const nextCaseNote =
+    activeCase.id === 'cz-0001'
+      ? 'Open Cases in the header to take on CZ-0002: The Last Transmission.'
+      : 'Both Precinct 9 active case files are now documented in your career ledger.'
+
+  const verdictLabelFor = (k: 'accused' | 'motive' | 'method') => activeCase.verdictLabels[k]
 
   return (
     <Modal title={title} onClose={onClose} wide={result.solved}>
@@ -93,32 +117,31 @@ export function VerdictResult({
           <p className="text-pretty text-sm leading-relaxed">{result.reveal}</p>
 
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            <StatCard label="Rank" value={computeRank(score)} accent />
+            <StatCard label="Rank" value={rank} accent />
             <StatCard label="Case Score" value={`${score}/100`} />
-            <StatCard label="Dossiers" value={`${discoveredCharacters.length}/${CHARACTERS.length}`} />
-            <StatCard label="Evidence" value={`${inspectedClues.length}/${CLUES.length}`} />
+            <StatCard label="Dossiers" value={`${discoveredCharacters.length}/${activeCase.characters.length}`} />
+            <StatCard label="Evidence" value={`${inspectedClues.length}/${activeCase.clues.length}`} />
           </div>
 
           <div className="rounded-sm border border-border bg-background/60 p-3">
             <p className="flex items-center gap-1.5 font-display text-[10px] uppercase tracking-widest text-primary">
               <Award className="size-3.5" aria-hidden="true" />
-              Alibi Verification Accuracy ({accurateAlibis}/4 key claims verified)
+              Alibi Verification Accuracy ({accurateAlibis}/{alibiEvaluations.length} key claims verified)
             </p>
             <div className="mt-2 grid grid-cols-1 gap-1.5 text-xs sm:grid-cols-2">
-              <AlibiCheck label="Elena Vance (Clinic)" ok={Boolean(elenaAlibi && (elenaAlibi.status === 'contradicted' || elenaAlibi.status === 'fabricated'))} status={elenaAlibi?.status ?? 'unverified'} />
-              <AlibiCheck label="Vesper Lyra (Stage)" ok={Boolean(vesperAlibi && vesperAlibi.status === 'confirmed')} status={vesperAlibi?.status ?? 'unverified'} />
-              <AlibiCheck label="Tomas Reyes (Sub-Level 3)" ok={Boolean(tomasAlibi && tomasAlibi.status === 'confirmed')} status={tomasAlibi?.status ?? 'unverified'} />
-              <AlibiCheck label="Jax Miller (Off-site)" ok={Boolean(jaxAlibi && (jaxAlibi.status === 'contradicted' || jaxAlibi.status === 'fabricated'))} status={jaxAlibi?.status ?? 'unverified'} />
+              {alibiEvaluations.map((item) => (
+                <AlibiCheck key={item.key} label={item.label} ok={item.ok} status={item.status} />
+              ))}
             </div>
           </div>
 
           <div className="rounded-sm border border-border bg-background/60 p-3">
             <p className="flex items-center gap-1.5 font-display text-[10px] uppercase tracking-widest text-primary">
               <Clock className="size-3.5" aria-hidden="true" />
-              Verified Truth Timeline (2087-11-14)
+              Verified Truth Timeline ({activeCase.date})
             </p>
             <ol className="mt-2 flex flex-col gap-1.5 text-xs">
-              {TRUTH_TIMELINE.map((step) => (
+              {activeCase.truthTimeline.map((step) => (
                 <li key={step.time} className="flex gap-2">
                   <span className="w-24 shrink-0 font-mono text-primary">{step.time}</span>
                   <span className="text-muted-foreground">{step.text}</span>
@@ -126,18 +149,24 @@ export function VerdictResult({
               ))}
             </ol>
           </div>
+          <div className="rounded-sm border border-primary/40 bg-primary/10 px-3 py-2 text-xs text-foreground">
+            <span className="font-display text-[10px] font-bold uppercase tracking-widest text-primary">
+              Career Record Updated ·{' '}
+            </span>
+            Saved to your Precinct 9 dossier ({activeCase.number} · {rank}, {score}/100). {nextCaseNote}
+          </div>
         </div>
       ) : (
         <>
           <p className="mt-4 leading-relaxed text-muted-foreground">
             {outOfAttempts
-              ? `You ran out of warrant attempts on ${diffConfig.label} difficulty. The board pushed to rule Kade's death an accident. Restart the case to try a fresh investigation.`
+              ? `You ran out of warrant attempts on ${diffConfig.label} difficulty. The board closed ${activeCase.number} before you could build a case. Restart to try a fresh investigation.`
               : "The DA tore your theory apart. Something in it doesn't match the evidence. Go back to the board, press the people who are lying, verify their alibis, and try again."}
           </p>
           <ul className="mt-4 flex flex-col gap-2 text-sm">
             {(['accused', 'motive', 'method'] as const).map((k) => (
-              <li key={k} className="flex items-center justify-between rounded-sm bg-muted px-3 py-2">
-                <span className="font-display uppercase tracking-widest">{k}</span>
+              <li key={k} className="flex items-center justify-between gap-2 rounded-sm bg-muted px-3 py-2">
+                <span className="font-display text-xs uppercase tracking-widest">{verdictLabelFor(k)}</span>
                 <span className={result.checks[k] ? 'text-primary' : 'text-accent'}>
                   {result.checks[k] ? 'Holds up' : "Doesn't stick"}
                 </span>

@@ -1,14 +1,56 @@
 'use client'
 
-import { Fingerprint } from 'lucide-react'
-import { CASE_FILE, CHARACTERS, CLUES, DIFFICULTY_CONFIG } from '@/lib/case-data'
+import { useEffect, useState } from 'react'
+import { BookOpen, CloudOff, CloudRain, Fingerprint, Layers } from 'lucide-react'
+import { DIFFICULTY_CONFIG } from '@/lib/case-data'
+import { ambientNoir } from '@/lib/audio/ambient'
 import { cn } from '@/lib/utils'
 import { useGame } from './game-provider'
 import { resetChats } from './chat-store'
 
+const AMBIENT_PREF_KEY = 'casezero:ambient:v1'
+
 export function GameHeader() {
-  const { dispatch, discovered, discoveredCharacters, playerProfile, difficulty } = useGame()
+  const {
+    activeCase,
+    caseKey,
+    dispatch,
+    discovered,
+    discoveredCharacters,
+    playerProfile,
+    difficulty,
+    presentedEvidence,
+    statements,
+  } = useGame()
   const diffConfig = DIFFICULTY_CONFIG[difficulty]
+  const [ambientOn, setAmbientOn] = useState(false)
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(AMBIENT_PREF_KEY)
+      if (saved === 'on' && ambientNoir.start()) {
+        setAmbientOn(true)
+      }
+    } catch {
+      // ignore
+    }
+    return () => {
+      ambientNoir.stop()
+    }
+  }, [])
+
+  const toggleAmbient = () => {
+    const playing = ambientNoir.toggle()
+    setAmbientOn(playing)
+    try {
+      window.localStorage.setItem(AMBIENT_PREF_KEY, playing ? 'on' : 'off')
+    } catch {
+      // ignore
+    }
+  }
+
+  const flaggedCount = statements.filter((s) => s.flaggedContradiction).length
+  const noteBadge = presentedEvidence.length + flaggedCount
 
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-sidebar px-4 py-3">
@@ -21,9 +63,9 @@ export function GameHeader() {
         </div>
         <div className="hidden flex-col border-l border-border pl-6 md:flex">
           <span className="font-display text-[11px] uppercase tracking-[0.2em] text-primary">
-            Active Investigation · {CASE_FILE.number}
+            Active Investigation · {activeCase.number}
           </span>
-          <span className="text-sm text-muted-foreground">{CASE_FILE.title}</span>
+          <span className="text-sm text-muted-foreground">{activeCase.title}</span>
         </div>
       </div>
 
@@ -41,12 +83,46 @@ export function GameHeader() {
             {playerProfile.name} · {diffConfig.label}
           </span>
         )}
-        <span className="hidden font-display text-xs uppercase tracking-widest text-muted-foreground sm:inline">
-          Evidence {discovered.length}/{CLUES.length}
+        <span className="hidden font-display text-xs uppercase tracking-widest text-muted-foreground xl:inline">
+          Evidence {discovered.length}/{activeCase.clues.length} · Dossiers {discoveredCharacters.length}/{activeCase.characters.length}
         </span>
-        <span className="hidden font-display text-xs uppercase tracking-widest text-muted-foreground md:inline">
-          · Dossiers {discoveredCharacters.length}/{CHARACTERS.length}
-        </span>
+
+        <button
+          type="button"
+          onClick={() => dispatch({ type: 'openCaseSelector' })}
+          title="Switch between Case 001 and Case 002"
+          className="flex items-center gap-1 rounded-sm border border-border px-2.5 py-1.5 font-display text-xs font-semibold uppercase tracking-wider text-foreground transition-colors hover:border-primary/60 hover:text-primary"
+        >
+          <Layers className="size-3.5" aria-hidden="true" />
+          Cases
+        </button>
+
+        <button
+          type="button"
+          onClick={toggleAmbient}
+          aria-pressed={ambientOn}
+          title={ambientOn ? 'Mute ambient rain & neon hum' : 'Play ambient rain & neon hum (Web Audio, $0)'}
+          aria-label={ambientOn ? 'Mute ambient rain' : 'Play ambient rain'}
+          className={cn(
+            'flex items-center gap-1 rounded-sm border px-2 py-1.5 font-display text-xs font-semibold uppercase tracking-wider transition-colors',
+            ambientOn
+              ? 'border-primary bg-primary/15 text-primary'
+              : 'border-border text-muted-foreground hover:border-primary/60 hover:text-foreground',
+          )}
+        >
+          {ambientOn ? <CloudRain className="size-3.5" aria-hidden="true" /> : <CloudOff className="size-3.5" aria-hidden="true" />}
+          <span className="hidden sm:inline">Rain</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => dispatch({ type: 'setNotebookOpen', open: true })}
+          className="flex items-center gap-1.5 rounded-sm border border-primary/50 px-3 py-1.5 font-display text-xs font-semibold uppercase tracking-wider text-primary transition-colors hover:bg-primary/10"
+        >
+          <BookOpen className="size-3.5" aria-hidden="true" />
+          Notebook{noteBadge > 0 ? ` (${noteBadge})` : ''}
+        </button>
+
         <button
           type="button"
           onClick={() => dispatch({ type: 'openDossier' })}
@@ -64,7 +140,7 @@ export function GameHeader() {
         <button
           type="button"
           onClick={() => {
-            resetChats()
+            resetChats(caseKey)
             dispatch({ type: 'newCase' })
           }}
           className="rounded-sm border border-primary/70 px-3 py-1.5 font-display text-xs font-semibold uppercase tracking-wider text-primary transition-colors hover:bg-primary hover:text-primary-foreground"

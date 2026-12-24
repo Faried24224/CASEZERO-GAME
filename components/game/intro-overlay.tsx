@@ -2,13 +2,11 @@
 
 import Image from 'next/image'
 import { useEffect, useState } from 'react'
-import { Shield, ShieldAlert, Sparkles } from 'lucide-react'
-import {
-  CASE_FILE,
-  DIFFICULTY_CONFIG,
-  DIFFICULTY_ORDER,
-  type Difficulty,
-} from '@/lib/case-data'
+import { Award, CheckCircle2, Shield, ShieldAlert, Sparkles } from 'lucide-react'
+import { DIFFICULTY_CONFIG, DIFFICULTY_ORDER, type Difficulty } from '@/lib/case-data'
+import { CASE_LIST, getCaseBundle } from '@/lib/cases'
+import { careerRankFromTotal } from '@/lib/cases/registry'
+import type { CaseKey } from '@/lib/cases/types'
 import { cn } from '@/lib/utils'
 import { useGame } from './game-provider'
 import { Modal } from './modal'
@@ -20,11 +18,16 @@ const DIFFICULTY_ICONS: Record<Difficulty, React.ComponentType<{ className?: str
 }
 
 export function IntroOverlay() {
-  const { accepted, playerProfile, dispatch } = useGame()
+  const { accepted, caseKey, playerProfile, career, dispatch } = useGame()
+  const [selectedCase, setSelectedCase] = useState<CaseKey>(caseKey)
   const [name, setName] = useState(playerProfile?.name ?? '')
   const [age, setAge] = useState(playerProfile?.age ? String(playerProfile.age) : '')
   const [difficulty, setDifficulty] = useState<Difficulty>(playerProfile?.difficulty ?? 'detective')
   const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    setSelectedCase(caseKey)
+  }, [caseKey])
 
   useEffect(() => {
     if (!playerProfile) return
@@ -35,7 +38,9 @@ export function IntroOverlay() {
 
   if (accepted) return null
 
+  const previewCase = getCaseBundle(selectedCase)
   const activeConfig = DIFFICULTY_CONFIG[difficulty]
+  const careerRank = careerRankFromTotal(career.totalSolved, career.bestScore)
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -54,6 +59,7 @@ export function IntroOverlay() {
     setError(null)
     dispatch({
       type: 'accept',
+      caseKey: selectedCase,
       profile: {
         name: trimmedName.slice(0, 32),
         age: Math.round(parsedAge),
@@ -63,26 +69,72 @@ export function IntroOverlay() {
   }
 
   return (
-    <Modal title="Incoming Case File — Detective Intake" wide>
+    <Modal title="Incoming Case Files — Precinct 9 Intake" wide>
       <div className="flex max-h-[82dvh] flex-col gap-5 overflow-y-auto md:flex-row">
-        <div className="flex flex-col gap-3 md:w-64 md:shrink-0">
+        <div className="flex flex-col gap-3 md:w-72 md:shrink-0">
           <div className="relative aspect-[4/3] w-full overflow-hidden rounded-sm border border-border">
             <Image
-              src="/case/crime-scene.png"
-              alt="The crime scene in Penthouse 404"
+              src={previewCase.coverImage}
+              alt={`${previewCase.title} cover scene`}
               fill
-              sizes="256px"
+              sizes="288px"
               className="object-cover"
               priority
             />
           </div>
           <p className="font-display text-[11px] uppercase tracking-[0.25em] text-primary">
-            {CASE_FILE.number} · Priority: Black
+            {previewCase.number} · {previewCase.date}
           </p>
           <h3 className="font-display text-xl font-bold uppercase leading-tight text-balance">
-            {CASE_FILE.title}
+            {previewCase.title}
           </h3>
-          <p className="text-xs leading-relaxed text-muted-foreground">{CASE_FILE.briefing}</p>
+          <p className="text-xs italic text-primary/90">&ldquo;{previewCase.tagline}&rdquo;</p>
+          <p className="text-xs leading-relaxed text-muted-foreground">{previewCase.briefing}</p>
+
+          {/* Interactive Case Anthology Selector */}
+          <div className="mt-1 flex flex-col gap-1.5 border-t border-border pt-3">
+            <p className="flex items-center justify-between font-display text-[10px] uppercase tracking-widest text-muted-foreground">
+              <span>Select Case File</span>
+              {career.totalSolved > 0 && (
+                <span className="flex items-center gap-1 text-primary">
+                  <Award className="size-3" aria-hidden="true" />
+                  {careerRank}
+                </span>
+              )}
+            </p>
+            {CASE_LIST.map((entry) => {
+              const solved = career.solvedCases[entry.id]
+              const isSelected = selectedCase === entry.id
+              return (
+                <button
+                  key={entry.id}
+                  type="button"
+                  onClick={() => setSelectedCase(entry.id)}
+                  aria-pressed={isSelected}
+                  className={cn(
+                    'flex w-full items-start justify-between gap-2 rounded-sm border px-2.5 py-2 text-left text-xs transition-colors',
+                    isSelected
+                      ? 'border-primary bg-primary/15 text-foreground'
+                      : 'border-border bg-muted/30 text-muted-foreground hover:border-primary/50 hover:text-foreground',
+                  )}
+                >
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-1.5 font-display text-[10px] font-bold uppercase tracking-wider">
+                      {solved && <CheckCircle2 className="size-3 shrink-0 text-primary" aria-hidden="true" />}
+                      <span className={isSelected ? 'text-primary' : undefined}>{entry.number}</span>
+                    </p>
+                    <p className="truncate text-[11px] font-semibold text-foreground">{entry.title}</p>
+                    <p className="line-clamp-1 text-[10px] text-muted-foreground">{entry.tagline}</p>
+                  </div>
+                  {solved && (
+                    <span className="shrink-0 font-mono text-[10px] text-primary">
+                      {solved.score}/100
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+          </div>
         </div>
 
         <form onSubmit={onSubmit} className="flex min-w-0 flex-1 flex-col gap-4 border-t border-border pt-4 md:border-l md:border-t-0 md:pl-5 md:pt-0">
@@ -91,7 +143,7 @@ export function IntroOverlay() {
               Register Your Badge
             </p>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Suspects react to your identity and remember everything you uncover across the case.
+              Suspects react to your identity and remember everything you uncover across each investigation.
             </p>
           </div>
 
@@ -186,13 +238,15 @@ export function IntroOverlay() {
                   difficulty === 'hardboiled' ? 'text-accent' : 'text-primary',
                 )}
               >
-                {activeConfig.label} Rules
+                {activeConfig.label} Rules · {previewCase.number}
               </p>
               <ul className="mt-1.5 grid grid-cols-1 gap-1 text-xs text-muted-foreground sm:grid-cols-2">
-                {activeConfig.perks.map((perk) => (
+                {activeConfig.perks.map((perk, idx) => (
                   <li key={perk} className="flex items-start gap-1.5">
                     <span className={difficulty === 'hardboiled' ? 'text-accent' : 'text-primary'}>·</span>
-                    <span>{perk}</span>
+                    <span>
+                      {difficulty === 'rookie' && idx === 0 ? previewCase.rookieExtraLocationLabel : perk}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -207,13 +261,15 @@ export function IntroOverlay() {
 
           <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-1">
             <span className="text-[11px] text-muted-foreground">
-              Explore, confront suspects, connect strings, issue the warrant.
+              {selectedCase === 'cz-0002'
+                ? 'Audio forensics, reversed tapes, and signal reconstruction unlocked.'
+                : 'Explore, confront suspects, connect strings, issue the warrant.'}
             </span>
             <button
               type="submit"
               className="rounded-sm bg-primary px-6 py-2.5 font-display text-sm font-bold uppercase tracking-[0.22em] text-primary-foreground transition-opacity hover:opacity-90"
             >
-              Accept Case
+              Open {previewCase.number}
             </button>
           </div>
         </form>

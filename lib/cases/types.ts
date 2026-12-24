@@ -1,0 +1,192 @@
+import type {
+  AlibiStatus,
+  CharacterCategory,
+  Difficulty,
+  InvestigationStatus,
+} from '@/lib/case-data'
+import type { VoiceProfile } from '@/lib/audio/types'
+
+export type CaseKey = 'cz-0001' | 'cz-0002'
+
+export type GenericStatement = {
+  id: string
+  characterId: string
+  summary: string
+  quote: string
+  timestamp: string
+  source: 'dossier' | 'clue' | 'interrogation'
+  relatedClueIds?: string[]
+  relatedCharacterIds?: string[]
+  flaggedContradiction?: boolean
+}
+
+export type GenericAlibi = {
+  id: string
+  characterId: string
+  claimedLocation: string
+  date: string
+  timeWindow: string
+  claimedPeople: string[]
+  supportingClueIds: string[]
+  statementSummary: string
+  status: AlibiStatus
+  notes: string
+  deceptionEstablished: boolean
+  contradictingClueIds: string[]
+  corroboratingCharacterIds: string[]
+  updatedAt: string
+}
+
+export type GenericCharacter = {
+  id: string
+  name: string
+  role: string
+  category: CharacterCategory
+  image: string
+  bio: string
+  occupation: string
+  background: string
+  relationshipToVictim: string
+  associates: string[]
+  locations: string[]
+  knownInfo: string[]
+  possibleMotives: string[]
+  defaultStatus: InvestigationStatus
+  greeting: string
+  isSuspect: boolean
+  startsDiscovered: boolean
+  unlockHint: string
+  discoverOnClues?: string[]
+  discoverOnLocations?: string[]
+  discoverKeywords?: string[]
+  initialStatements: Omit<GenericStatement, 'id' | 'characterId'>[]
+}
+
+export type AudioForensicsMeta = {
+  tapeLabel: string
+  durationLabel: string
+  normalTranscript: string[]
+  /** Optional reversed-audio / backmasking lines uncovered when playing in reverse */
+  reversedTranscript?: string[]
+  /** Optional scrambled carrier segments that the player can reassemble */
+  fragments?: {
+    id: string
+    label: string
+    scrambled: string
+    reconstructed: string
+  }[]
+  /** Deliberately ambiguous forensic telemetry — never an infallible verdict */
+  authenticitySignals: {
+    label: string
+    reading: string
+    tone: 'neutral' | 'warn'
+  }[]
+  disclaimer: string
+}
+
+export type GenericClue = {
+  id: string
+  title: string
+  kind: 'Photograph' | 'Audio' | 'Document' | 'Witness Statement' | 'Physical Item' | 'Schematic'
+  location: string
+  image?: string
+  caption: string
+  body: string[]
+  referencedCharacters?: string[]
+  audioForensics?: AudioForensicsMeta
+}
+
+export type GenericLocation = {
+  id: string
+  name: string
+  description: string
+  image?: string
+  clues: string[]
+}
+
+export type TimelineEvidencePin = {
+  id: string
+  time: string
+  startMin: number
+  endMin: number
+  label: string
+  clueId: string
+  accent?: boolean
+}
+
+export type TimelineConfig = {
+  startMin: number
+  totalMin: number
+  ticks: string[]
+  evidencePins: TimelineEvidencePin[]
+}
+
+export type VerdictOption = {
+  id: string
+  label: string
+}
+
+export type VerdictFieldLabels = {
+  accused: string
+  motive: string
+  method: string
+  accusedPlaceholder: string
+  motivePlaceholder: string
+  methodPlaceholder: string
+}
+
+export type TruthTimelineEntry = {
+  time: string
+  text: string
+}
+
+export type GenericCaseBundle = {
+  id: CaseKey
+  number: string
+  title: string
+  date: string
+  tagline: string
+  briefing: string
+  victimLabel: string
+  victimValue: string
+  timeLabel: string
+  timeValue: string
+  relationshipHeading: string
+  coverImage: string
+  starterLocationId: string
+  rookieExtraLocations: string[]
+  initialBoardCharacters: string[]
+  characters: GenericCharacter[]
+  clues: GenericClue[]
+  locations: GenericLocation[]
+  initialAlibis: GenericAlibi[]
+  motives: VerdictOption[]
+  methods: VerdictOption[]
+  verdictLabels: VerdictFieldLabels
+  suggestedLinks: [string, string][]
+  defaultPositions: Record<string, { x: number; y: number }>
+  timeline: TimelineConfig
+  truthTimeline: TruthTimelineEntry[]
+  keyAlibiChecks: {
+    characterId: string
+    label: string
+    expected: AlibiStatus[]
+  }[]
+  voiceProfiles: Record<string, VoiceProfile>
+  /** Optional Case-specific subtitle note for difficulty perks */
+  rookieExtraLocationLabel: string
+}
+
+export type DiscoveryMemoryPayload = {
+  playerName?: string
+  playerAge?: number
+  difficulty: Difficulty
+  discoveredClueTitles: string[]
+  inspectedClueTitles: string[]
+  presentedToYouTitles: string[]
+  presentedElsewhere: string[]
+  interviewedCharacterNames: string[]
+  unlockedCharacterNames: string[]
+  alibiSummaries: string[]
+  flaggedStatements: string[]
+}

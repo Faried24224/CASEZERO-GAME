@@ -3,8 +3,8 @@ import {
   createUIMessageStreamResponse,
   type UIMessage,
 } from 'ai'
-import { CHARACTERS, CLUES, type CharacterId } from '@/lib/case-data'
-import { buildSystemPrompt } from '@/lib/case-secrets'
+import { getCaseBundle, isValidCaseKey } from '@/lib/cases'
+import { buildCaseSystemPrompt } from '@/lib/cases/server'
 import {
   GEMINI_MODEL,
   formatGeminiError,
@@ -16,12 +16,21 @@ export const maxDuration = 30
 
 const MAX_MESSAGES = 40
 const MAX_TEXT_LENGTH = 800
-const characterIds = new Set<string>(CHARACTERS.map((c) => c.id))
-const clueTitles = new Map<string, string>(CLUES.map((c) => [c.id, c.title]))
+const validDifficulties = new Set(['rookie', 'detective', 'hardboiled'])
+const validAlibiStatuses = new Set(['unverified', 'partially_confirmed', 'confirmed', 'contradicted', 'fabricated'])
 
 type InteractionStep =
   | { type: 'user_input'; content: Array<{ type: 'text'; text: string }> }
   | { type: 'model_output'; content: Array<{ type: 'text'; text: string }> }
+
+function sanitizePlainText(value: unknown, maxLen: number): string {
+  if (typeof value !== 'string') return ''
+  return value
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/["`<>]/g, '')
+    .trim()
+    .slice(0, maxLen)
+}
 
 function extractMessageText(message: UIMessage): string {
   return message.parts
@@ -42,8 +51,6 @@ function buildConversationPayload(messages: UIMessage[]): {
     const text = extractMessageText(m)
     if (!text) continue
 
-    // Seeded greetings start with an assistant message; pass them via system_instruction
-    // so the replay strictly begins with a user turn.
     if (input.length === 0 && m.role === 'assistant') {
       openingGreeting = openingGreeting ? `${openingGreeting}\n${text}` : text
       continue
@@ -90,19 +97,6 @@ async function openGeminiStream(
   throw new Error('Failed to open Gemini interrogation stream.')
 }
 
-const validDifficulties = new Set(['rookie', 'detective', 'hardboiled'])
-const validAlibiStatuses = new Set(['unverified', 'partially_confirmed', 'confirmed', 'contradicted', 'fabricated'])
-const characterNames = new Map<string, string>(CHARACTERS.map((c) => [c.id, c.name]))
-
-function sanitizePlainText(value: unknown, maxLen: number): string {
-  if (typeof value !== 'string') return ''
-  return value
-    .replace(/[\r\n\t]+/g, ' ')
-    .replace(/["`<>]/g, '')
-    .trim()
-    .slice(0, maxLen)
-}
-
 export async function POST(req: Request) {
   let payload: unknown
   try {
@@ -112,12 +106,14 @@ export async function POST(req: Request) {
   }
 
   const {
+    caseId: rawCaseId,
     messages,
     characterId,
     discovered,
     player,
     memory,
   } = (payload ?? {}) as {
+    caseId?: unknown
     messages?: unknown
     characterId?: unknown
     discovered?: unknown
@@ -125,7 +121,12 @@ export async function POST(req: Request) {
     memory?: unknown
   }
 
-  if (typeof characterId !== 'string' || !characterIds.has(characterId)) {
+  const caseKey = isValidCaseKey(rawCaseId) ? rawCaseId : 'cz-0001'
+  const bundle = getCaseBundle(caseKey)
+  const characterNames = new Map<string, string>(bundle.characters.map((c) => [c.id, c.name]))
+  const clueTitles = new Map<string, string>(bundle.clues.map((c) => [c.id, c.title]))
+
+  if (typeof characterId !== 'string' || !characterNames.has(characterId)) {
     return Response.json({ error: 'Unknown suspect or character.' }, { status: 400 })
   }
   if (!Array.isArray(messages) || messages.length === 0) {
@@ -232,7 +233,7 @@ export async function POST(req: Request) {
     }
   }
 
-  const basePrompt = buildSystemPrompt(characterId as CharacterId, {
+  const basePrompt = buildCaseSystemPrompt(caseKey, characterId, {
     playerName,
     playerAge,
     difficulty,
