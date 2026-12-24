@@ -6,50 +6,363 @@ import { ambientNoir } from '@/lib/audio/ambient'
 import { cn } from '@/lib/utils'
 import { useGame } from './game-provider'
 
-type Bird = {
-  x: number
-  y: number
-  speed: number
-  size: number
-  phase: number
-  flapSpeed: number
-  alpha: number
+const IMG_W = 1376
+const IMG_H = 768
+
+type SpriteTrack = {
+  src: string
+  // Path coordinates in exact 1376x768 source-image pixels
+  x0: number
+  y0: number
+  x1: number
+  y1: number
+  // Base width/height drawn at scale = 1 (in 1376x768 pixel space)
+  w: number
+  h: number
+  // Perspective depth scale along t in [0, 1]
+  scale0: number
+  scale1: number
+  // Cycle duration in seconds & starting phase offset [0, 1)
+  duration: number
+  offset: number
+  // Optional rotation (radians) so sprite tracks slope naturally (e.g. monorail rail)
+  angle?: number
+  // Subtle wet-asphalt reflection tint behind/ahead of real headlights or taillights
+  glowColor?: string
+  glowAhead?: boolean
+  kind: 'train' | 'car' | 'walker'
+  bobAmp?: number
+  bobFreq?: number
+  // Clip x min so train emerges cleanly from behind the distant midground tower
+  clipMinX?: number
+  // Optional soft flip if walker reverses
+  pingPong?: boolean
+  // Slight pause/offset ratio for natural spacing
+  alphaMax?: number
 }
 
-type Flyer = {
-  x: number
-  y: number
-  speed: number
-  len: number
-  dir: 1 | -1
-  color: string
-  glow: string
-  trail: number
-  alt: number
-  lane: 'sky' | 'street'
-  patrol?: boolean
-}
+// Every sprite below is extracted directly from the original Precinct 9 photograph
+// and travels strictly along its exact perspective road lane, rail, or sidewalk.
+const SPRITE_TRACKS: SpriteTrack[] = [
+  // === Elevated Monorail Train (exact right-side concrete viaduct) ===
+  {
+    src: '/case/sprites/monorail.png',
+    x0: 1032,
+    y0: 365,
+    x1: 1470,
+    y1: 446,
+    w: 224,
+    h: 70,
+    scale0: 0.62,
+    scale1: 1.08,
+    duration: 14,
+    offset: 0.41,
+    angle: 0,
+    glowColor: 'rgba(130, 236, 255, 0.34)',
+    glowAhead: true,
+    kind: 'train',
+    clipMinX: 1068,
+    alphaMax: 1,
+  },
 
-type Walker = {
-  x: number
-  y: number
-  speed: number
-  dir: 1 | -1
-  height: number
-  stepPhase: number
-  hue: 'cyan' | 'amber' | 'magenta' | 'neutral'
-  umbrella: boolean
-}
+  // === Right Main Avenue — Incoming lane (toward bottom crosswalk) ===
+  {
+    src: '/case/sprites/car-right-van.png',
+    x0: 968,
+    y0: 448,
+    x1: 696,
+    y1: 752,
+    w: 58,
+    h: 52,
+    scale0: 0.34,
+    scale1: 1.18,
+    duration: 12.5,
+    offset: 0.66,
+    glowColor: 'rgba(165, 240, 255, 0.32)',
+    glowAhead: true,
+    kind: 'car',
+    alphaMax: 1,
+  },
+  {
+    src: '/case/sprites/car-right-mid-a.png',
+    x0: 962,
+    y0: 448,
+    x1: 688,
+    y1: 752,
+    w: 44,
+    h: 44,
+    scale0: 0.36,
+    scale1: 1.1,
+    duration: 13.5,
+    offset: 0.34,
+    glowColor: 'rgba(150, 235, 255, 0.28)',
+    glowAhead: true,
+    kind: 'car',
+    alphaMax: 0.98,
+  },
+  {
+    src: '/case/sprites/car-right-mid-b.png',
+    x0: 970,
+    y0: 448,
+    x1: 702,
+    y1: 752,
+    w: 42,
+    h: 42,
+    scale0: 0.34,
+    scale1: 1.05,
+    duration: 14.5,
+    offset: 0.08,
+    glowColor: 'rgba(180, 240, 255, 0.26)',
+    glowAhead: true,
+    kind: 'car',
+    alphaMax: 0.96,
+  },
+  {
+    src: '/case/sprites/car-right-white.png',
+    x0: 954,
+    y0: 446,
+    x1: 668,
+    y1: 748,
+    w: 48,
+    h: 42,
+    scale0: 0.32,
+    scale1: 1.06,
+    duration: 16,
+    offset: 0.85,
+    glowColor: 'rgba(255, 224, 150, 0.28)',
+    glowAhead: true,
+    kind: 'car',
+    alphaMax: 0.98,
+  },
+
+  // === Right Main Avenue — Outgoing lane (away from camera into mist) ===
+  {
+    src: '/case/sprites/car-right-sedan.png',
+    x0: 846,
+    y0: 760,
+    x1: 992,
+    y1: 448,
+    w: 52,
+    h: 52,
+    scale0: 1.08,
+    scale1: 0.34,
+    duration: 13.5,
+    offset: 0.16,
+    glowColor: 'rgba(255, 86, 150, 0.34)',
+    glowAhead: false,
+    kind: 'car',
+    alphaMax: 1,
+  },
+  {
+    src: '/case/sprites/car-right-sedan.png',
+    x0: 846,
+    y0: 760,
+    x1: 992,
+    y1: 448,
+    w: 50,
+    h: 50,
+    scale0: 1.05,
+    scale1: 0.32,
+    duration: 13.5,
+    offset: 0.66,
+    glowColor: 'rgba(255, 92, 160, 0.3)',
+    glowAhead: false,
+    kind: 'car',
+    alphaMax: 0.96,
+  },
+
+  // === Left Avenue — Outgoing lane (white hatchback & dark sedan heading up-left) ===
+  {
+    src: '/case/sprites/car-left-white.png',
+    x0: 504,
+    y0: 734,
+    x1: 168,
+    y1: 534,
+    w: 58,
+    h: 40,
+    scale0: 1.12,
+    scale1: 0.38,
+    duration: 13,
+    offset: 0.25,
+    glowColor: 'rgba(255, 96, 150, 0.32)',
+    glowAhead: false,
+    kind: 'car',
+    alphaMax: 1,
+  },
+  {
+    src: '/case/sprites/car-left-mid.png',
+    x0: 492,
+    y0: 728,
+    x1: 158,
+    y1: 530,
+    w: 48,
+    h: 38,
+    scale0: 1.04,
+    scale1: 0.36,
+    duration: 15,
+    offset: 0.72,
+    glowColor: 'rgba(255, 92, 145, 0.28)',
+    glowAhead: false,
+    kind: 'car',
+    alphaMax: 0.96,
+  },
+  {
+    src: '/case/sprites/car-left-dark.png',
+    x0: 374,
+    y0: 766,
+    x1: 148,
+    y1: 552,
+    w: 56,
+    h: 48,
+    scale0: 1.14,
+    scale1: 0.4,
+    duration: 14,
+    offset: 0.42,
+    glowColor: 'rgba(130, 224, 255, 0.24)',
+    glowAhead: true,
+    kind: 'car',
+    alphaMax: 1,
+  },
+
+  // === Far-Right Street — Single quiet vehicle moving downward ===
+  {
+    src: '/case/sprites/car-far-right.png',
+    x0: 1036,
+    y0: 598,
+    x1: 1054,
+    y1: 774,
+    w: 40,
+    h: 30,
+    scale0: 0.62,
+    scale1: 1.12,
+    duration: 15,
+    offset: 0.48,
+    glowColor: 'rgba(130, 225, 255, 0.2)',
+    glowAhead: true,
+    kind: 'car',
+    alphaMax: 0.95,
+  },
+
+  // === Real Pedestrians walking strictly along the wet Precinct 9 sidewalks ===
+  {
+    src: '/case/sprites/walker-1.png',
+    x0: 492,
+    y0: 652,
+    x1: 590,
+    y1: 682,
+    w: 16,
+    h: 32,
+    scale0: 0.78,
+    scale1: 0.92,
+    duration: 24,
+    offset: 0.15,
+    kind: 'walker',
+    bobAmp: 1.1,
+    bobFreq: 2.2,
+    pingPong: true,
+    alphaMax: 0.95,
+  },
+  {
+    src: '/case/sprites/walker-2.png',
+    x0: 618,
+    y0: 676,
+    x1: 726,
+    y1: 618,
+    w: 16,
+    h: 30,
+    scale0: 0.94,
+    scale1: 0.72,
+    duration: 26,
+    offset: 0.42,
+    kind: 'walker',
+    bobAmp: 1.0,
+    bobFreq: 2.0,
+    pingPong: true,
+    alphaMax: 0.95,
+  },
+  {
+    src: '/case/sprites/walker-3.png',
+    x0: 916,
+    y0: 718,
+    x1: 998,
+    y1: 576,
+    w: 14,
+    h: 28,
+    scale0: 0.95,
+    scale1: 0.65,
+    duration: 28,
+    offset: 0.22,
+    kind: 'walker',
+    bobAmp: 0.9,
+    bobFreq: 2.1,
+    pingPong: true,
+    alphaMax: 0.92,
+  },
+  {
+    src: '/case/sprites/walker-4.png',
+    x0: 992,
+    y0: 586,
+    x1: 922,
+    y1: 712,
+    w: 16,
+    h: 30,
+    scale0: 0.68,
+    scale1: 0.96,
+    duration: 25,
+    offset: 0.68,
+    kind: 'walker',
+    bobAmp: 1.0,
+    bobFreq: 2.3,
+    pingPong: true,
+    alphaMax: 0.92,
+  },
+  {
+    src: '/case/sprites/walker-5.png',
+    x0: 120,
+    y0: 598,
+    x1: 222,
+    y1: 666,
+    w: 14,
+    h: 26,
+    scale0: 0.72,
+    scale1: 0.95,
+    duration: 23,
+    offset: 0.35,
+    kind: 'walker',
+    bobAmp: 0.9,
+    bobFreq: 2.1,
+    pingPong: true,
+    alphaMax: 0.92,
+  },
+]
 
 type FlickerLight = {
-  xPct: number
-  yPct: number
+  x: number // 1376px space
+  y: number // 768px space
   r: number
   color: string
   phase: number
   speed: number
   stutter?: boolean
 }
+
+// Anchored directly onto real neon strips, warm office banks, signs, and tower beacons in the photo
+const FLICKER_LIGHTS: FlickerLight[] = [
+  // Precinct 9 cyan vertical neon edge strips
+  { x: 500, y: 210, r: 58, color: '100, 236, 255', phase: 0.2, speed: 2.1, stutter: true },
+  { x: 500, y: 380, r: 62, color: '100, 236, 255', phase: 1.6, speed: 1.8, stutter: true },
+  // Precinct 9 warm lit office windows
+  { x: 604, y: 294, r: 78, color: '255, 198, 120', phase: 2.1, speed: 1.0 },
+  // Street neon signs (cyan & magenta)
+  { x: 816, y: 468, r: 44, color: '255, 92, 184', phase: 0.7, speed: 3.4, stutter: true },
+  { x: 858, y: 432, r: 36, color: '92, 235, 255', phase: 2.6, speed: 2.8, stutter: true },
+  { x: 118, y: 518, r: 46, color: '92, 235, 255', phase: 1.1, speed: 3.1, stutter: true },
+  { x: 224, y: 416, r: 34, color: '255, 96, 190', phase: 3.5, speed: 2.4, stutter: true },
+  // Distant tower aviation beacons
+  { x: 760, y: 182, r: 28, color: '255, 84, 156', phase: 0.4, speed: 1.9 },
+  { x: 1180, y: 204, r: 32, color: '255, 92, 130', phase: 2.2, speed: 1.6 },
+  { x: 1320, y: 100, r: 26, color: '255, 86, 120', phase: 1.1, speed: 1.7 },
+]
 
 type LightningBolt = {
   points: Array<{ x: number; y: number }>
@@ -61,42 +374,25 @@ type LightningBolt = {
   intensity: number
 }
 
-const FLICKER_LIGHTS: FlickerLight[] = [
-  // Precinct 9 cyan vertical facade trim
-  { xPct: 0.365, yPct: 0.25, r: 0.055, color: '100, 236, 255', phase: 0.2, speed: 2.3, stutter: true },
-  { xPct: 0.365, yPct: 0.48, r: 0.06, color: '100, 236, 255', phase: 1.4, speed: 1.8, stutter: true },
-  // Precinct 9 warm office window bank
-  { xPct: 0.44, yPct: 0.38, r: 0.065, color: '255, 200, 120', phase: 2.1, speed: 1.1 },
-  // Midground street neon signs (cyan & magenta)
-  { xPct: 0.59, yPct: 0.62, r: 0.052, color: '255, 92, 184', phase: 0.7, speed: 3.6, stutter: true },
-  { xPct: 0.62, yPct: 0.56, r: 0.048, color: '92, 235, 255', phase: 2.6, speed: 2.9, stutter: true },
-  { xPct: 0.11, yPct: 0.61, r: 0.058, color: '92, 235, 255', phase: 1.1, speed: 3.2, stutter: true },
-  { xPct: 0.16, yPct: 0.51, r: 0.042, color: '255, 96, 190', phase: 3.5, speed: 2.5, stutter: true },
-  { xPct: 0.26, yPct: 0.66, r: 0.04, color: '255, 190, 95', phase: 1.8, speed: 4.1, stutter: true },
-  // Distant tower aviation beacons
-  { xPct: 0.555, yPct: 0.24, r: 0.036, color: '255, 84, 156', phase: 0.4, speed: 2.0 },
-  { xPct: 0.855, yPct: 0.27, r: 0.04, color: '255, 92, 130', phase: 2.2, speed: 1.7 },
-  { xPct: 0.92, yPct: 0.45, r: 0.032, color: '100, 236, 255', phase: 4.1, speed: 1.5 },
-]
-
 function createLightningBolt(): LightningBolt {
-  const fromLeft = Math.random() < 0.55
-  const startX = fromLeft ? 0.12 + Math.random() * 0.24 : 0.62 + Math.random() * 0.24
-  const startY = -0.02
-  const endY = 0.28 + Math.random() * 0.14
-  const segments = 9
+  // Position distant bolts in the open stormy sky above the city skyline
+  const onRight = Math.random() < 0.6
+  const startX = onRight ? 880 + Math.random() * 240 : 120 + Math.random() * 140
+  const startY = -10
+  const endY = 215 + Math.random() * 85
+  const segments = 8
   const points: Array<{ x: number; y: number }> = [{ x: startX, y: startY }]
   let cx = startX
   let cy = startY
 
   for (let i = 1; i <= segments; i++) {
-    cx += (Math.random() - 0.5) * 0.038
+    cx += (Math.random() - 0.5) * 42
     cy = startY + ((endY - startY) * i) / segments
     points.push({ x: cx, y: cy })
   }
 
   const branches: Array<Array<{ x: number; y: number }>> = []
-  const branchCount = 2 + Math.floor(Math.random() * 2)
+  const branchCount = 2
   for (let b = 0; b < branchCount; b++) {
     const idx = 2 + Math.floor(Math.random() * (points.length - 4))
     const origin = points[idx]
@@ -104,10 +400,9 @@ function createLightningBolt(): LightningBolt {
     const sub: Array<{ x: number; y: number }> = [origin]
     let bx = origin.x
     let by = origin.y
-    const subSteps = 3 + Math.floor(Math.random() * 2)
-    for (let s = 1; s <= subSteps; s++) {
-      bx += dir * (0.012 + Math.random() * 0.024)
-      by += 0.022 + Math.random() * 0.028
+    for (let s = 1; s <= 3; s++) {
+      bx += dir * (14 + Math.random() * 22)
+      by += 18 + Math.random() * 22
       sub.push({ x: bx, y: by })
     }
     branches.push(sub)
@@ -117,109 +412,29 @@ function createLightningBolt(): LightningBolt {
     points,
     branches,
     age: 0,
-    duration: 0.42 + Math.random() * 0.2,
+    duration: 0.44 + Math.random() * 0.2,
     flashX: startX,
-    flashY: 0.18,
-    intensity: 0.72 + Math.random() * 0.28,
+    flashY: 135,
+    intensity: 0.68 + Math.random() * 0.28,
   }
 }
 
-function createInitialEntities() {
-  const birds: Bird[] = Array.from({ length: 15 }).map((_, i) => ({
-    x: (i * 0.08 + Math.random() * 0.04) % 1.15 - 0.08,
-    y: 0.07 + (i % 5) * 0.045 + Math.random() * 0.035,
-    speed: 0.02 + Math.random() * 0.02,
-    size: 6.5 + Math.random() * 6,
-    phase: Math.random() * Math.PI * 2,
-    flapSpeed: 4.5 + Math.random() * 2.8,
-    alpha: 0.65 + Math.random() * 0.3,
-  }))
-
-  const flyers: Flyer[] = [
-    // Upper skyline flying spinners
-    ...Array.from({ length: 9 }).map((_, i) => {
-      const dir: 1 | -1 = i % 2 === 0 ? 1 : -1
-      const magenta = i % 3 === 0
-      const isPatrol = i === 2
-      return {
-        x: (i * 0.13 + Math.random() * 0.06) % 1,
-        y: 0.17 + i * 0.04 + Math.random() * 0.018,
-        speed: (0.075 + Math.random() * 0.08) * dir,
-        len: 18 + Math.random() * 14,
-        dir,
-        color: isPatrol
-          ? 'rgba(130, 244, 255, 1)'
-          : magenta
-            ? 'rgba(255, 118, 206, 1)'
-            : dir === 1
-              ? 'rgba(140, 245, 255, 1)'
-              : 'rgba(255, 214, 130, 1)',
-        glow: isPatrol
-          ? 'rgba(100, 232, 255, 0.72)'
-          : magenta
-            ? 'rgba(255, 86, 186, 0.68)'
-            : dir === 1
-              ? 'rgba(95, 235, 255, 0.68)'
-              : 'rgba(255, 190, 95, 0.62)',
-        trail: 64 + Math.random() * 58,
-        alt: 0.75 + Math.random() * 0.3,
-        lane: 'sky' as const,
-        patrol: isPatrol,
-      }
-    }),
-    // Lower street hover-cars moving along wet avenue lanes
-    ...Array.from({ length: 8 }).map((_, i) => {
-      const laneIdx = i % 4
-      const dir: 1 | -1 = laneIdx % 2 === 0 ? 1 : -1
-      const isPatrol = i === 1
-      const laneYs = [0.765, 0.805, 0.855, 0.895]
-      return {
-        x: (i * 0.14 + Math.random() * 0.05) % 1,
-        y: laneYs[laneIdx],
-        speed: (0.095 + Math.random() * 0.085) * dir,
-        len: 28 + Math.random() * 18,
-        dir,
-        color: isPatrol
-          ? 'rgba(120, 240, 255, 1)'
-          : dir === 1
-            ? 'rgba(165, 248, 255, 1)'
-            : 'rgba(255, 112, 178, 1)',
-        glow: isPatrol
-          ? 'rgba(90, 224, 255, 0.82)'
-          : dir === 1
-            ? 'rgba(95, 235, 255, 0.66)'
-            : 'rgba(255, 86, 160, 0.68)',
-        trail: 82 + Math.random() * 52,
-        alt: 1.0,
-        lane: 'street' as const,
-        patrol: isPatrol,
-      }
-    }),
-  ]
-
-  // Walkers along the precinct sidewalk and foreground crosswalks
-  const hues: Walker['hue'][] = ['cyan', 'amber', 'magenta', 'neutral']
-  const walkers: Walker[] = Array.from({ length: 20 }).map((_, i) => {
-    const dir: 1 | -1 = i % 2 === 0 ? 1 : -1
-    const lane = i % 3
-    return {
-      x: (i * 0.055 + Math.random() * 0.03) % 1,
-      y: lane === 0 ? 0.75 + Math.random() * 0.012 : lane === 1 ? 0.845 + Math.random() * 0.016 : 0.925 + Math.random() * 0.02,
-      speed: (0.015 + Math.random() * 0.018) * dir,
-      dir,
-      height: lane === 0 ? 12 : lane === 1 ? 16 : 21,
-      stepPhase: Math.random() * Math.PI * 2,
-      hue: hues[i % hues.length],
-      umbrella: i % 4 === 1,
-    }
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new window.Image()
+    img.decoding = 'async'
+    img.referrerPolicy = 'no-referrer'
+    img.onload = () => resolve(img)
+    img.onerror = reject
+    img.src = src
   })
-
-  return { birds, flyers, walkers }
 }
 
 /**
- * Full-viewport animated cyber-noir landing screen showcasing the neon city
- * and Precinct 9 headquarters at night, with Start and Help entry actions.
+ * Full-viewport animated cyber-noir landing screen.
+ * Renders the pixel-aligned clean Precinct 9 plate and animates the REAL
+ * monorail, vehicles, and pedestrians extracted from the original artwork
+ * along their exact perspective track, road lanes, and sidewalks.
  */
 export function TitleScreen() {
   const { showTitle, accepted, dispatch } = useGame()
@@ -242,14 +457,17 @@ export function TitleScreen() {
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-    const { birds, flyers, walkers } = createInitialEntities()
-    let maglevX = 1.05
-    let lightning: LightningBolt | null = null
-    let nextLightningIn = 1.1
+    let disposed = false
     let rafId = 0
     let lastTime = performance.now()
+    let elapsed = 0
     let width = window.innerWidth || 1280
     let height = window.innerHeight || 720
+    let lightning: LightningBolt | null = null
+    let nextLightningIn = 1.4
+
+    let cleanPlate: HTMLImageElement | null = null
+    const spriteImages = new Map<string, HTMLImageElement>()
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect()
@@ -266,29 +484,64 @@ export function TitleScreen() {
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null
     ro?.observe(canvas)
 
-    const drawPolyline = (pts: Array<{ x: number; y: number }>) => {
+    const uniqueSrcs = Array.from(new Set(SPRITE_TRACKS.map((s) => s.src)))
+    loadImage('/case/neon-precinct-clean.jpg')
+      .then((img) => {
+        if (!disposed) cleanPlate = img
+      })
+      .catch(() => {})
+
+    Promise.all(
+      uniqueSrcs.map((src) =>
+        loadImage(src)
+          .then((img) => {
+            if (!disposed) spriteImages.set(src, img)
+          })
+          .catch(() => {}),
+      ),
+    ).catch(() => {})
+
+    const drawPolyline = (
+      pts: Array<{ x: number; y: number }>,
+      ox: number,
+      oy: number,
+      sc: number,
+    ) => {
       if (pts.length < 2) return
       ctx.beginPath()
-      ctx.moveTo(pts[0].x * width, pts[0].y * height)
+      ctx.moveTo(ox + pts[0].x * sc, oy + pts[0].y * sc)
       for (let i = 1; i < pts.length; i++) {
-        ctx.lineTo(pts[i].x * width, pts[i].y * height)
+        ctx.lineTo(ox + pts[i].x * sc, oy + pts[i].y * sc)
       }
       ctx.stroke()
     }
 
     const drawFrame = (now: number) => {
+      if (disposed) return
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000))
       lastTime = now
-      const t = now / 1000
-      const speedScale = reducedMotion ? 0.45 : 1
+      const speedScale = reducedMotion ? 0.5 : 1
+      elapsed += dt * speedScale
 
       ctx.clearRect(0, 0, width, height)
 
-      // 0. Distant flickering lightning across the upper midnight horizon
+      // Exact object-cover mapping so every image pixel stays locked to its road/rail/light
+      const scale = Math.max(width / IMG_W, height / IMG_H)
+      const drawW = IMG_W * scale
+      const drawH = IMG_H * scale
+      const ox = (width - drawW) / 2
+      const oy = (height - drawH) / 2
+
+      // 1. Clean empty Precinct 9 street plate
+      if (cleanPlate) {
+        ctx.drawImage(cleanPlate, ox, oy, drawW, drawH)
+      }
+
+      // 2. Subtle distant forked lightning high in the stormy sky behind the skyline
       nextLightningIn -= dt
       if (!lightning && nextLightningIn <= 0) {
         lightning = createLightningBolt()
-        nextLightningIn = 3.2 + Math.random() * 3.0
+        nextLightningIn = 3.8 + Math.random() * 3.4
       }
 
       if (lightning) {
@@ -297,288 +550,145 @@ export function TitleScreen() {
           lightning = null
         } else {
           const p = lightning.age / lightning.duration
-          // Crisp double-flicker discharge curve
-          const strikeEnvelope =
+          const envelope =
             p < 0.14
               ? 1 - p * 2.2
               : p < 0.24
-                ? 0.25
+                ? 0.24
                 : p < 0.38
-                  ? 0.92 - (p - 0.24) * 3.2
-                  : Math.max(0, (1 - p) * 0.42)
-          const alpha = Math.max(0, Math.min(1, strikeEnvelope * lightning.intensity * (reducedMotion ? 0.5 : 1)))
+                  ? 0.9 - (p - 0.24) * 3.1
+                  : Math.max(0, (1 - p) * 0.4)
+          const alpha = Math.max(
+            0,
+            Math.min(1, envelope * lightning.intensity * (reducedMotion ? 0.45 : 1)),
+          )
 
-          // Distant sheet-lightning sky glow
-          const gx = lightning.flashX * width
-          const gy = lightning.flashY * height
-          const grad = ctx.createRadialGradient(gx, gy, 0, gx, gy, Math.max(width, height) * 0.45)
-          grad.addColorStop(0, `rgba(185, 232, 255, ${(alpha * 0.36).toFixed(3)})`)
-          grad.addColorStop(0.45, `rgba(120, 196, 255, ${(alpha * 0.16).toFixed(3)})`)
-          grad.addColorStop(1, 'rgba(90, 160, 255, 0)')
-          ctx.fillStyle = grad
-          ctx.fillRect(0, 0, width, height * 0.62)
+          // Soft ambient cloud illumination across upper sky
+          const gx = ox + lightning.flashX * scale
+          const gy = oy + lightning.flashY * scale
+          const rad = 520 * scale
+          const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, rad)
+          g.addColorStop(0, `rgba(185, 232, 255, ${(alpha * 0.32).toFixed(3)})`)
+          g.addColorStop(0.5, `rgba(115, 192, 255, ${(alpha * 0.13).toFixed(3)})`)
+          g.addColorStop(1, 'rgba(90, 160, 255, 0)')
+          ctx.fillStyle = g
+          ctx.fillRect(ox, oy, drawW, 380 * scale)
 
-          // Outer glow bolt
           ctx.save()
           ctx.lineCap = 'round'
           ctx.lineJoin = 'round'
-          ctx.strokeStyle = `rgba(145, 224, 255, ${(alpha * 0.65).toFixed(3)})`
-          ctx.lineWidth = 4.2
-          drawPolyline(lightning.points)
-          ctx.lineWidth = 2.2
-          for (const br of lightning.branches) drawPolyline(br)
+          ctx.strokeStyle = `rgba(145, 224, 255, ${(alpha * 0.55).toFixed(3)})`
+          ctx.lineWidth = 3.6 * scale
+          drawPolyline(lightning.points, ox, oy, scale)
+          ctx.lineWidth = 1.9 * scale
+          for (const br of lightning.branches) drawPolyline(br, ox, oy, scale)
 
-          // Crisp hot white-cyan core
-          ctx.strokeStyle = `rgba(235, 250, 255, ${alpha.toFixed(3)})`
-          ctx.lineWidth = 1.6
-          drawPolyline(lightning.points)
-          ctx.lineWidth = 0.9
-          for (const br of lightning.branches) drawPolyline(br)
+          ctx.strokeStyle = `rgba(238, 252, 255, ${alpha.toFixed(3)})`
+          ctx.lineWidth = 1.4 * scale
+          drawPolyline(lightning.points, ox, oy, scale)
+          ctx.lineWidth = 0.8 * scale
+          for (const br of lightning.branches) drawPolyline(br, ox, oy, scale)
           ctx.restore()
         }
       }
 
-      // 1. Flickering neon lights, precinct facade glow, and aviation beacons
+      // 3. Locked subtle flicker on the REAL neon lights, signs, windows, and beacons in the photo
+      ctx.save()
+      ctx.globalCompositeOperation = 'screen'
       for (const light of FLICKER_LIGHTS) {
         const wave =
-          0.46 +
-          0.34 * Math.sin(t * light.speed + light.phase) +
-          0.2 * Math.sin(t * light.speed * 4.3 + light.phase * 2.1)
-        const stutterDip =
-          light.stutter && Math.sin(t * 17.3 + light.phase * 5.7) > 0.92 ? 0.22 : 1
-        const alpha = Math.max(0.06, Math.min(0.68, wave * 0.56 * stutterDip))
-        const cx = light.xPct * width
-        const cy = light.yPct * height
-        const rad = light.r * Math.min(width, height) * 1.55
+          0.42 +
+          0.36 * Math.sin(elapsed * light.speed + light.phase) +
+          0.22 * Math.sin(elapsed * light.speed * 4.1 + light.phase * 2.1)
+        const stutter =
+          light.stutter && Math.sin(elapsed * 16.5 + light.phase * 5.2) > 0.91 ? 0.2 : 1
+        const alpha = Math.max(0.04, Math.min(0.46, wave * 0.38 * stutter))
+        const cx = ox + light.x * scale
+        const cy = oy + light.y * scale
+        const rad = light.r * scale
 
         const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad)
         grad.addColorStop(0, `rgba(${light.color}, ${alpha.toFixed(3)})`)
-        grad.addColorStop(0.45, `rgba(${light.color}, ${(alpha * 0.34).toFixed(3)})`)
+        grad.addColorStop(0.5, `rgba(${light.color}, ${(alpha * 0.28).toFixed(3)})`)
         grad.addColorStop(1, `rgba(${light.color}, 0)`)
         ctx.fillStyle = grad
         ctx.fillRect(cx - rad, cy - rad, rad * 2, rad * 2)
-
-        // Brighter center core spark for signage
-        ctx.fillStyle = `rgba(${light.color}, ${(alpha * 0.95).toFixed(3)})`
-        ctx.beginPath()
-        ctx.arc(cx, cy, light.stutter ? 2.4 : 3.1, 0, Math.PI * 2)
-        ctx.fill()
       }
+      ctx.restore()
 
-      // 2. Elevated maglev train streaming visibly along the right viaduct
-      maglevX -= dt * 0.14 * speedScale
-      if (maglevX < 0.62) maglevX = 1.24
-      const railY = 0.555 * height + (1 - maglevX) * 0.14 * height
-      const trainGrad = ctx.createLinearGradient(
-        (maglevX - 0.11) * width,
-        railY - 5,
-        (maglevX + 0.11) * width,
-        railY + 5,
-      )
-      trainGrad.addColorStop(0, 'rgba(110, 236, 255, 0)')
-      trainGrad.addColorStop(0.35, 'rgba(130, 244, 255, 0.95)')
-      trainGrad.addColorStop(0.7, 'rgba(255, 118, 198, 0.72)')
-      trainGrad.addColorStop(1, 'rgba(255, 118, 198, 0)')
-      ctx.strokeStyle = trainGrad
-      ctx.lineWidth = 4.2
-      ctx.beginPath()
-      ctx.moveTo((maglevX - 0.11) * width, railY - 5)
-      ctx.lineTo((maglevX + 0.11) * width, railY + 5)
-      ctx.stroke()
+      // 4. Real extracted vehicles, monorail train, and pedestrians gliding along exact paths
+      // Sort walkers & cars back-to-front by Y depth for natural overlap
+      const frameItems = SPRITE_TRACKS.map((track) => {
+        const raw = (elapsed / track.duration + track.offset) % 1
+        const t = track.pingPong ? (raw < 0.5 ? raw * 2 : (1 - raw) * 2) : raw
+        const x = track.x0 + (track.x1 - track.x0) * t
+        const y = track.y0 + (track.y1 - track.y0) * t
+        return { track, raw, t, x, y }
+      }).sort((a, b) => a.y - b.y)
 
-      // Maglev window dashes
-      ctx.fillStyle = 'rgba(235, 252, 255, 0.92)'
-      for (let c = -2; c <= 2; c++) {
-        const wx = (maglevX + c * 0.018) * width
-        const wy = railY + c * 0.85
-        ctx.fillRect(wx - 4, wy - 1.5, 8, 3)
-      }
+      for (const { track, raw, t, x, y } of frameItems) {
+        const img = spriteImages.get(track.src)
+        if (!img) continue
 
-      // 3. Flying night birds with crisp rhythmic wing flap silhouettes
-      for (const b of birds) {
-        b.x += b.speed * dt * speedScale
-        b.phase += b.flapSpeed * dt * speedScale
-        if (b.x > 1.08) {
-          b.x = -0.06
-          b.y = 0.06 + Math.random() * 0.24
+        // Smooth edge fade in/out so sprites enter and exit fog/offscreen naturally
+        const edgeFade = track.pingPong
+          ? 1
+          : Math.min(1, t / 0.09, (1 - t) / 0.09)
+        const alpha = Math.max(0, Math.min(1, edgeFade * (track.alphaMax ?? 1)))
+        if (alpha <= 0.01) continue
+
+        const depthScale = track.scale0 + (track.scale1 - track.scale0) * t
+        const w = track.w * depthScale * scale
+        const h = track.h * depthScale * scale
+        const bob =
+          track.kind === 'walker' && track.bobAmp
+            ? Math.abs(Math.sin(elapsed * (track.bobFreq ?? 2) * Math.PI)) * track.bobAmp * scale
+            : 0
+        const px = ox + x * scale
+        const py = oy + y * scale - bob
+
+        // Subtle wet-asphalt reflection streak matching the original photo
+        if (track.glowColor && (track.kind === 'car' || track.kind === 'train')) {
+          const dx = track.x1 - track.x0
+          const dy = track.y1 - track.y0
+          const len = Math.hypot(dx, dy) || 1
+          const ux = dx / len
+          const uy = dy / len
+          const dir = track.glowAhead ? 1 : -1
+          const streakLen = (track.kind === 'train' ? 75 : 42) * depthScale * scale
+          const gx = px + ux * dir * streakLen * 0.65
+          const gy = py + uy * dir * streakLen * 0.65 + (track.kind === 'car' ? 5 * depthScale * scale : 4 * scale)
+
+          ctx.save()
+          ctx.globalAlpha = alpha
+          const grad = ctx.createRadialGradient(gx, gy, 0, gx, gy, streakLen * 0.72)
+          grad.addColorStop(0, track.glowColor)
+          grad.addColorStop(1, 'rgba(0, 0, 0, 0)')
+          ctx.fillStyle = grad
+          ctx.beginPath()
+          ctx.ellipse(gx, gy, streakLen * 0.65, (track.kind === 'train' ? 14 : 11) * depthScale * scale, Math.atan2(uy, ux), 0, Math.PI * 2)
+          ctx.fill()
+          ctx.restore()
         }
-        const bx = b.x * width
-        const by = (b.y + Math.sin(t * 1.1 + b.phase * 0.35) * 0.009) * height
-        const flap = Math.sin(b.phase) * b.size * 0.72
 
         ctx.save()
-        ctx.lineCap = 'round'
-        ctx.strokeStyle = `rgba(10, 18, 30, ${b.alpha.toFixed(2)})`
-        ctx.lineWidth = Math.max(1.8, b.size * 0.24)
-        ctx.beginPath()
-        ctx.moveTo(bx - b.size, by + flap)
-        ctx.quadraticCurveTo(bx - b.size * 0.42, by - b.size * 0.48, bx, by)
-        ctx.quadraticCurveTo(bx + b.size * 0.42, by - b.size * 0.48, bx + b.size, by + flap)
-        ctx.stroke()
-
-        // Cyan rim highlight so birds pop cleanly against the stormy night sky
-        ctx.strokeStyle = `rgba(145, 232, 255, ${(b.alpha * 0.55).toFixed(2)})`
-        ctx.lineWidth = 1.1
-        ctx.stroke()
+        if (typeof track.clipMinX === 'number') {
+          ctx.beginPath()
+          ctx.rect(ox + track.clipMinX * scale, 0, width, height)
+          ctx.clip()
+        }
+        ctx.globalAlpha = alpha
+        ctx.translate(px, py)
+        if (track.angle) {
+          ctx.rotate(track.angle)
+        }
+        if (track.pingPong && raw >= 0.5) {
+          ctx.scale(-1, 1)
+        }
+        // For walkers, anchor near feet (y = 0.85h); for vehicles/train, anchor centered
+        const anchorY = track.kind === 'walker' ? -h * 0.82 : -h / 2
+        ctx.drawImage(img, -w / 2, anchorY, w, h)
         ctx.restore()
-      }
-
-      // 4. Futuristic flying spinners & street hover-cars with light trails & cones
-      for (const f of flyers) {
-        f.x += f.speed * dt * speedScale
-        if (f.dir === 1 && f.x > 1.14) f.x = -0.14
-        if (f.dir === -1 && f.x < -0.14) f.x = 1.14
-
-        const fx = f.x * width
-        const fy = f.y * height + (f.lane === 'sky' ? Math.sin(t * 1.6 + f.alt * 10) * 1.5 : 0)
-        const trailX = fx - f.dir * f.trail
-
-        // Wet-asphalt reflection glow beneath street cars
-        if (f.lane === 'street') {
-          const refGrad = ctx.createRadialGradient(fx, fy + 6, 0, fx, fy + 6, f.len * 1.15)
-          refGrad.addColorStop(0, f.glow.replace(/0\.\d+\)$/, '0.32)'))
-          refGrad.addColorStop(1, 'rgba(0,0,0,0)')
-          ctx.fillStyle = refGrad
-          ctx.beginPath()
-          ctx.ellipse(fx - f.dir * 8, fy + 6, f.len * 1.25, 5.5, 0, 0, Math.PI * 2)
-          ctx.fill()
-        }
-
-        // Forward headlight cone
-        const coneLen = f.lane === 'street' ? 54 : 26
-        const coneGrad = ctx.createLinearGradient(fx, fy, fx + f.dir * coneLen, fy)
-        coneGrad.addColorStop(0, f.glow.replace(/0\.\d+\)$/, '0.45)'))
-        coneGrad.addColorStop(1, 'rgba(0,0,0,0)')
-        ctx.fillStyle = coneGrad
-        ctx.beginPath()
-        ctx.moveTo(fx, fy - 1.5)
-        ctx.lineTo(fx + f.dir * coneLen, fy - (f.lane === 'street' ? 11 : 5))
-        ctx.lineTo(fx + f.dir * coneLen, fy + (f.lane === 'street' ? 11 : 5))
-        ctx.lineTo(fx, fy + 1.5)
-        ctx.closePath()
-        ctx.fill()
-
-        // Exhaust / light trail
-        const grad = ctx.createLinearGradient(trailX, fy, fx, fy)
-        grad.addColorStop(0, 'rgba(0,0,0,0)')
-        grad.addColorStop(1, f.glow)
-        ctx.strokeStyle = grad
-        ctx.lineWidth = f.lane === 'street' ? 5.2 : 3.2
-        ctx.beginPath()
-        ctx.moveTo(trailX, fy)
-        ctx.lineTo(fx, fy)
-        ctx.stroke()
-
-        // Sleek dark chassis silhouette + glowing canopy stripe
-        const bodyH = f.lane === 'street' ? 7 : 4.6
-        const bodyX = fx - (f.dir === 1 ? f.len : 0)
-        ctx.fillStyle = 'rgba(8, 14, 24, 0.94)'
-        ctx.fillRect(bodyX, fy - bodyH / 2, f.len, bodyH)
-
-        ctx.fillStyle = f.color
-        ctx.fillRect(bodyX + f.len * 0.28, fy - bodyH / 2, f.len * 0.44, 1.5)
-
-        // Bright headlight & tail beacon
-        ctx.fillStyle = f.color
-        ctx.beginPath()
-        ctx.arc(fx, fy, f.lane === 'street' ? 3.2 : 2.3, 0, Math.PI * 2)
-        ctx.fill()
-
-        const tailX = fx - f.dir * f.len
-        ctx.fillStyle = f.patrol && Math.sin(t * 14) > 0 ? 'rgba(255, 72, 110, 1)' : 'rgba(255, 92, 148, 0.92)'
-        ctx.beginPath()
-        ctx.arc(tailX, fy, f.lane === 'street' ? 2.6 : 1.7, 0, Math.PI * 2)
-        ctx.fill()
-
-        // Flashing patrol roof siren bar
-        if (f.patrol) {
-          const redSide = Math.sin(t * 11) > 0
-          const sirenColor = redSide ? 'rgba(255, 70, 120, 0.95)' : 'rgba(90, 232, 255, 0.95)'
-          const sRad = f.lane === 'street' ? 18 : 12
-          const sx = bodyX + f.len * 0.5
-          const sy = fy - bodyH / 2 - 2
-          const sGrad = ctx.createRadialGradient(sx, sy, 0, sx, sy, sRad)
-          sGrad.addColorStop(0, sirenColor)
-          sGrad.addColorStop(1, 'rgba(0,0,0,0)')
-          ctx.fillStyle = sGrad
-          ctx.beginPath()
-          ctx.arc(sx, sy, sRad, 0, Math.PI * 2)
-          ctx.fill()
-        }
-      }
-
-      // 5. Moving pedestrians on the precinct plaza & foreground avenue sidewalks
-      for (const w of walkers) {
-        w.x += w.speed * dt * speedScale
-        w.stepPhase += Math.abs(w.speed) * 440 * dt * speedScale
-        if (w.dir === 1 && w.x > 1.05) w.x = -0.05
-        if (w.dir === -1 && w.x < -0.05) w.x = 1.05
-
-        const wx = w.x * width
-        const wy = w.y * height
-        const bob = Math.abs(Math.sin(w.stepPhase)) * 1.4
-        const stride = Math.sin(w.stepPhase) * (w.height * 0.24)
-
-        const rimColor =
-          w.hue === 'cyan'
-            ? 'rgba(120, 236, 255, 0.85)'
-            : w.hue === 'amber'
-              ? 'rgba(255, 206, 125, 0.82)'
-              : w.hue === 'magenta'
-                ? 'rgba(255, 118, 200, 0.78)'
-                : 'rgba(195, 218, 240, 0.65)'
-
-        // Glowing wet-pavement reflection underneath each walker
-        ctx.fillStyle = rimColor.replace(/0\.\d+\)$/, '0.32)')
-        ctx.beginPath()
-        ctx.ellipse(wx, wy + 2.5, w.height * 0.42, 2.2, 0, 0, Math.PI * 2)
-        ctx.fill()
-
-        // Silhouette legs
-        ctx.strokeStyle = 'rgba(6, 10, 18, 0.95)'
-        ctx.lineWidth = Math.max(1.8, w.height * 0.14)
-        ctx.lineCap = 'round'
-        ctx.beginPath()
-        ctx.moveTo(wx, wy - w.height * 0.36 - bob)
-        ctx.lineTo(wx + stride, wy)
-        ctx.moveTo(wx, wy - w.height * 0.36 - bob)
-        ctx.lineTo(wx - stride, wy)
-        ctx.stroke()
-
-        // Coat torso with neon rim highlight
-        ctx.fillStyle = 'rgba(6, 10, 18, 0.95)'
-        ctx.beginPath()
-        ctx.moveTo(wx - w.height * 0.2, wy - w.height * 0.32 - bob)
-        ctx.lineTo(wx - w.height * 0.14, wy - w.height * 0.84 - bob)
-        ctx.lineTo(wx + w.height * 0.14, wy - w.height * 0.84 - bob)
-        ctx.lineTo(wx + w.height * 0.2, wy - w.height * 0.32 - bob)
-        ctx.closePath()
-        ctx.fill()
-
-        ctx.strokeStyle = rimColor
-        ctx.lineWidth = 1.25
-        ctx.beginPath()
-        ctx.moveTo(wx + w.dir * w.height * 0.14, wy - w.height * 0.84 - bob)
-        ctx.lineTo(wx + w.dir * w.height * 0.2, wy - w.height * 0.32 - bob)
-        ctx.stroke()
-
-        // Head
-        ctx.fillStyle = 'rgba(8, 12, 22, 0.96)'
-        ctx.beginPath()
-        ctx.arc(wx, wy - w.height * 0.98 - bob, w.height * 0.16, 0, Math.PI * 2)
-        ctx.fill()
-
-        // Optional cyber-noir umbrella dome with neon edge glow
-        if (w.umbrella) {
-          ctx.fillStyle = 'rgba(10, 18, 30, 0.9)'
-          ctx.strokeStyle = rimColor
-          ctx.lineWidth = 1.1
-          ctx.beginPath()
-          ctx.arc(wx, wy - w.height * 1.06 - bob, w.height * 0.42, Math.PI, 0, false)
-          ctx.closePath()
-          ctx.fill()
-          ctx.stroke()
-        }
       }
 
       rafId = window.requestAnimationFrame(drawFrame)
@@ -587,6 +697,7 @@ export function TitleScreen() {
     rafId = window.requestAnimationFrame(drawFrame)
 
     return () => {
+      disposed = true
       window.removeEventListener('resize', resize)
       ro?.disconnect()
       window.cancelAnimationFrame(rafId)
@@ -605,45 +716,32 @@ export function TitleScreen() {
       aria-label="Case Zero Welcome Screen"
       className="fixed inset-0 z-50 flex flex-col justify-between overflow-hidden bg-background"
     >
-      {/* Layer 1: Ultra-detailed Neon City & Precinct 9 Backdrop with subtle Ken Burns drift */}
+      {/* Layer 1: Clean Precinct 9 plate fallback + synchronized live canvas animating real sprites */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <img
-          src="/case/neon-precinct-city.jpg"
-          alt="Neon city skyline at night with Precinct 9 headquarters glowing in cyan and amber"
-          referrerPolicy="no-referrer"
-          className="city-ken-burns size-full object-cover object-center"
+        <div className="city-ken-burns absolute inset-0">
+          <img
+            src="/case/neon-precinct-clean.jpg"
+            alt="Neon city skyline at night with Precinct 9 headquarters glowing in cyan and amber"
+            referrerPolicy="no-referrer"
+            className="size-full object-cover object-center"
+          />
+          <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 size-full" />
+        </div>
+
+        {/* Soft atmospheric drifting fog */}
+        <div
+          aria-hidden="true"
+          className="city-mist absolute inset-x-[-10%] bottom-[14%] h-[32%] bg-[radial-gradient(ellipse_at_center,oklch(0.65_0.11_215_/_18%),transparent_70%)]"
         />
 
-        {/* Layer 2: Soft atmospheric volumetric fog wisps */}
+        {/* Measured dark contrast scrim protecting title legibility */}
         <div
           aria-hidden="true"
-          className="city-mist absolute inset-x-[-10%] bottom-[12%] h-[36%] bg-[radial-gradient(ellipse_at_center,oklch(0.65_0.11_215_/_28%),transparent_70%)]"
+          className="absolute inset-0 bg-gradient-to-l from-background/80 via-background/30 to-background/10"
         />
         <div
           aria-hidden="true"
-          className="city-flicker absolute left-[35.5%] top-[18%] h-[42%] w-[2.5%] bg-[radial-gradient(ellipse_at_center,oklch(0.85_0.14_205_/_28%),transparent_72%)]"
-        />
-        <div
-          aria-hidden="true"
-          className="city-beacon absolute left-[54.8%] top-[22.8%] size-3 rounded-full bg-accent/80 blur-[3px]"
-        />
-        <div
-          aria-hidden="true"
-          className="city-beacon absolute left-[84.8%] top-[25.8%] size-3 rounded-full bg-accent/80 blur-[3px]"
-          style={{ animationDelay: '1.6s' }}
-        />
-
-        {/* Layer 3: Real-time HTML5 Canvas (birds, futuristic cars, walkers, flickering signs, maglev) */}
-        <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 size-full" />
-
-        {/* Layer 4: Measured dark contrast scrim protecting title legibility */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-l from-background/85 via-background/35 to-background/10"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-background/45"
+          className="absolute inset-0 bg-gradient-to-t from-background/70 via-transparent to-background/40"
         />
       </div>
 
