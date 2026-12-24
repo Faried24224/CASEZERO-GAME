@@ -8,6 +8,7 @@ import {
   CASE_DATE,
   CHARACTERS,
   CLUES,
+  DIFFICULTY_CONFIG,
   characterById,
   clueById,
   type AlibiRecord,
@@ -75,7 +76,8 @@ const EVIDENCE_PINS: EvidencePin[] = [
 const HOUR_TICKS = ['22:00', '22:30', '23:00', '23:30', '00:00']
 
 export function AlibiBoard() {
-  const { alibiBoardOpen, alibis, discovered, discoveredCharacters, statements, dispatch } = useGame()
+  const { alibiBoardOpen, alibis, discovered, discoveredCharacters, statements, difficulty, dispatch } = useGame()
+  const showTimelineWarnings = DIFFICULTY_CONFIG[difficulty].showTimelineWarnings
   const [showAdd, setShowAdd] = useState(false)
   const [newChar, setNewChar] = useState<CharacterId>('elena')
   const [newLoc, setNewLoc] = useState('')
@@ -241,7 +243,7 @@ export function AlibiBoard() {
                       parsed.startMin < p.endMin &&
                       parsed.endMin > p.startMin,
                   )
-                  const hasOverlap = overlappingEvidence.length > 0
+                  const hasOverlap = showTimelineWarnings && overlappingEvidence.length > 0
 
                   return (
                     <div key={alibi.id} className="grid grid-cols-[132px_minmax(0,1fr)] items-center gap-2">

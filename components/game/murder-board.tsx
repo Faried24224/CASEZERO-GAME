@@ -1,11 +1,13 @@
 'use client'
 
+import { DIFFICULTY_CONFIG } from '@/lib/case-data'
 import { cn } from '@/lib/utils'
 import { BOARD_HEIGHT, BOARD_WIDTH, useGame } from './game-provider'
 import { BoardCard, CARD_WIDTH } from './board-card'
 
 export function MurderBoard() {
-  const { board, links, linkMode, linkSource, showGrid, dispatch } = useGame()
+  const { board, links, linkMode, linkSource, showGrid, difficulty, dispatch } = useGame()
+  const autoLinkEnabled = DIFFICULTY_CONFIG[difficulty].autoLinkEnabled
 
   const anchor = (id: string) => {
     const item = board.find((b) => b.id === id)
@@ -21,7 +23,13 @@ export function MurderBoard() {
         <ToolbarButton active={linkMode} onClick={() => dispatch({ type: 'toggleLinkMode' })}>
           {linkMode ? 'Linking…' : 'Draw String'}
         </ToolbarButton>
-        <ToolbarButton onClick={() => dispatch({ type: 'autoLink' })}>Auto Link</ToolbarButton>
+        <ToolbarButton
+          disabled={!autoLinkEnabled}
+          title={autoLinkEnabled ? 'Auto-connect suggested evidence strings' : 'Disabled on Hardboiled difficulty'}
+          onClick={() => dispatch({ type: 'autoLink' })}
+        >
+          Auto Link
+        </ToolbarButton>
         <ToolbarButton active={!showGrid} onClick={() => dispatch({ type: 'toggleGrid' })}>
           {showGrid ? 'Hide Noise' : 'Show Noise'}
         </ToolbarButton>
@@ -84,20 +92,26 @@ export function MurderBoard() {
 
 function ToolbarButton({
   active,
+  disabled,
+  title,
   onClick,
   children,
 }: {
   active?: boolean
+  disabled?: boolean
+  title?: string
   onClick: () => void
   children: React.ReactNode
 }) {
   return (
     <button
       type="button"
+      disabled={disabled}
+      title={title}
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        'rounded-sm border px-2 py-1 font-display text-[11px] font-semibold uppercase tracking-wider transition-colors',
+        'rounded-sm border px-2 py-1 font-display text-[11px] font-semibold uppercase tracking-wider transition-colors disabled:cursor-not-allowed disabled:opacity-40',
         active
           ? 'border-primary bg-primary text-primary-foreground'
           : 'border-primary/50 text-primary hover:bg-primary/10',

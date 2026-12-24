@@ -1,12 +1,14 @@
 'use client'
 
 import { Fingerprint } from 'lucide-react'
-import { CASE_FILE, CHARACTERS, CLUES } from '@/lib/case-data'
+import { CASE_FILE, CHARACTERS, CLUES, DIFFICULTY_CONFIG } from '@/lib/case-data'
+import { cn } from '@/lib/utils'
 import { useGame } from './game-provider'
 import { resetChats } from './chat-store'
 
 export function GameHeader() {
-  const { dispatch, discovered, discoveredCharacters } = useGame()
+  const { dispatch, discovered, discoveredCharacters, playerProfile, difficulty } = useGame()
+  const diffConfig = DIFFICULTY_CONFIG[difficulty]
 
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-sidebar px-4 py-3">
@@ -26,6 +28,19 @@ export function GameHeader() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
+        {playerProfile && (
+          <span
+            className={cn(
+              'hidden rounded-sm border px-2 py-0.5 font-display text-[10px] uppercase tracking-wider sm:inline',
+              difficulty === 'hardboiled'
+                ? 'border-accent/60 text-accent'
+                : 'border-primary/40 text-primary',
+            )}
+            title={`Detective ${playerProfile.name}, Age ${playerProfile.age} · ${diffConfig.label}`}
+          >
+            {playerProfile.name} · {diffConfig.label}
+          </span>
+        )}
         <span className="hidden font-display text-xs uppercase tracking-widest text-muted-foreground sm:inline">
           Evidence {discovered.length}/{CLUES.length}
         </span>

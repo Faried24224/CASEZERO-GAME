@@ -5,6 +5,7 @@ import {
   CASE_DATE,
   CHARACTERS,
   CLUES,
+  DIFFICULTY_CONFIG,
   INITIAL_ALIBIS,
   LOCATIONS,
   SUGGESTED_LINKS,
@@ -13,8 +14,11 @@ import {
   type AlibiStatus,
   type CharacterId,
   type ClueId,
+  type Difficulty,
   type InvestigationStatus,
   type LocationId,
+  type PlayerProfile,
+  type PresentedEvidenceRecord,
   type StatementRecord,
 } from '@/lib/case-data'
 
@@ -51,8 +55,11 @@ const DEFAULT_POSITIONS: Record<string, { x: number; y: number }> = {
 
 type PersistedSlice = {
   accepted: boolean
+  playerProfile: PlayerProfile | null
   explored: LocationId[]
   inspectedClues: ClueId[]
+  interviewedCharacters: CharacterId[]
+  presentedEvidence: PresentedEvidenceRecord[]
   discoveredCharacters: CharacterId[]
   characterStatuses: Partial<Record<CharacterId, InvestigationStatus>>
   statements: StatementRecord[]
@@ -60,6 +67,7 @@ type PersistedSlice = {
   board: BoardItem[]
   links: BoardLink[]
   showGrid: boolean
+  warrantAttempts: number
   caseId: number
 }
 
@@ -76,8 +84,11 @@ type State = PersistedSlice & {
 
 type Action =
   | { type: 'hydrate'; data: Partial<PersistedSlice> }
-  | { type: 'accept' }
+  | { type: 'accept'; profile: PlayerProfile }
   | { type: 'explore'; location: LocationId }
+  | { type: 'recordInterview'; id: CharacterId }
+  | { type: 'recordPresentedEvidence'; characterId: CharacterId; clueId: ClueId }
+  | { type: 'incrementWarrantAttempt' }
   | { type: 'discoverCharacter'; id: CharacterId; reason?: string }
   | { type: 'discoverFromText'; text: string }
   | { type: 'setCharacterStatus'; id: CharacterId; status: InvestigationStatus }
@@ -132,12 +143,15 @@ function addMissingSeedStatements(existing: StatementRecord[], characterIds: Cha
   return additions.length ? [...existing, ...additions] : existing
 }
 
-function initialState(caseId = 0): State {
+function initialState(caseId = 0, preservedProfile: PlayerProfile | null = null): State {
   const starterCharacters = CHARACTERS.filter((c) => c.startsDiscovered).map((c) => c.id)
   return {
-    accepted: caseId > 0,
+    accepted: false,
+    playerProfile: preservedProfile,
     explored: ['penthouse'],
     inspectedClues: [],
+    interviewedCharacters: [],
+    presentedEvidence: [],
     discoveredCharacters: starterCharacters,
     characterStatuses: {},
     statements: seedStatementsFor(starterCharacters),
@@ -157,6 +171,7 @@ function initialState(caseId = 0): State {
     alibiBoardOpen: false,
     discoveryNotice: null,
     showGrid: true,
+    warrantAttempts: 0,
     caseId,
   }
 }
@@ -227,11 +242,39 @@ function reducer(state: State, action: Action): State {
         : addMissingSeedStatements(state.statements, mergedChars)
       const alibis = Array.isArray(data.alibis) && data.alibis.length > 0 ? data.alibis : state.alibis
 
+      const validDifficulties = new Set<Difficulty>(['rookie', 'detective', 'hardboiled'])
+      const rawProfile = data.playerProfile
+      const playerProfile: PlayerProfile | null =
+        rawProfile &&
+        typeof rawProfile.name === 'string' &&
+        rawProfile.name.trim().length > 0 &&
+        typeof rawProfile.age === 'number' &&
+        Number.isFinite(rawProfile.age) &&
+        rawProfile.age >= 13 &&
+        rawProfile.age <= 120 &&
+        validDifficulties.has(rawProfile.difficulty)
+          ? { name: rawProfile.name.trim().slice(0, 32), age: Math.round(rawProfile.age), difficulty: rawProfile.difficulty }
+          : state.playerProfile
+
+      const interviewedCharacters = Array.isArray(data.interviewedCharacters)
+        ? Array.from(new Set(data.interviewedCharacters.filter((id): id is CharacterId => validChars.has(id))))
+        : state.interviewedCharacters
+
+      const presentedEvidence = Array.isArray(data.presentedEvidence)
+        ? data.presentedEvidence.filter(
+            (e): e is PresentedEvidenceRecord =>
+              !!e && validChars.has(e.characterId) && validClues.has(e.clueId),
+          )
+        : state.presentedEvidence
+
       return {
         ...state,
         accepted: typeof data.accepted === 'boolean' ? data.accepted : state.accepted,
+        playerProfile,
         explored,
         inspectedClues,
+        interviewedCharacters,
+        presentedEvidence,
         discoveredCharacters: mergedChars,
         characterStatuses: data.characterStatuses ?? state.characterStatuses,
         statements,
@@ -239,11 +282,54 @@ function reducer(state: State, action: Action): State {
         board,
         links,
         showGrid: typeof data.showGrid === 'boolean' ? data.showGrid : state.showGrid,
+        warrantAttempts:
+          typeof data.warrantAttempts === 'number' && Number.isFinite(data.warrantAttempts) && data.warrantAttempts >= 0
+            ? Math.floor(data.warrantAttempts)
+            : state.warrantAttempts,
         caseId: typeof data.caseId === 'number' ? data.caseId : state.caseId,
       }
     }
-    case 'accept':
-      return { ...state, accepted: true }
+    case 'accept': {
+      const cfg = DIFFICULTY_CONFIG[action.profile.difficulty]
+      const extraLocations = cfg.starterLocations.filter((l) => !state.explored.includes(l))
+      if (extraLocations.length === 0) {
+        return { ...state, accepted: true, playerProfile: action.profile }
+      }
+      const existingBoardIds = new Set(state.board.map((b) => b.id))
+      const addedClues = extraLocations.flatMap((loc) =>
+        clueItems(loc).filter((i) => !existingBoardIds.has(i.id)),
+      )
+      const toUnlock = CHARACTERS.filter((c) =>
+        c.discoverOnLocations?.some((loc) => extraLocations.includes(loc)),
+      ).map((c) => c.id)
+      const unlocked = unlockCharacters(state, toUnlock, `${cfg.label} briefing`)
+      return {
+        ...state,
+        accepted: true,
+        playerProfile: action.profile,
+        explored: [...state.explored, ...extraLocations],
+        board: [...state.board, ...addedClues],
+        ...unlocked,
+      }
+    }
+    case 'recordInterview':
+      if (state.interviewedCharacters.includes(action.id)) return state
+      return { ...state, interviewedCharacters: [...state.interviewedCharacters, action.id] }
+    case 'recordPresentedEvidence': {
+      const exists = state.presentedEvidence.some(
+        (e) => e.characterId === action.characterId && e.clueId === action.clueId,
+      )
+      if (exists) return state
+      return {
+        ...state,
+        presentedEvidence: [
+          ...state.presentedEvidence,
+          { characterId: action.characterId, clueId: action.clueId },
+        ],
+      }
+    }
+    case 'incrementWarrantAttempt':
+      return { ...state, warrantAttempts: state.warrantAttempts + 1 }
     case 'explore': {
       if (state.explored.includes(action.location)) return state
       const existing = new Set(state.board.map((b) => b.id))
@@ -364,6 +450,8 @@ function reducer(state: State, action: Action): State {
       }
     }
     case 'autoLink': {
+      const diff = state.playerProfile?.difficulty ?? 'detective'
+      if (!DIFFICULTY_CONFIG[diff].autoLinkEnabled) return state
       const onBoard = new Set(state.board.map((b) => b.id))
       const next = [...state.links]
       for (const [from, to] of SUGGESTED_LINKS) {
@@ -418,12 +506,13 @@ function reducer(state: State, action: Action): State {
           // ignore
         }
       }
-      return initialState(state.caseId + 1)
+      return initialState(state.caseId + 1, state.playerProfile)
   }
 }
 
 type GameContextValue = State & {
   discovered: ClueId[]
+  difficulty: Difficulty
   dispatch: React.Dispatch<Action>
   explore: (location: LocationId) => void
   getCharacterStatus: (id: CharacterId) => InvestigationStatus
@@ -455,8 +544,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
     if (!hydratedRef.current) return
     const toSave: PersistedSlice = {
       accepted: state.accepted,
+      playerProfile: state.playerProfile,
       explored: state.explored,
       inspectedClues: state.inspectedClues,
+      interviewedCharacters: state.interviewedCharacters,
+      presentedEvidence: state.presentedEvidence,
       discoveredCharacters: state.discoveredCharacters,
       characterStatuses: state.characterStatuses,
       statements: state.statements,
@@ -464,6 +556,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       board: state.board,
       links: state.links,
       showGrid: state.showGrid,
+      warrantAttempts: state.warrantAttempts,
       caseId: state.caseId,
     }
     try {
@@ -473,8 +566,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
     }
   }, [
     state.accepted,
+    state.playerProfile,
     state.explored,
     state.inspectedClues,
+    state.interviewedCharacters,
+    state.presentedEvidence,
     state.discoveredCharacters,
     state.characterStatuses,
     state.statements,
@@ -482,6 +578,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     state.board,
     state.links,
     state.showGrid,
+    state.warrantAttempts,
     state.caseId,
   ])
 
@@ -497,6 +594,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
     [state.explored],
   )
 
+  const difficulty: Difficulty = state.playerProfile?.difficulty ?? 'detective'
+
   const explore = useCallback((location: LocationId) => dispatch({ type: 'explore', location }), [])
 
   const getCharacterStatus = useCallback(
@@ -506,8 +605,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
   )
 
   const value = useMemo(
-    () => ({ ...state, discovered, dispatch, explore, getCharacterStatus }),
-    [state, discovered, explore, getCharacterStatus],
+    () => ({ ...state, discovered, difficulty, dispatch, explore, getCharacterStatus }),
+    [state, discovered, difficulty, explore, getCharacterStatus],
   )
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>

@@ -90,6 +90,19 @@ async function openGeminiStream(
   throw new Error('Failed to open Gemini interrogation stream.')
 }
 
+const validDifficulties = new Set(['rookie', 'detective', 'hardboiled'])
+const validAlibiStatuses = new Set(['unverified', 'partially_confirmed', 'confirmed', 'contradicted', 'fabricated'])
+const characterNames = new Map<string, string>(CHARACTERS.map((c) => [c.id, c.name]))
+
+function sanitizePlainText(value: unknown, maxLen: number): string {
+  if (typeof value !== 'string') return ''
+  return value
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/["`<>]/g, '')
+    .trim()
+    .slice(0, maxLen)
+}
+
 export async function POST(req: Request) {
   let payload: unknown
   try {
@@ -98,10 +111,18 @@ export async function POST(req: Request) {
     return Response.json({ error: 'Invalid JSON request body.' }, { status: 400 })
   }
 
-  const { messages, characterId, discovered } = (payload ?? {}) as {
+  const {
+    messages,
+    characterId,
+    discovered,
+    player,
+    memory,
+  } = (payload ?? {}) as {
     messages?: unknown
     characterId?: unknown
     discovered?: unknown
+    player?: unknown
+    memory?: unknown
   }
 
   if (typeof characterId !== 'string' || !characterIds.has(characterId)) {
@@ -138,13 +159,92 @@ export async function POST(req: Request) {
     return Response.json({ error: 'Enter a question for the suspect before sending.' }, { status: 400 })
   }
 
-  const discoveredTitles = Array.isArray(discovered)
-    ? discovered
-        .filter((id): id is string => typeof id === 'string' && clueTitles.has(id))
-        .map((id) => clueTitles.get(id) as string)
-    : []
+  const rawPlayer = player && typeof player === 'object' ? (player as Record<string, unknown>) : {}
+  const playerName = sanitizePlainText(rawPlayer.name, 32) || undefined
+  const rawAge = typeof rawPlayer.age === 'number' && Number.isFinite(rawPlayer.age) ? Math.round(rawPlayer.age) : undefined
+  const playerAge = rawAge && rawAge >= 13 && rawAge <= 120 ? rawAge : undefined
+  const difficulty =
+    typeof rawPlayer.difficulty === 'string' && validDifficulties.has(rawPlayer.difficulty)
+      ? (rawPlayer.difficulty as 'rookie' | 'detective' | 'hardboiled')
+      : 'detective'
 
-  const basePrompt = buildSystemPrompt(characterId as CharacterId, discoveredTitles)
+  const rawMemory = memory && typeof memory === 'object' ? (memory as Record<string, unknown>) : {}
+  const toClueTitles = (arr: unknown) =>
+    Array.isArray(arr)
+      ? Array.from(
+          new Set(
+            arr
+              .filter((id): id is string => typeof id === 'string' && clueTitles.has(id))
+              .map((id) => clueTitles.get(id) as string),
+          ),
+        )
+      : []
+  const toCharNames = (arr: unknown) =>
+    Array.isArray(arr)
+      ? Array.from(
+          new Set(
+            arr
+              .filter((id): id is string => typeof id === 'string' && characterNames.has(id))
+              .map((id) => characterNames.get(id) as string),
+          ),
+        )
+      : []
+
+  const discoveredClueTitles = toClueTitles(rawMemory.discovered ?? discovered)
+  const inspectedClueTitles = toClueTitles(rawMemory.inspected)
+  const interviewedCharacterNames = toCharNames(rawMemory.interviewedCharacters)
+  const unlockedCharacterNames = toCharNames(rawMemory.discoveredCharacters)
+
+  const presentedToYouTitles: string[] = []
+  const presentedElsewhereSet = new Set<string>()
+  if (Array.isArray(rawMemory.presentedEvidence)) {
+    for (const entry of rawMemory.presentedEvidence.slice(0, 60)) {
+      if (!entry || typeof entry !== 'object') continue
+      const rec = entry as Record<string, unknown>
+      if (typeof rec.characterId !== 'string' || typeof rec.clueId !== 'string') continue
+      if (!characterNames.has(rec.characterId) || !clueTitles.has(rec.clueId)) continue
+      const title = clueTitles.get(rec.clueId) as string
+      if (rec.characterId === characterId) {
+        if (!presentedToYouTitles.includes(title)) presentedToYouTitles.push(title)
+      } else {
+        presentedElsewhereSet.add(`${title} shown to ${characterNames.get(rec.characterId) as string}`)
+      }
+    }
+  }
+
+  const alibiSummaries: string[] = []
+  if (Array.isArray(rawMemory.alibis)) {
+    for (const entry of rawMemory.alibis.slice(0, 20)) {
+      if (!entry || typeof entry !== 'object') continue
+      const rec = entry as Record<string, unknown>
+      if (typeof rec.characterId !== 'string' || !characterNames.has(rec.characterId)) continue
+      if (typeof rec.status !== 'string' || !validAlibiStatuses.has(rec.status)) continue
+      if (rec.status === 'unverified') continue
+      alibiSummaries.push(`${characterNames.get(rec.characterId) as string}: ${rec.status.replace('_', ' ')}`)
+    }
+  }
+
+  const flaggedStatements: string[] = []
+  if (Array.isArray(rawMemory.flaggedStatements)) {
+    for (const entry of rawMemory.flaggedStatements.slice(0, 10)) {
+      const cleaned = sanitizePlainText(entry, 120)
+      if (cleaned) flaggedStatements.push(cleaned)
+    }
+  }
+
+  const basePrompt = buildSystemPrompt(characterId as CharacterId, {
+    playerName,
+    playerAge,
+    difficulty,
+    discoveredClueTitles,
+    inspectedClueTitles,
+    presentedToYouTitles,
+    presentedElsewhere: Array.from(presentedElsewhereSet),
+    interviewedCharacterNames,
+    unlockedCharacterNames,
+    alibiSummaries,
+    flaggedStatements,
+  })
   const systemInstruction = openingGreeting
     ? `${basePrompt}\nYou already opened this interrogation with: "${openingGreeting}"`
     : basePrompt

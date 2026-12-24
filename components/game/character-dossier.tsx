@@ -16,6 +16,7 @@ import {
   ALIBI_STATUS_LABELS,
   CATEGORY_LABELS,
   CHARACTERS,
+  DIFFICULTY_CONFIG,
   INVESTIGATION_STATUS_LABELS,
   LOCATIONS,
   characterById,
@@ -54,9 +55,11 @@ export function CharacterDossier() {
     statements,
     alibis,
     board,
+    difficulty,
     dispatch,
     getCharacterStatus,
   } = useGame()
+  const showUnlockHints = DIFFICULTY_CONFIG[difficulty].showUnlockHints
   const [filter, setFilter] = useState<'all' | CharacterCategory>('all')
   const [showAddStmt, setShowAddStmt] = useState(false)
   const [stmtSummary, setStmtSummary] = useState('')
@@ -185,7 +188,9 @@ export function CharacterDossier() {
                       <span className="block font-display text-[10px] uppercase tracking-wider">
                         {CATEGORY_LABELS[ch.category]} — Locked
                       </span>
-                      <span className="block text-[11px] leading-snug">{ch.unlockHint}</span>
+                      <span className="block text-[11px] leading-snug">
+                        {showUnlockHints ? ch.unlockHint : 'Classified lead — uncover through investigation.'}
+                      </span>
                     </span>
                   </div>
                 ))}

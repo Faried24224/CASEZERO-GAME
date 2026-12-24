@@ -145,6 +145,88 @@ export const ALIBI_STATUS_LABELS: Record<AlibiStatus, string> = {
   fabricated: 'Fabricated',
 }
 
+export type Difficulty = 'rookie' | 'detective' | 'hardboiled'
+
+export type PlayerProfile = {
+  name: string
+  age: number
+  difficulty: Difficulty
+}
+
+export type PresentedEvidenceRecord = {
+  characterId: CharacterId
+  clueId: ClueId
+}
+
+export type DifficultyConfig = {
+  id: Difficulty
+  label: string
+  tagline: string
+  maxAttempts: number | null
+  autoLinkEnabled: boolean
+  showUnlockHints: boolean
+  showTimelineWarnings: boolean
+  starterLocations: LocationId[]
+  scoreBonus: number
+  perks: string[]
+}
+
+export const DIFFICULTY_CONFIG: Record<Difficulty, DifficultyConfig> = {
+  rookie: {
+    id: 'rookie',
+    label: 'Rookie',
+    tagline: 'Guided investigation',
+    maxAttempts: null,
+    autoLinkEnabled: true,
+    showUnlockHints: true,
+    showTimelineWarnings: true,
+    starterLocations: ['penthouse', 'glitch-bar'],
+    scoreBonus: 0,
+    perks: [
+      'Glitch Bar pre-explored at start',
+      'Unlimited warrant attempts',
+      'Suspects drop clearer leads; Rourke coaches openly',
+      'Auto-Link & timeline conflict warnings on',
+    ],
+  },
+  detective: {
+    id: 'detective',
+    label: 'Detective',
+    tagline: 'Standard Precinct 9 case',
+    maxAttempts: 3,
+    autoLinkEnabled: true,
+    showUnlockHints: true,
+    showTimelineWarnings: true,
+    starterLocations: ['penthouse'],
+    scoreBonus: 10,
+    perks: [
+      'Start at Penthouse 404 only',
+      '3 warrant attempts before DA pulls case',
+      'Balanced suspect pressure & resistance',
+      'Auto-Link & timeline conflict warnings on',
+    ],
+  },
+  hardboiled: {
+    id: 'hardboiled',
+    label: 'Hardboiled',
+    tagline: 'No hand-holding',
+    maxAttempts: 2,
+    autoLinkEnabled: false,
+    showUnlockHints: false,
+    showTimelineWarnings: false,
+    starterLocations: ['penthouse'],
+    scoreBonus: 20,
+    perks: [
+      '2 warrant attempts — make them count',
+      'Guarded suspects; require hard proof to crack',
+      'Auto-Link disabled & dossier hints classified',
+      'No automatic timeline conflict markers',
+    ],
+  },
+}
+
+export const DIFFICULTY_ORDER: Difficulty[] = ['rookie', 'detective', 'hardboiled']
+
 export const CASE_DATE = '2087-11-14'
 
 export const CASE_FILE = {

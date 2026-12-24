@@ -1,7 +1,7 @@
 'use client'
 
 import { Award, CheckCircle2, Clock } from 'lucide-react'
-import { CHARACTERS, CLUES } from '@/lib/case-data'
+import { CHARACTERS, CLUES, DIFFICULTY_CONFIG } from '@/lib/case-data'
 import { cn } from '@/lib/utils'
 import { useGame } from './game-provider'
 import { Modal } from './modal'
@@ -33,13 +33,16 @@ function computeRank(score: number): string {
 export function VerdictResult({
   result,
   attempts,
+  outOfAttempts,
   onClose,
 }: {
   result: VerdictResponse
   attempts: number
+  outOfAttempts?: boolean
   onClose: () => void
 }) {
-  const { discovered, inspectedClues, discoveredCharacters, alibis } = useGame()
+  const { discovered, inspectedClues, discoveredCharacters, alibis, playerProfile, difficulty } = useGame()
+  const diffConfig = DIFFICULTY_CONFIG[difficulty]
   const correct = Object.values(result.checks).filter(Boolean).length
 
   const elenaAlibi = alibis.find((a) => a.characterId === 'elena')
@@ -61,15 +64,29 @@ export function VerdictResult({
         (inspectedClues.length / CLUES.length) * 15 +
         (discoveredCharacters.length / CHARACTERS.length) * 25 +
         (accurateAlibis / 4) * 25 +
-        Math.max(0, 15 - (attempts - 1) * 5),
+        Math.max(0, 15 - (attempts - 1) * 5) +
+        diffConfig.scoreBonus,
     ),
   )
 
+  const title = result.solved
+    ? 'Case Closed — Detective Review'
+    : outOfAttempts
+      ? 'Case Pulled by the DA'
+      : 'Warrant Rejected'
+
   return (
-    <Modal title={result.solved ? 'Case Closed — Detective Review' : 'Warrant Rejected'} onClose={onClose} wide={result.solved}>
+    <Modal title={title} onClose={onClose} wide={result.solved}>
       <p className="font-display text-xs uppercase tracking-[0.25em] text-primary">
-        {result.solved ? `Solved in ${attempts} ${attempts === 1 ? 'attempt' : 'attempts'}` : `${correct} of 3 findings hold up`}
+        {result.solved
+          ? `Solved in ${attempts} ${attempts === 1 ? 'attempt' : 'attempts'} · ${diffConfig.label} Mode`
+          : `${correct} of 3 findings hold up · ${diffConfig.label} Mode`}
       </p>
+      {playerProfile && (
+        <p className="mt-1 text-xs text-muted-foreground">
+          Assigned Detective: <span className="text-foreground">{playerProfile.name}</span> (Age {playerProfile.age})
+        </p>
+      )}
 
       {result.solved ? (
         <div className="mt-4 flex flex-col gap-4">
@@ -113,8 +130,9 @@ export function VerdictResult({
       ) : (
         <>
           <p className="mt-4 leading-relaxed text-muted-foreground">
-            The DA tore your theory apart. Something in it doesn&apos;t match the evidence. Go back to the board, press
-            the people who are lying, verify their alibis, and try again.
+            {outOfAttempts
+              ? `You ran out of warrant attempts on ${diffConfig.label} difficulty. The board pushed to rule Kade's death an accident. Restart the case to try a fresh investigation.`
+              : "The DA tore your theory apart. Something in it doesn't match the evidence. Go back to the board, press the people who are lying, verify their alibis, and try again."}
           </p>
           <ul className="mt-4 flex flex-col gap-2 text-sm">
             {(['accused', 'motive', 'method'] as const).map((k) => (

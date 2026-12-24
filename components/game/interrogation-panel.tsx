@@ -31,7 +31,18 @@ export function InterrogationPanel() {
 }
 
 function ChatWindow({ characterId }: { characterId: CharacterId }) {
-  const { dispatch, discovered } = useGame()
+  const {
+    dispatch,
+    discovered,
+    inspectedClues,
+    interviewedCharacters,
+    presentedEvidence,
+    discoveredCharacters,
+    alibis,
+    statements,
+    playerProfile,
+    difficulty,
+  } = useGame()
   const character = characterById(characterId)
   const voiceProfile = VOICE_PROFILES[characterId]
   const { messages, sendMessage, status, error } = useChat({ chat: getChat(characterId) })
@@ -101,12 +112,52 @@ function ChatWindow({ characterId }: { characterId: CharacterId }) {
 
   const discoveredClues = CLUES.filter((c) => discovered.includes(c.id))
 
+  const buildRequestBody = (extraPresented?: { characterId: CharacterId; clueId: Clue['id'] }) => {
+    const nextInterviewed = interviewedCharacters.includes(characterId)
+      ? interviewedCharacters
+      : [...interviewedCharacters, characterId]
+    const nextPresented = extraPresented
+      ? [
+          ...presentedEvidence,
+          ...(presentedEvidence.some(
+            (e) => e.characterId === extraPresented.characterId && e.clueId === extraPresented.clueId,
+          )
+            ? []
+            : [extraPresented]),
+        ]
+      : presentedEvidence
+    const flaggedStatements = statements
+      .filter((s) => s.flaggedContradiction)
+      .slice(0, 10)
+      .map((s) => s.summary)
+
+    return {
+      characterId,
+      discovered,
+      player: {
+        name: playerProfile?.name,
+        age: playerProfile?.age,
+        difficulty,
+      },
+      memory: {
+        discovered,
+        inspected: inspectedClues,
+        presentedEvidence: nextPresented,
+        interviewedCharacters: nextInterviewed,
+        discoveredCharacters,
+        alibis: alibis.map((a) => ({ characterId: a.characterId, status: a.status })),
+        flaggedStatements,
+      },
+    }
+  }
+
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     const text = input.trim()
     if (!text || busy) return
     audioAdapter.stop()
-    sendMessage({ text }, { body: { characterId, discovered } })
+    dispatch({ type: 'recordInterview', id: characterId })
+    sendMessage({ text }, { body: buildRequestBody() })
     setInput('')
   }
 
@@ -114,9 +165,14 @@ function ChatWindow({ characterId }: { characterId: CharacterId }) {
     if (busy) return
     audioAdapter.stop()
     playAudioCue('evidence')
+    dispatch({ type: 'recordInterview', id: characterId })
+    dispatch({ type: 'recordPresentedEvidence', characterId, clueId: clue.id })
     const keyFact = clue.body[0] ?? clue.caption
     const message = `[Presents Evidence: ${clue.title}] "${clue.caption}" (${keyFact}) — What do you have to say about this?`
-    sendMessage({ text: message }, { body: { characterId, discovered } })
+    sendMessage(
+      { text: message },
+      { body: buildRequestBody({ characterId, clueId: clue.id }) },
+    )
     setShowEvidenceTray(false)
   }
 
