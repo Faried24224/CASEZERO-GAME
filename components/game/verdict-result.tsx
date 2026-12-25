@@ -114,7 +114,7 @@ export function VerdictResult({
     ? result.unlocksCase === nextCase.id
       ? `${nextCase.number}: ${nextCase.title} is now UNLOCKED. Click Next Case below to follow the encrypted archive.`
       : `Click Next Case below to begin Insp. Rourke’s briefing for ${nextCase.number}: ${nextCase.title}.`
-    : 'All five Precinct 9 active case files are now documented in your career ledger.'
+    : 'All five Precinct 9 active case files are complete. More cases are coming soon — view the end credits below.'
 
   const verdictLabelFor = (k: string): string => {
     if (k === 'accused' || k === 'motive' || k === 'method') {
@@ -212,11 +212,11 @@ export function VerdictResult({
                 type="button"
                 onClick={() => {
                   onClose()
-                  dispatch({ type: 'openCaseSelector' })
+                  dispatch({ type: 'setCreditsOpen', open: true })
                 }}
                 className="flex items-center gap-2 rounded-sm bg-primary px-5 py-2.5 font-display text-xs font-bold uppercase tracking-[0.2em] text-primary-foreground transition-opacity hover:opacity-90"
               >
-                Browse Case Files
+                End Credits &amp; What&apos;s Next
                 <ArrowRight className="size-4" aria-hidden="true" />
               </button>
             )}

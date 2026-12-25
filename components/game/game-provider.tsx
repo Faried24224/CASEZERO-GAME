@@ -82,6 +82,7 @@ type State = PersistedSlice & {
   briefingOpen: boolean
   hintModalOpen: boolean
   helpOpen: boolean
+  creditsOpen: boolean
   showTitle: boolean
   dailyHint: DailyHintRecord
   career: CareerRecord
@@ -99,6 +100,7 @@ type Action =
   | { type: 'resumeFromTitle' }
   | { type: 'openTitle' }
   | { type: 'setHelpOpen'; open: boolean }
+  | { type: 'setCreditsOpen'; open: boolean }
   | { type: 'accept'; profile: PlayerProfile; caseKey?: CaseKey }
   | { type: 'openCaseSelector' }
   | { type: 'setBriefingOpen'; open: boolean }
@@ -205,6 +207,7 @@ function initialStateForCase(
     briefingOpen: false,
     hintModalOpen: false,
     helpOpen: false,
+    creditsOpen: false,
     showTitle: true,
     dailyHint: { date: getTodayKey(), used: false, hintText: null, caseKey: null },
     career: preservedCareer,
@@ -556,12 +559,14 @@ function reducer(state: State, action: Action): State {
         accepted: false,
         briefingOpen: false,
         helpOpen: false,
+        creditsOpen: false,
       }
     case 'resumeFromTitle':
       return {
         ...state,
         showTitle: false,
         helpOpen: false,
+        creditsOpen: false,
       }
     case 'openTitle':
       return {
@@ -574,9 +579,12 @@ function reducer(state: State, action: Action): State {
         notebookOpen: false,
         hintModalOpen: false,
         helpOpen: false,
+        creditsOpen: false,
       }
     case 'setHelpOpen':
       return { ...state, helpOpen: action.open }
+    case 'setCreditsOpen':
+      return { ...state, creditsOpen: action.open }
     case 'hydrate':
       return hydrateState(state, action.data)
     case 'hydrateProfile':
@@ -595,6 +603,7 @@ function reducer(state: State, action: Action): State {
         accepted: false,
         briefingOpen: false,
         hintModalOpen: false,
+        creditsOpen: false,
         activeChat: null,
         openClue: null,
         dossierOpen: false,
@@ -609,7 +618,12 @@ function reducer(state: State, action: Action): State {
       return { ...state, notebookOpen: action.open }
     case 'accept': {
       saveStoredProfile(action.profile)
-      const targetKey = action.caseKey ?? state.caseKey
+      const requestedKey = action.caseKey ?? state.caseKey
+      const targetKey: CaseKey = isCaseUnlocked(requestedKey, state.career) ? requestedKey : 'cz-0001'
+      const lockedNotice =
+        targetKey !== requestedKey
+          ? 'Case 05 is locked. Complete Case 04: The Daughter’s Confession first.'
+          : null
       if (targetKey !== state.caseKey) {
         const stored = readStoredSlice(targetKey)
         const targetBundle = getCaseBundle(targetKey)
@@ -619,17 +633,27 @@ function reducer(state: State, action: Action): State {
           {
             ...base,
             showTitle: false,
+            creditsOpen: false,
             accepted: true,
             briefingOpen: true,
             dailyHint: state.dailyHint,
             playerProfile: action.profile,
+            discoveryNotice: lockedNotice ?? base.discoveryNotice,
           },
           targetBundle,
           action.profile.difficulty,
         )
       }
       return applyDifficultyStarter(
-        { ...state, showTitle: false, accepted: true, briefingOpen: true, playerProfile: action.profile },
+        {
+          ...state,
+          showTitle: false,
+          creditsOpen: false,
+          accepted: true,
+          briefingOpen: true,
+          playerProfile: action.profile,
+          discoveryNotice: lockedNotice ?? state.discoveryNotice,
+        },
         bundle,
         action.profile.difficulty,
       )

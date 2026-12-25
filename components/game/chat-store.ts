@@ -75,8 +75,10 @@ export function resetChats(caseKey?: CaseKey) {
     chats.clear()
     if (typeof window === 'undefined') return
     try {
-      window.localStorage.removeItem(storageKeyForCase('cz-0001'))
-      window.localStorage.removeItem(storageKeyForCase('cz-0002'))
+      const allCases: CaseKey[] = ['cz-0001', 'cz-0002', 'cz-0003', 'cz-0004', 'cz-0005']
+      for (const key of allCases) {
+        window.localStorage.removeItem(storageKeyForCase(key))
+      }
     } catch {
       // ignore
     }

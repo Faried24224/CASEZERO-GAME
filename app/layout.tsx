@@ -19,11 +19,11 @@ const plex = IBM_Plex_Sans({
 export const metadata: Metadata = {
   title: 'CASE ZERO — Cyber Noir Detective',
   description:
-    'Become a detective. Examine evidence, interrogate AI-driven suspects who might be lying, and solve the murder of Dr. Silas Kade.',
+    'Examine evidence, interrogate suspects who might be lying, and solve five connected cyber-noir mysteries across Precinct 9.',
   openGraph: {
     title: 'CASE ZERO — Cyber Noir Detective',
     description:
-      'Become a detective. Examine evidence, interrogate AI-driven suspects who might be lying, and solve the murder of Dr. Silas Kade.',
+      'Examine evidence, interrogate suspects who might be lying, and solve five connected cyber-noir mysteries across Precinct 9.',
     images: [
       {
         url: '/assets/aistudio/mm_87e4f97e.jpeg',

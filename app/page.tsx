@@ -14,6 +14,7 @@ import { InspectorBriefing } from '@/components/game/inspector-briefing'
 import { HintModal } from '@/components/game/hint-modal'
 import { TitleScreen } from '@/components/game/title-screen'
 import { HelpModal } from '@/components/game/help-modal'
+import { EndCreditsOverlay } from '@/components/game/end-credits-overlay'
 
 export default function Page() {
   return (
@@ -43,6 +44,7 @@ export default function Page() {
       <IntroOverlay />
       <InspectorBriefing />
       <HelpModal />
+      <EndCreditsOverlay />
     </GameProvider>
   )
 }

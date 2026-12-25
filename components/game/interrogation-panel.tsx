@@ -575,7 +575,7 @@ function ChatWindow({ characterId }: { characterId: string }) {
             micSupported
               ? listening
                 ? 'Stop listening'
-                : 'Speak your question (Web Speech API, $0)'
+                : 'Speak your question'
               : 'Speech recognition unavailable in this browser'
           }
           aria-label={listening ? 'Stop voice input' : 'Start voice input'}

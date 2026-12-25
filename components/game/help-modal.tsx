@@ -58,7 +58,7 @@ const HELP_SECTIONS: Array<{
       {
         title: '4. Close the Case & Advance',
         detail:
-          'Submit your Final Warrant in the right sidebar. When all three findings hold up, you receive your Case Score, Rank, verified truth timeline, Career Record update, and a Next Case button to move straight into the next investigation.',
+          'Submit your Final Warrant in the right sidebar. When all required findings hold up, you receive your Case Score, Rank, verified truth timeline, Career Record update, and a Next Case button to move straight into the next investigation.',
       },
     ],
     tip: 'Your progress for each case file is saved separately in your browser, so switching cases never erases your other investigations.',
@@ -144,7 +144,7 @@ const HELP_SECTIONS: Array<{
       {
         title: 'Voice Playback & Microphone',
         detail:
-          'Use Play Voice on any reply (or enable Auto-play) to hear each character speak via browser Web Speech voices. Click the Microphone button to ask questions out loud with push-to-talk speech input.',
+          'Use Play Voice on any reply (or enable Auto-play) to hear each character speak in their own voice. Click the Microphone button to ask questions out loud with push-to-talk speech input.',
       },
       {
         title: 'Log Key Quotes',
