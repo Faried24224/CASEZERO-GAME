@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Chakra_Petch, IBM_Plex_Sans } from 'next/font/google'
 import { FirebaseErrorBoundary } from '@/components/firebase/firebase-error-boundary'
 import { FirebaseProvider } from '@/components/firebase/firebase-provider'
+import { UiClickSounds } from '@/components/game/ui-click-sounds'
 import './globals.css'
 
 const chakra = Chakra_Petch({
@@ -59,6 +60,7 @@ export default function RootLayout({
         <FirebaseErrorBoundary>
           <FirebaseProvider>{children}</FirebaseProvider>
         </FirebaseErrorBoundary>
+        <UiClickSounds />
       </body>
     </html>
   )
