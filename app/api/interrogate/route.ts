@@ -233,6 +233,7 @@ export async function POST(req: Request) {
 
   const discoveredClueTitles = toClueTitles(rawMemory.discovered ?? discovered)
   const inspectedClueTitles = toClueTitles(rawMemory.inspected)
+  const corroboratedClueTitles = toClueTitles(rawMemory.corroborated)
   const interviewedCharacterNames = toCharNames(rawMemory.interviewedCharacters)
   const unlockedCharacterNames = toCharNames(rawMemory.discoveredCharacters)
 
@@ -279,6 +280,7 @@ export async function POST(req: Request) {
     difficulty,
     discoveredClueTitles,
     inspectedClueTitles,
+    corroboratedClueTitles,
     presentedToYouTitles,
     presentedElsewhere: Array.from(presentedElsewhereSet),
     interviewedCharacterNames,

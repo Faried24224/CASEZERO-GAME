@@ -246,7 +246,7 @@ export const CASE_0003_BUNDLE: GenericCaseBundle = {
       age: 44,
       role: 'Passenger & Witness',
       category: 'witness',
-      image: '/case/case3-elias.svg',
+      image: '/case/case3-elias.jpg',
       bio: 'Municipal compliance auditor seated in Carriage 4 on the 22:15 run. Independently reported the sixth man carrying a brushed silver briefcase before the lights dipped.',
       occupation: 'External Compliance Auditor, Vellum & Partners',
       appearance: 'Thin rectangular glasses, camel-lined dark raincoat over muted suit, nervous habit of tapping a leather portfolio.',
@@ -487,6 +487,16 @@ export const CASE_0003_BUNDLE: GenericCaseBundle = {
         'Reliability note: Unverified single-witness capture until corroborated against HR/asset issue logs.',
       ],
       referencedCharacters: ['elias'],
+      forensicCrossCheck: {
+        actionLabel: 'Cross-Check MTA-ARC-14 Asset Vault (Toluwani Babatunde)',
+        requiresClueId: 'e08',
+        lockedText:
+          'Vault asset registry cross-check locked: recover Deleted Employee Record (E08) inside the Authority Records Vault first.',
+        resolvedText:
+          'Toluwani Babatunde confirms serial stamp MTA-ARC-14 was signed out to Senior Data Architect Tomas Vale (E08) — promoting this photograph from Unverified to Corroborated.',
+        unlockCharacterId: 'tolu',
+        targetCorroborateClueId: 'e06',
+      },
     },
     {
       id: 'e07',
@@ -713,11 +723,13 @@ export const CASE_0003_BUNDLE: GenericCaseBundle = {
       pair: ['e01', 'e02'],
       verdict: 'corroborates',
       message: 'Weight telemetry drop (-84 kg) corroborates the Carriage 4 glass reflection: a sixth person was physically aboard.',
+      corroborationTargets: ['e01', 'e02'],
     },
     {
       pair: ['e04', 'e12'],
       verdict: 'corroborates',
       message: 'Hatch 9B opened during the crawl right along the East Spur bypass — establishing Tomas Vale’s physical escape route.',
+      corroborationTargets: ['e04'],
     },
     {
       pair: ['e05', 'e09'],
@@ -728,11 +740,13 @@ export const CASE_0003_BUNDLE: GenericCaseBundle = {
       pair: ['e06', 'e08'],
       verdict: 'leads_to',
       message: 'Archive case stencil MTA-ARC-14 links Elias Mercer’s briefcase photo directly to deleted architect Tomas Vale.',
+      corroborationTargets: ['e06'],
     },
     {
       pair: ['e07', 'damilola'],
       verdict: 'contradicts',
       message: 'Recovered conduit texts shatter Damilola Akinyemi’s claim that she stayed clear of Carriage 4.',
+      corroborationTargets: ['e07'],
     },
     {
       pair: ['e09', 'orin'],
@@ -743,6 +757,7 @@ export const CASE_0003_BUNDLE: GenericCaseBundle = {
       pair: ['e11', 'adrian'],
       verdict: 'contradicts',
       message: 'Halcyon Kiosk #07 proves Adrian Cross arranged a 22:45 handoff for Tomas Vale’s archive.',
+      corroborationTargets: ['e11'],
     },
     {
       pair: ['e10', 'elias'],
@@ -753,6 +768,7 @@ export const CASE_0003_BUNDLE: GenericCaseBundle = {
       pair: ['e03', 'tolu'],
       verdict: 'leads_to',
       message: 'Toluwani Babatunde’s checksum analysis shows Slot #06 was manually purged via Security Subnet.',
+      corroborationTargets: ['e03'],
     },
   ],
   extraVerdictFields: [

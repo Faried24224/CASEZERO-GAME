@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { ArrowRight, Loader2, Play, Shield, Square, Users } from 'lucide-react'
 import { audioAdapter } from '@/lib/audio/adapter'
 import type { AudioPlaybackStatus } from '@/lib/audio/types'
@@ -16,7 +16,11 @@ import { Modal } from './modal'
  */
 export function InspectorBriefing() {
   const { activeCase, briefingOpen, showTitle, accepted, playerProfile, getCharacter, dispatch } = useGame()
-  const [ttsSupported, setTtsSupported] = useState(false)
+  const ttsSupported = useSyncExternalStore(
+    () => () => {},
+    () => audioAdapter.enabled,
+    () => false,
+  )
   const [audioStatus, setAudioStatus] = useState<AudioPlaybackStatus>({
     state: 'idle',
     messageId: null,
@@ -25,7 +29,6 @@ export function InspectorBriefing() {
   })
 
   useEffect(() => {
-    setTtsSupported(audioAdapter.enabled)
     const unsub = audioAdapter.subscribe(setAudioStatus)
     return () => {
       unsub()

@@ -161,6 +161,11 @@ export function buildCase3SystemPrompt(characterId: string, memory: DiscoveryMem
   if (memory.inspectedClueTitles.length) {
     memoryLines.push(`- Evidence closely inspected: ${memory.inspectedClueTitles.join(', ')}.`)
   }
+  if (memory.corroboratedClueTitles && memory.corroboratedClueTitles.length > 0) {
+    memoryLines.push(
+      `- Evidence corroborated on Murder Board / Vault Cross-Check (no longer merely disputed/unverified): ${memory.corroboratedClueTitles.join(', ')}.`,
+    )
+  }
   if (memory.presentedToYouTitles.length) {
     memoryLines.push(
       `- Evidence ALREADY presented directly to YOU: ${memory.presentedToYouTitles.join(', ')}. Respond directly to these proofs.`,

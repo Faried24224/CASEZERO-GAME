@@ -8,7 +8,7 @@ import type { VoiceProfile } from '@/lib/audio/types'
 
 export type CaseKey = 'cz-0001' | 'cz-0002' | 'cz-0003'
 
-export type EvidenceReliability = 'Unverified' | 'Partially verified' | 'Verified' | 'Disputed'
+export type EvidenceReliability = 'Unverified' | 'Partially verified' | 'Verified' | 'Corroborated' | 'Disputed'
 
 export type GenericStatement = {
   id: string
@@ -103,6 +103,14 @@ export type GenericClue = {
   body: string[]
   referencedCharacters?: string[]
   audioForensics?: AudioForensicsMeta
+  forensicCrossCheck?: {
+    actionLabel: string
+    requiresClueId: string
+    lockedText: string
+    resolvedText: string
+    unlockCharacterId?: string
+    targetCorroborateClueId?: string
+  }
 }
 
 export type GenericLocation = {
@@ -134,6 +142,7 @@ export type ConnectionFeedbackRule = {
   pair: [string, string]
   verdict: 'corroborates' | 'contradicts' | 'leads_to'
   message: string
+  corroborationTargets?: string[]
 }
 
 export type TimelineEvidencePin = {
@@ -227,6 +236,7 @@ export type DiscoveryMemoryPayload = {
   difficulty: Difficulty
   discoveredClueTitles: string[]
   inspectedClueTitles: string[]
+  corroboratedClueTitles?: string[]
   presentedToYouTitles: string[]
   presentedElsewhere: string[]
   interviewedCharacterNames: string[]

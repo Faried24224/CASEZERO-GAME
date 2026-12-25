@@ -1,0 +1,241 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1 / Global Safety Net: Default deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidCaseKey(k) {
+      return k is string && (k == 'cz-0001' || k == 'cz-0002' || k == 'cz-0003');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBoundedStringList(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 160));
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'detectiveName',
+          'detectiveAge',
+          'difficulty',
+          'activeCaseKey',
+          'totalSolved',
+          'bestScore',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'detectiveName',
+          'detectiveAge',
+          'difficulty',
+          'activeCaseKey',
+          'totalSolved',
+          'bestScore',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() <= 128
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.detectiveName is string
+        && data.detectiveName.size() >= 2
+        && data.detectiveName.size() <= 32
+        && data.detectiveAge is int
+        && data.detectiveAge >= 13
+        && data.detectiveAge <= 120
+        && data.difficulty is string
+        && (data.difficulty == 'rookie' || data.difficulty == 'detective' || data.difficulty == 'hardboiled')
+        && isValidCaseKey(data.activeCaseKey)
+        && data.totalSolved is int
+        && data.totalSolved >= 0
+        && data.totalSolved <= 10
+        && data.bestScore is int
+        && data.bestScore >= 0
+        && data.bestScore <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCaseSave(data, userId, caseKey) {
+      return data.keys().hasAll([
+          'ownerId',
+          'caseKey',
+          'accepted',
+          'explored',
+          'inspectedClues',
+          'corroboratedClues',
+          'interviewedCharacters',
+          'discoveredCharacters',
+          'presentedPairs',
+          'linkedPairs',
+          'alibiStatusMap',
+          'characterStatusMap',
+          'warrantAttempts',
+          'solved',
+          'score',
+          'endingTier',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'caseKey',
+          'accepted',
+          'explored',
+          'inspectedClues',
+          'corroboratedClues',
+          'interviewedCharacters',
+          'discoveredCharacters',
+          'presentedPairs',
+          'linkedPairs',
+          'alibiStatusMap',
+          'characterStatusMap',
+          'warrantAttempts',
+          'solved',
+          'score',
+          'endingTier',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() <= 128
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidCaseKey(data.caseKey)
+        && data.caseKey == caseKey
+        && data.accepted is bool
+        && isBoundedStringList(data.explored, 15)
+        && isBoundedStringList(data.inspectedClues, 40)
+        && isBoundedStringList(data.corroboratedClues, 40)
+        && isBoundedStringList(data.interviewedCharacters, 20)
+        && isBoundedStringList(data.discoveredCharacters, 20)
+        && isBoundedStringList(data.presentedPairs, 120)
+        && isBoundedStringList(data.linkedPairs, 80)
+        && data.alibiStatusMap is map
+        && data.alibiStatusMap.size() <= 20
+        && data.characterStatusMap is map
+        && data.characterStatusMap.size() <= 20
+        && data.warrantAttempts is int
+        && data.warrantAttempts >= 0
+        && data.warrantAttempts <= 50
+        && data.solved is bool
+        && data.score is int
+        && data.score >= 0
+        && data.score <= 100
+        && data.endingTier is string
+        && data.endingTier.size() <= 48
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && isOwner(userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && isOwner(userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'detectiveName',
+          'detectiveAge',
+          'difficulty',
+          'activeCaseKey',
+          'totalSolved',
+          'bestScore',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(userId)
+        && isVerifiedUser()
+        && isOwner(userId)
+        && existing().ownerId == request.auth.uid;
+
+      match /caseSaves/{caseKey} {
+        allow get: if isValidId(userId)
+          && isValidCaseKey(caseKey)
+          && isOwner(userId)
+          && (resource == null || resource.data.ownerId == request.auth.uid);
+        allow list: if isOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidCaseKey(caseKey)
+          && isValidCaseSave(incoming(), userId, caseKey)
+          && isOwner(userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidCaseKey(caseKey)
+          && isValidCaseSave(incoming(), userId, caseKey)
+          && isOwner(userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().caseKey == existing().caseKey
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'accepted',
+            'explored',
+            'inspectedClues',
+            'corroboratedClues',
+            'interviewedCharacters',
+            'discoveredCharacters',
+            'presentedPairs',
+            'linkedPairs',
+            'alibiStatusMap',
+            'characterStatusMap',
+            'warrantAttempts',
+            'solved',
+            'score',
+            'endingTier',
+            'updatedAt'
+          ])
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow delete: if isValidId(userId)
+          && isValidCaseKey(caseKey)
+          && isVerifiedUser()
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}

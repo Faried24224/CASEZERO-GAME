@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useChat } from '@ai-sdk/react'
 import {
   BookmarkPlus,
@@ -54,6 +54,7 @@ function ChatWindow({ characterId }: { characterId: string }) {
     dispatch,
     discovered,
     inspectedClues,
+    corroboratedClues,
     interviewedCharacters,
     presentedEvidence,
     discoveredCharacters,
@@ -75,8 +76,16 @@ function ChatWindow({ characterId }: { characterId: string }) {
   const [showEvidenceTray, setShowEvidenceTray] = useState(false)
   const [autoSpeak, setAutoSpeak] = useState(false)
   const [listening, setListening] = useState(false)
-  const [ttsSupported, setTtsSupported] = useState(false)
-  const [micSupported, setMicSupported] = useState(false)
+  const ttsSupported = useSyncExternalStore(
+    () => () => {},
+    () => audioAdapter.enabled,
+    () => false,
+  )
+  const micSupported = useSyncExternalStore(
+    () => () => {},
+    () => speechInputAdapter.enabled,
+    () => false,
+  )
   const [audioStatus, setAudioStatus] = useState<AudioPlaybackStatus>({
     state: 'idle',
     messageId: null,
@@ -91,8 +100,6 @@ function ChatWindow({ characterId }: { characterId: string }) {
   const busy = status === 'submitted' || status === 'streaming'
 
   useEffect(() => {
-    setTtsSupported(audioAdapter.enabled)
-    setMicSupported(speechInputAdapter.enabled)
     const unsub = audioAdapter.subscribe(setAudioStatus)
     return () => {
       unsub()
@@ -172,6 +179,7 @@ function ChatWindow({ characterId }: { characterId: string }) {
       memory: {
         discovered,
         inspected: inspectedClues,
+        corroborated: corroboratedClues,
         presentedEvidence: nextPresented,
         interviewedCharacters: nextInterviewed,
         discoveredCharacters,

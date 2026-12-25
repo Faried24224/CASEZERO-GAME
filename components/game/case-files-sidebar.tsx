@@ -10,6 +10,8 @@ import { SectionTitle } from './section-title'
 
 function reliabilityClass(r?: EvidenceReliability): string {
   switch (r) {
+    case 'Corroborated':
+      return 'border-emerald-400/60 bg-emerald-500/15 text-emerald-300'
     case 'Verified':
       return 'border-primary/50 bg-primary/10 text-primary'
     case 'Partially verified':
@@ -22,7 +24,16 @@ function reliabilityClass(r?: EvidenceReliability): string {
 }
 
 export function CaseFilesSidebar() {
-  const { activeCase, explored, explore, discovered, inspectedClues, interviewedCharacters, dispatch } = useGame()
+  const {
+    activeCase,
+    explored,
+    explore,
+    discovered,
+    inspectedClues,
+    interviewedCharacters,
+    getEffectiveReliability,
+    dispatch,
+  } = useGame()
   const clues = activeCase.clues.filter((c) => discovered.includes(c.id))
   const { stages, currentStage } = computeInvestigationStages(activeCase, {
     explored,
@@ -186,16 +197,20 @@ export function CaseFilesSidebar() {
                     <span className="font-display text-[10px] uppercase tracking-widest text-primary">
                       {clue.kind}
                     </span>
-                    {clue.reliability && (
-                      <span
-                        className={cn(
-                          'rounded-sm border px-1 py-px font-display text-[8px] uppercase tracking-wider',
-                          reliabilityClass(clue.reliability),
-                        )}
-                      >
-                        {clue.reliability}
-                      </span>
-                    )}
+                    {(() => {
+                      const effRel = getEffectiveReliability(clue)
+                      if (!effRel) return null
+                      return (
+                        <span
+                          className={cn(
+                            'rounded-sm border px-1 py-px font-display text-[8px] uppercase tracking-wider',
+                            reliabilityClass(effRel),
+                          )}
+                        >
+                          {effRel}
+                        </span>
+                      )
+                    })()}
                   </span>
                   <span className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">{clue.caption}</span>
                 </span>

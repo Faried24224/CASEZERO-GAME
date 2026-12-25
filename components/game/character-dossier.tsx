@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import {
   AlertTriangle,
   Database,
@@ -66,7 +66,11 @@ export function CharacterDossier() {
   const [stmtSummary, setStmtSummary] = useState('')
   const [stmtQuote, setStmtQuote] = useState('')
   const [stmtTime, setStmtTime] = useState('')
-  const [ttsSupported, setTtsSupported] = useState(false)
+  const ttsSupported = useSyncExternalStore(
+    () => () => {},
+    () => audioAdapter.enabled,
+    () => false,
+  )
   const [audioStatus, setAudioStatus] = useState<AudioPlaybackStatus>({
     state: 'idle',
     messageId: null,
@@ -75,7 +79,6 @@ export function CharacterDossier() {
   })
 
   useEffect(() => {
-    setTtsSupported(audioAdapter.enabled)
     const unsub = audioAdapter.subscribe(setAudioStatus)
     return () => {
       unsub()

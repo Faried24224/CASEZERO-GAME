@@ -1,10 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { BookOpen, Fingerprint, HelpCircle, Layers, Lightbulb, Zap, ZapOff } from 'lucide-react'
+import { BookOpen, Cloud, Fingerprint, HelpCircle, Layers, Lightbulb, Loader2, LogOut, SkipForward, Zap, ZapOff } from 'lucide-react'
 import { DIFFICULTY_CONFIG } from '@/lib/case-data'
-import { ambientNoir } from '@/lib/audio/ambient'
+import { ambientNoir, type AmbientSnapshot } from '@/lib/audio/ambient'
 import { cn } from '@/lib/utils'
+import { useFirebase } from '@/components/firebase/firebase-provider'
 import { useGame } from './game-provider'
 import { resetChats } from './chat-store'
 
@@ -20,12 +21,15 @@ export function GameHeader() {
     presentedEvidence,
     statements,
     dailyHint,
+    syncNow,
   } = useGame()
+  const { user, signingIn, cloudSyncing, lastSyncedAt, syncError, signIn, signOut } = useFirebase()
   const diffConfig = DIFFICULTY_CONFIG[difficulty]
-  const [ambientOn, setAmbientOn] = useState(false)
+  const [ambientState, setAmbientState] = useState<AmbientSnapshot>(() => ambientNoir.snapshot)
+  const ambientOn = ambientState.playing
 
   useEffect(() => {
-    const unsub = ambientNoir.subscribe(setAmbientOn)
+    const unsub = ambientNoir.subscribeState(setAmbientState)
     ambientNoir.restoreSaved()
     return () => {
       unsub()
@@ -90,22 +94,39 @@ export function GameHeader() {
           Cases
         </button>
 
-        <button
-          type="button"
-          onClick={toggleAmbient}
-          aria-pressed={ambientOn}
-          title={ambientOn ? 'Mute ambient neon synth music' : 'Play ambient neon synth music (Web Audio, $0)'}
-          aria-label={ambientOn ? 'Mute ambient neon music' : 'Play ambient neon music'}
-          className={cn(
-            'flex items-center gap-1 rounded-sm border px-2 py-1.5 font-display text-xs font-semibold uppercase tracking-wider transition-colors',
-            ambientOn
-              ? 'border-primary bg-primary/15 text-primary'
-              : 'border-border text-muted-foreground hover:border-primary/60 hover:text-foreground',
+        <div className="flex items-center gap-0.5">
+          <button
+            type="button"
+            onClick={toggleAmbient}
+            aria-pressed={ambientOn}
+            title={
+              ambientOn
+                ? `Playing: ${ambientState.trackTitle} (${ambientState.trackSubtitle}) — auto-switches every 90s. Click to mute.`
+                : 'Play evolving cyber-noir neon synth music (changes every 90s, $0)'
+            }
+            aria-label={ambientOn ? 'Mute ambient neon music' : 'Play ambient neon music'}
+            className={cn(
+              'flex items-center gap-1 rounded-sm border px-2 py-1.5 font-display text-xs font-semibold uppercase tracking-wider transition-colors',
+              ambientOn
+                ? 'border-primary bg-primary/15 text-primary'
+                : 'border-border text-muted-foreground hover:border-primary/60 hover:text-foreground',
+            )}
+          >
+            {ambientOn ? <Zap className="size-3.5" aria-hidden="true" /> : <ZapOff className="size-3.5" aria-hidden="true" />}
+            <span className="hidden sm:inline">Neon</span>
+          </button>
+          {ambientOn && (
+            <button
+              type="button"
+              onClick={() => ambientNoir.nextTrack()}
+              title={`Now playing: ${ambientState.trackTitle}. Skip to next neon track`}
+              aria-label="Next neon track"
+              className="rounded-sm border border-primary/40 p-1.5 text-primary transition-colors hover:bg-primary/15"
+            >
+              <SkipForward className="size-3.5" aria-hidden="true" />
+            </button>
           )}
-        >
-          {ambientOn ? <Zap className="size-3.5" aria-hidden="true" /> : <ZapOff className="size-3.5" aria-hidden="true" />}
-          <span className="hidden sm:inline">Neon</span>
-        </button>
+        </div>
 
         <button
           type="button"
@@ -177,6 +198,58 @@ export function GameHeader() {
         >
           Reset View
         </button>
+
+        {user ? (
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => void syncNow()}
+              disabled={cloudSyncing}
+              title={
+                syncError
+                  ? syncError
+                  : `Signed in as ${user.email ?? 'Detective'}${lastSyncedAt ? ` · Synced ${lastSyncedAt}` : ''}. Click to sync now.`
+              }
+              className={cn(
+                'flex items-center gap-1 rounded-sm border px-2 py-1.5 font-display text-xs font-semibold uppercase tracking-wider transition-colors disabled:opacity-60',
+                syncError
+                  ? 'border-accent/60 bg-accent/10 text-accent'
+                  : 'border-emerald-400/50 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20',
+              )}
+            >
+              {cloudSyncing ? (
+                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Cloud className="size-3.5" aria-hidden="true" />
+              )}
+              <span className="hidden sm:inline">{cloudSyncing ? 'Syncing' : 'Synced'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              title={`Sign out (${user.email ?? 'Cloud Sync'})`}
+              aria-label="Sign out of cloud saves"
+              className="rounded-sm border border-border p-1.5 text-muted-foreground transition-colors hover:border-accent/60 hover:text-accent"
+            >
+              <LogOut className="size-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => void signIn()}
+            disabled={signingIn}
+            title={syncError ?? 'Sign in with Google for optional cross-device Cloud Saves'}
+            className="flex items-center gap-1 rounded-sm border border-border px-2.5 py-1.5 font-display text-xs font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:border-primary/60 hover:text-primary disabled:opacity-60"
+          >
+            {signingIn ? (
+              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <Cloud className="size-3.5" aria-hidden="true" />
+            )}
+            <span className="hidden sm:inline">{signingIn ? 'Connecting' : 'Cloud Save'}</span>
+          </button>
+        )}
       </div>
     </header>
   )

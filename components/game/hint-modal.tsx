@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Lightbulb, Loader2, MessageSquare, Play, Square } from 'lucide-react'
 import { audioAdapter } from '@/lib/audio/adapter'
 import type { AudioPlaybackStatus } from '@/lib/audio/types'
@@ -23,7 +23,11 @@ export function HintModal() {
     dispatch,
   } = useGame()
   const [hintResult, setHintResult] = useState<{ text: string; alreadyUsed: boolean } | null>(null)
-  const [ttsSupported, setTtsSupported] = useState(false)
+  const ttsSupported = useSyncExternalStore(
+    () => () => {},
+    () => audioAdapter.enabled,
+    () => false,
+  )
   const [audioStatus, setAudioStatus] = useState<AudioPlaybackStatus>({
     state: 'idle',
     messageId: null,
@@ -32,17 +36,12 @@ export function HintModal() {
   })
 
   useEffect(() => {
-    setTtsSupported(audioAdapter.enabled)
     const unsub = audioAdapter.subscribe(setAudioStatus)
     return () => {
       unsub()
       audioAdapter.stop()
     }
   }, [])
-
-  useEffect(() => {
-    if (!hintModalOpen) setHintResult(null)
-  }, [hintModalOpen])
 
   if (!hintModalOpen) return null
 
@@ -73,6 +72,7 @@ export function HintModal() {
       title="Consult Lead Inspector — Free Daily Hint"
       onClose={() => {
         audioAdapter.stop()
+        setHintResult(null)
         dispatch({ type: 'setHintModalOpen', open: false })
       }}
     >

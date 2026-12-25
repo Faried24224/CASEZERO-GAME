@@ -11,6 +11,7 @@ import {
 import { getCaseBundle, isValidCaseKey } from '@/lib/cases'
 import type {
   CaseKey,
+  EvidenceReliability,
   GenericAlibi,
   GenericCaseBundle,
   GenericCharacter,
@@ -31,6 +32,8 @@ import {
   saveDailyHintState,
   type DailyHintRecord,
 } from '@/lib/cases/hint-engine'
+import { useFirebase } from '@/components/firebase/firebase-provider'
+import type { CloudCaseSavePayload, CloudUserProfilePayload } from '@/lib/firebase/cloud-sync'
 
 export type BoardItem = { id: string; type: 'clue' | 'character'; x: number; y: number }
 export type BoardLink = { from: string; to: string }
@@ -51,6 +54,7 @@ type PersistedSlice = {
   playerProfile: PlayerProfile | null
   explored: string[]
   inspectedClues: string[]
+  corroboratedClues: string[]
   interviewedCharacters: string[]
   presentedEvidence: PresentedEvidenceEntry[]
   discoveredCharacters: string[]
@@ -102,6 +106,7 @@ type Action =
   | { type: 'explore'; location: string }
   | { type: 'recordInterview'; id: string }
   | { type: 'recordPresentedEvidence'; characterId: string; clueId: string }
+  | { type: 'corroborateClue'; id: string; reason?: string }
   | { type: 'incrementWarrantAttempt' }
   | { type: 'setNotebookOpen'; open: boolean }
   | { type: 'discoverCharacter'; id: string; reason?: string }
@@ -176,6 +181,7 @@ function initialStateForCase(
     playerProfile: preservedProfile,
     explored: [bundle.starterLocationId],
     inspectedClues: [],
+    corroboratedClues: [],
     interviewedCharacters: [],
     presentedEvidence: [],
     discoveredCharacters: starterCharacters,
@@ -210,6 +216,29 @@ function initialStateForCase(
 
 const sameLink = (a: BoardLink, b: BoardLink) =>
   (a.from === b.from && a.to === b.to) || (a.from === b.to && a.to === b.from)
+
+function collectCorroboratedTargets(
+  bundle: GenericCaseBundle,
+  links: BoardLink[],
+  existing: string[],
+): string[] {
+  const out = new Set<string>(existing)
+  if (!bundle.connectionFeedback) return Array.from(out)
+  const validClues = new Set(bundle.clues.map((c) => c.id))
+  for (const link of links) {
+    const matched = bundle.connectionFeedback.find(
+      ({ pair }) =>
+        (pair[0] === link.from && pair[1] === link.to) ||
+        (pair[1] === link.from && pair[0] === link.to),
+    )
+    if (matched?.corroborationTargets) {
+      for (const cid of matched.corroborationTargets) {
+        if (validClues.has(cid)) out.add(cid)
+      }
+    }
+  }
+  return Array.from(out)
+}
 
 function unlockCharacters(
   state: State,
@@ -268,11 +297,16 @@ function hydrateState(base: State, data: Partial<PersistedSlice>): State {
       : base.explored
 
   const inspectedClues = Array.isArray(data.inspectedClues)
-    ? data.inspectedClues.filter((c): c is string => typeof c === 'string' && validClues.has(c))
+    ? Array.from(new Set(data.inspectedClues.filter((c): c is string => typeof c === 'string' && validClues.has(c))))
     : base.inspectedClues
 
-  const board = Array.isArray(data.board) && data.board.length > 0 ? data.board : base.board
   const links = Array.isArray(data.links) ? data.links : base.links
+  const rawCorroborated = Array.isArray(data.corroboratedClues)
+    ? data.corroboratedClues.filter((c): c is string => typeof c === 'string' && validClues.has(c))
+    : base.corroboratedClues
+  const corroboratedClues = collectCorroboratedTargets(bundle, links, rawCorroborated)
+
+  const board = Array.isArray(data.board) && data.board.length > 0 ? data.board : base.board
   const statements = Array.isArray(data.statements)
     ? addMissingSeedStatements(bundle, data.statements, mergedChars)
     : addMissingSeedStatements(bundle, base.statements, mergedChars)
@@ -313,6 +347,7 @@ function hydrateState(base: State, data: Partial<PersistedSlice>): State {
     playerProfile,
     explored,
     inspectedClues,
+    corroboratedClues,
     interviewedCharacters,
     presentedEvidence,
     discoveredCharacters: mergedChars,
@@ -338,6 +373,15 @@ function readStoredSlice(caseKey: CaseKey): Partial<PersistedSlice> | undefined 
     return JSON.parse(raw) as Partial<PersistedSlice>
   } catch {
     return undefined
+  }
+}
+
+function writeStoredSlice(caseKey: CaseKey, slice: Partial<PersistedSlice>) {
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(stateStorageKey(caseKey), JSON.stringify(slice))
+  } catch {
+    // ignore storage errors
   }
 }
 
@@ -372,6 +416,91 @@ function saveStoredProfile(profile: PlayerProfile) {
     window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile))
   } catch {
     // ignore
+  }
+}
+
+function mergeCloudSaveIntoSlice(
+  caseKey: CaseKey,
+  cloudSave: CloudCaseSavePayload,
+  profile: PlayerProfile | null,
+): Partial<PersistedSlice> {
+  const bundle = getCaseBundle(caseKey)
+  const local = readStoredSlice(caseKey) ?? {}
+  const base = initialStateForCase(caseKey, typeof local.caseId === 'number' ? local.caseId : 0, profile)
+  const hydratedLocal = hydrateState(base, local)
+
+  const explored = Array.from(new Set([...hydratedLocal.explored, ...cloudSave.explored]))
+  const inspectedClues = Array.from(new Set([...hydratedLocal.inspectedClues, ...cloudSave.inspectedClues]))
+  const discoveredCharacters = Array.from(new Set([...hydratedLocal.discoveredCharacters, ...cloudSave.discoveredCharacters]))
+  const interviewedCharacters = Array.from(new Set([...hydratedLocal.interviewedCharacters, ...cloudSave.interviewedCharacters]))
+
+  const presentedMap = new Map<string, PresentedEvidenceEntry>()
+  for (const e of hydratedLocal.presentedEvidence) {
+    presentedMap.set(`${e.characterId}:${e.clueId}`, e)
+  }
+  for (const pair of cloudSave.presentedPairs) {
+    const [characterId, clueId] = pair.split(':')
+    if (characterId && clueId) {
+      presentedMap.set(`${characterId}:${clueId}`, { characterId, clueId })
+    }
+  }
+
+  const nextLinks = [...hydratedLocal.links]
+  for (const pair of cloudSave.linkedPairs) {
+    const [from, to] = pair.split('->')
+    if (from && to) {
+      const link = { from, to }
+      if (!nextLinks.some((l) => sameLink(l, link))) nextLinks.push(link)
+    }
+  }
+
+  const corroboratedClues = collectCorroboratedTargets(
+    bundle,
+    nextLinks,
+    Array.from(new Set([...hydratedLocal.corroboratedClues, ...cloudSave.corroboratedClues])),
+  )
+
+  const alibis = hydratedLocal.alibis.map((a) => {
+    const cloudStatus = cloudSave.alibiStatusMap[a.characterId]
+    if (cloudStatus && a.status === 'unverified' && cloudStatus !== 'unverified') {
+      return {
+        ...a,
+        status: cloudStatus,
+        deceptionEstablished: cloudStatus === 'fabricated' ? true : a.deceptionEstablished,
+      }
+    }
+    return a
+  })
+
+  const characterStatuses: Partial<Record<string, InvestigationStatus>> = {
+    ...cloudSave.characterStatusMap,
+    ...hydratedLocal.characterStatuses,
+  }
+
+  // Ensure all explored locations' clues exist on board
+  const existingBoardIds = new Set(hydratedLocal.board.map((b) => b.id))
+  const extraClues = explored
+    .filter((loc) => loc !== bundle.starterLocationId)
+    .flatMap((loc) => clueItems(bundle, loc))
+    .filter((item) => !existingBoardIds.has(item.id))
+
+  return {
+    accepted: hydratedLocal.accepted || cloudSave.accepted,
+    playerProfile: profile ?? hydratedLocal.playerProfile,
+    explored,
+    inspectedClues,
+    corroboratedClues,
+    interviewedCharacters,
+    presentedEvidence: Array.from(presentedMap.values()),
+    discoveredCharacters,
+    characterStatuses,
+    statements: addMissingSeedStatements(bundle, hydratedLocal.statements, discoveredCharacters),
+    alibis,
+    board: [...hydratedLocal.board, ...extraClues],
+    links: nextLinks,
+    showGrid: hydratedLocal.showGrid,
+    warrantAttempts: Math.max(hydratedLocal.warrantAttempts, cloudSave.warrantAttempts),
+    caseId: hydratedLocal.caseId,
   }
 }
 
@@ -514,6 +643,16 @@ function reducer(state: State, action: Action): State {
         ],
       }
     }
+    case 'corroborateClue': {
+      if (!bundle.clues.some((c) => c.id === action.id)) return state
+      const already = state.corroboratedClues.includes(action.id)
+      const clueTitle = bundle.clues.find((c) => c.id === action.id)?.title ?? action.id
+      return {
+        ...state,
+        corroboratedClues: already ? state.corroboratedClues : [...state.corroboratedClues, action.id],
+        discoveryNotice: action.reason ?? `Evidence corroborated: ${clueTitle}`,
+      }
+    }
     case 'incrementWarrantAttempt':
       return { ...state, warrantAttempts: state.warrantAttempts + 1 }
     case 'explore': {
@@ -643,13 +782,19 @@ function reducer(state: State, action: Action): State {
       if (state.linkSource === action.id) return { ...state, linkSource: null }
       const link = { from: state.linkSource, to: action.id }
       const exists = state.links.some((l) => sameLink(l, link))
+      const nextLinks = exists ? state.links.filter((l) => !sameLink(l, link)) : [...state.links, link]
+
       let linkNotice = state.discoveryNotice
+      let nextCorroborated = state.corroboratedClues
       if (!exists && bundle.connectionFeedback) {
         const matched = bundle.connectionFeedback.find(
           ({ pair }) =>
             (pair[0] === link.from && pair[1] === link.to) ||
             (pair[1] === link.from && pair[0] === link.to),
         )
+        if (matched?.corroborationTargets?.length) {
+          nextCorroborated = Array.from(new Set([...state.corroboratedClues, ...matched.corroborationTargets]))
+        }
         linkNotice = matched
           ? matched.message
           : 'Thread pinned on board — no direct corroboration logged between those two records yet.'
@@ -657,7 +802,8 @@ function reducer(state: State, action: Action): State {
       return {
         ...state,
         linkSource: null,
-        links: exists ? state.links.filter((l) => !sameLink(l, link)) : [...state.links, link],
+        links: nextLinks,
+        corroboratedClues: nextCorroborated,
         discoveryNotice: linkNotice,
       }
     }
@@ -670,7 +816,8 @@ function reducer(state: State, action: Action): State {
         const link = { from, to }
         if (onBoard.has(from) && onBoard.has(to) && !next.some((l) => sameLink(l, link))) next.push(link)
       }
-      return { ...state, links: next }
+      const nextCorroborated = collectCorroboratedTargets(bundle, next, state.corroboratedClues)
+      return { ...state, links: next, corroboratedClues: nextCorroborated }
     }
     case 'clearLinks':
       return { ...state, links: [], linkSource: null }
@@ -733,6 +880,8 @@ type GameContextValue = State & {
   getCharacter: (id: string) => GenericCharacter | undefined
   getClue: (id: string) => GenericClue | undefined
   getCharacterStatus: (id: string) => InvestigationStatus
+  getEffectiveReliability: (clue: GenericClue) => EvidenceReliability | undefined
+  syncNow: () => Promise<boolean>
 }
 
 const GameContext = createContext<GameContextValue | null>(null)
@@ -740,6 +889,10 @@ const GameContext = createContext<GameContextValue | null>(null)
 export function GameProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, 'cz-0001' as CaseKey, (k) => initialStateForCase(k))
   const hydratedRef = useRef(false)
+  const pulledUidRef = useRef<string | null>(null)
+  const lastPushedSigRef = useRef<string>('')
+
+  const { user, authReady, pullCloudState, pushCloudState } = useFirebase()
 
   // Hydrate persisted active case, profile, career, and daily hint cleanly on client after mount
   useEffect(() => {
@@ -766,7 +919,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  // Persist active case key + case-scoped state
+  // Persist active case key + case-scoped state locally
   useEffect(() => {
     if (!hydratedRef.current) return
     const toSave: PersistedSlice = {
@@ -774,6 +927,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       playerProfile: state.playerProfile,
       explored: state.explored,
       inspectedClues: state.inspectedClues,
+      corroboratedClues: state.corroboratedClues,
       interviewedCharacters: state.interviewedCharacters,
       presentedEvidence: state.presentedEvidence,
       discoveredCharacters: state.discoveredCharacters,
@@ -798,6 +952,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     state.playerProfile,
     state.explored,
     state.inspectedClues,
+    state.corroboratedClues,
     state.interviewedCharacters,
     state.presentedEvidence,
     state.discoveredCharacters,
@@ -810,6 +965,192 @@ export function GameProvider({ children }: { children: ReactNode }) {
     state.warrantAttempts,
     state.caseId,
   ])
+
+  // Build current cloud payloads cleanly from Game state
+  const buildCloudPayloads = useCallback((): {
+    profilePayload: Omit<CloudUserProfilePayload, 'ownerId'>
+    savePayload: Omit<CloudCaseSavePayload, 'ownerId'>
+  } => {
+    const solvedRec = state.career.solvedCases[state.caseKey]
+    const alibiStatusMap: Record<string, AlibiStatus> = {}
+    for (const a of state.alibis) {
+      alibiStatusMap[a.characterId] = a.status
+    }
+    const characterStatusMap: Record<string, InvestigationStatus> = {}
+    for (const [cid, st] of Object.entries(state.characterStatuses)) {
+      if (st) characterStatusMap[cid] = st
+    }
+    const profilePayload: Omit<CloudUserProfilePayload, 'ownerId'> = {
+      detectiveName: state.playerProfile?.name ?? user?.displayName?.trim().slice(0, 32) ?? 'Detective',
+      detectiveAge: state.playerProfile?.age ?? 32,
+      difficulty: state.playerProfile?.difficulty ?? 'detective',
+      activeCaseKey: state.caseKey,
+      totalSolved: state.career.totalSolved,
+      bestScore: state.career.bestScore,
+    }
+    const savePayload: Omit<CloudCaseSavePayload, 'ownerId'> = {
+      caseKey: state.caseKey,
+      accepted: state.accepted,
+      explored: state.explored,
+      inspectedClues: state.inspectedClues,
+      corroboratedClues: state.corroboratedClues,
+      interviewedCharacters: state.interviewedCharacters,
+      discoveredCharacters: state.discoveredCharacters,
+      presentedPairs: state.presentedEvidence.map((e) => `${e.characterId}:${e.clueId}`),
+      linkedPairs: state.links.map((l) => `${l.from}->${l.to}`),
+      alibiStatusMap,
+      characterStatusMap,
+      warrantAttempts: state.warrantAttempts,
+      solved: Boolean(solvedRec),
+      score: solvedRec?.score ?? 0,
+      endingTier: solvedRec?.rank ?? '',
+    }
+    return { profilePayload, savePayload }
+  }, [
+    state.career.solvedCases,
+    state.career.totalSolved,
+    state.career.bestScore,
+    state.caseKey,
+    state.alibis,
+    state.characterStatuses,
+    state.playerProfile,
+    state.accepted,
+    state.explored,
+    state.inspectedClues,
+    state.corroboratedClues,
+    state.interviewedCharacters,
+    state.discoveredCharacters,
+    state.presentedEvidence,
+    state.links,
+    state.warrantAttempts,
+    user?.displayName,
+  ])
+
+  // One-time cloud pull & smart merge when authenticated with verified email
+  useEffect(() => {
+    if (!authReady || !hydratedRef.current) return
+    if (!user || !user.emailVerified) {
+      pulledUidRef.current = null
+      return
+    }
+    if (pulledUidRef.current === user.uid) return
+    pulledUidRef.current = user.uid
+
+    let cancelled = false
+    void (async () => {
+      const cloud = await pullCloudState(user.uid)
+      if (cancelled || !cloud) return
+
+      const resolvedProfile: PlayerProfile | null =
+        state.playerProfile ??
+        (cloud.profile
+          ? {
+              name: cloud.profile.detectiveName,
+              age: cloud.profile.detectiveAge,
+              difficulty: cloud.profile.difficulty,
+            }
+          : null)
+
+      if (resolvedProfile && !state.playerProfile) {
+        saveStoredProfile(resolvedProfile)
+        dispatch({ type: 'hydrateProfile', profile: resolvedProfile })
+      }
+
+      const keys: CaseKey[] = ['cz-0001', 'cz-0002', 'cz-0003']
+      for (const k of keys) {
+        const cloudSave = cloud.saves[k]
+        if (!cloudSave) continue
+        const mergedSlice = mergeCloudSaveIntoSlice(k, cloudSave, resolvedProfile)
+        writeStoredSlice(k, mergedSlice)
+        if (k === state.caseKey) {
+          dispatch({ type: 'hydrate', data: mergedSlice })
+        }
+        if (cloudSave.solved && cloudSave.score > 0 && !state.career.solvedCases[k]) {
+          const b = getCaseBundle(k)
+          dispatch({
+            type: 'recordSolvedCase',
+            record: {
+              caseId: k,
+              caseNumber: b.number,
+              title: b.title,
+              score: cloudSave.score,
+              rank: cloudSave.endingTier || 'Solved',
+              difficulty: resolvedProfile?.difficulty ?? 'detective',
+              attempts: Math.max(1, cloudSave.warrantAttempts),
+              solvedAt: new Date(cloudSave.updatedAtMs).toISOString(),
+            },
+          })
+        }
+      }
+    })()
+
+    return () => {
+      cancelled = true
+    }
+  }, [authReady, user, pullCloudState, state.playerProfile, state.caseKey, state.career.solvedCases])
+
+  // Debounced milestone-only cloud sync (>= 3000ms) — never triggers on board drag or keystrokes
+  const milestoneSignature = useMemo(() => {
+    const alibiPairs = state.alibis.map((a) => `${a.characterId}:${a.status}`).join('|')
+    const charStatusPairs = Object.entries(state.characterStatuses)
+      .map(([k, v]) => `${k}:${v}`)
+      .join('|')
+    return JSON.stringify({
+      caseKey: state.caseKey,
+      accepted: state.accepted,
+      explored: state.explored,
+      inspectedClues: state.inspectedClues,
+      corroboratedClues: state.corroboratedClues,
+      interviewedCharacters: state.interviewedCharacters,
+      discoveredCharacters: state.discoveredCharacters,
+      presentedCount: state.presentedEvidence.length,
+      linksCount: state.links.length,
+      alibiPairs,
+      charStatusPairs,
+      warrantAttempts: state.warrantAttempts,
+      totalSolved: state.career.totalSolved,
+      bestScore: state.career.bestScore,
+      name: state.playerProfile?.name ?? '',
+      difficulty: state.playerProfile?.difficulty ?? '',
+    })
+  }, [
+    state.caseKey,
+    state.accepted,
+    state.explored,
+    state.inspectedClues,
+    state.corroboratedClues,
+    state.interviewedCharacters,
+    state.discoveredCharacters,
+    state.presentedEvidence.length,
+    state.links.length,
+    state.alibis,
+    state.characterStatuses,
+    state.warrantAttempts,
+    state.career.totalSolved,
+    state.career.bestScore,
+    state.playerProfile,
+  ])
+
+  useEffect(() => {
+    if (!authReady || !hydratedRef.current) return
+    if (!user || !user.emailVerified || !state.playerProfile || !state.accepted) return
+    if (milestoneSignature === lastPushedSigRef.current) return
+
+    const timer = window.setTimeout(() => {
+      const { profilePayload, savePayload } = buildCloudPayloads()
+      lastPushedSigRef.current = milestoneSignature
+      void pushCloudState(profilePayload, savePayload)
+    }, 3200)
+
+    return () => window.clearTimeout(timer)
+  }, [authReady, user, state.playerProfile, state.accepted, milestoneSignature, buildCloudPayloads, pushCloudState])
+
+  const syncNow = useCallback(async (): Promise<boolean> => {
+    if (!user || !user.emailVerified) return false
+    const { profilePayload, savePayload } = buildCloudPayloads()
+    lastPushedSigRef.current = milestoneSignature
+    return pushCloudState(profilePayload, savePayload)
+  }, [user, buildCloudPayloads, milestoneSignature, pushCloudState])
 
   useEffect(() => {
     if (!state.discoveryNotice) return
@@ -884,6 +1225,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
     [state.characterStatuses, activeCase],
   )
 
+  const getEffectiveReliability = useCallback(
+    (clue: GenericClue): EvidenceReliability | undefined => {
+      if (!clue.reliability) return undefined
+      return state.corroboratedClues.includes(clue.id) ? 'Corroborated' : clue.reliability
+    },
+    [state.corroboratedClues],
+  )
+
   const value = useMemo(
     () => ({
       ...state,
@@ -897,8 +1246,23 @@ export function GameProvider({ children }: { children: ReactNode }) {
       getCharacter,
       getClue,
       getCharacterStatus,
+      getEffectiveReliability,
+      syncNow,
     }),
-    [state, activeCase, discovered, difficulty, explore, switchCase, requestDailyHint, getCharacter, getClue, getCharacterStatus],
+    [
+      state,
+      activeCase,
+      discovered,
+      difficulty,
+      explore,
+      switchCase,
+      requestDailyHint,
+      getCharacter,
+      getClue,
+      getCharacterStatus,
+      getEffectiveReliability,
+      syncNow,
+    ],
   )
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>

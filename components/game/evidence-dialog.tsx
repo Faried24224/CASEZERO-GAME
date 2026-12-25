@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
-import { AlertCircle, Play, Radio, RotateCcw, Square, Users, Volume2, Waves } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Lock, Play, Radio, RotateCcw, ShieldCheck, Square, Users, Volume2, Waves } from 'lucide-react'
 import {
   audioAdapter,
   pickNaturalBrowserVoice,
@@ -16,10 +16,25 @@ import { useGame } from './game-provider'
 import { Modal } from './modal'
 
 export function EvidenceDialog() {
-  const { openClue, activeCase, getClue, getCharacter, dispatch } = useGame()
+  const {
+    openClue,
+    activeCase,
+    discovered,
+    corroboratedClues,
+    getClue,
+    getCharacter,
+    getEffectiveReliability,
+    dispatch,
+  } = useGame()
   const clue = openClue ? getClue(openClue) : undefined
   if (!clue) return null
   const location = activeCase.locations.find((l) => l.id === clue.location)
+  const effectiveReliability = getEffectiveReliability(clue)
+  const crossCheck = clue.forensicCrossCheck
+  const hasRequiredCrossClue = crossCheck ? discovered.includes(crossCheck.requiresClueId) : false
+  const crossCheckResolved = crossCheck
+    ? corroboratedClues.includes(crossCheck.targetCorroborateClueId ?? clue.id)
+    : false
 
   return (
     <Modal
@@ -41,20 +56,22 @@ export function EvidenceDialog() {
             <p className="font-display text-[11px] uppercase tracking-[0.25em] text-primary">
               {clue.kind} · Recovered at {location?.name}
             </p>
-            {clue.reliability && (
+            {effectiveReliability && (
               <span
                 className={cn(
                   'rounded-sm border px-2 py-0.5 font-display text-[9px] font-semibold uppercase tracking-widest',
-                  clue.reliability === 'Verified'
-                    ? 'border-primary/50 bg-primary/10 text-primary'
-                    : clue.reliability === 'Partially verified'
-                      ? 'border-sky-400/40 bg-sky-500/10 text-sky-300'
-                      : clue.reliability === 'Disputed'
-                        ? 'border-accent/50 bg-accent/10 text-accent'
-                        : 'border-border bg-muted text-muted-foreground',
+                  effectiveReliability === 'Corroborated'
+                    ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-300'
+                    : effectiveReliability === 'Verified'
+                      ? 'border-primary/50 bg-primary/10 text-primary'
+                      : effectiveReliability === 'Partially verified'
+                        ? 'border-sky-400/40 bg-sky-500/10 text-sky-300'
+                        : effectiveReliability === 'Disputed'
+                          ? 'border-accent/50 bg-accent/10 text-accent'
+                          : 'border-border bg-muted text-muted-foreground',
                 )}
               >
-                Reliability: {clue.reliability}
+                Reliability: {effectiveReliability}
               </span>
             )}
           </div>
@@ -85,6 +102,59 @@ export function EvidenceDialog() {
                   <li key={line}>{line}</li>
                 ))}
               </ul>
+            </div>
+          )}
+
+          {crossCheck && (
+            <div
+              className={cn(
+                'rounded-sm border p-3 text-xs',
+                crossCheckResolved
+                  ? 'border-emerald-400/50 bg-emerald-500/10'
+                  : hasRequiredCrossClue
+                    ? 'border-primary/50 bg-primary/10'
+                    : 'border-border bg-muted/40',
+              )}
+            >
+              {crossCheckResolved ? (
+                <div className="flex items-start gap-2 text-emerald-200">
+                  <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-300" aria-hidden="true" />
+                  <p className="leading-relaxed">{crossCheck.resolvedText}</p>
+                </div>
+              ) : hasRequiredCrossClue ? (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5 text-foreground">
+                    <ShieldCheck className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                    Matching HR tombstone detected in file — run forensic archive lookup.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playAudioCue('evidence')
+                      dispatch({
+                        type: 'corroborateClue',
+                        id: crossCheck.targetCorroborateClueId ?? clue.id,
+                        reason: crossCheck.resolvedText,
+                      })
+                      if (crossCheck.unlockCharacterId) {
+                        dispatch({
+                          type: 'discoverCharacter',
+                          id: crossCheck.unlockCharacterId,
+                          reason: 'MTA-ARC-14 Asset Cross-Check',
+                        })
+                      }
+                    }}
+                    className="rounded-sm border border-primary bg-primary px-2.5 py-1 font-display text-[10px] font-bold uppercase tracking-wider text-primary-foreground hover:opacity-90"
+                  >
+                    {crossCheck.actionLabel}
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-start gap-2 text-muted-foreground">
+                  <Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                  <p className="leading-relaxed">{crossCheck.lockedText}</p>
+                </div>
+              )}
             </div>
           )}
 

@@ -243,7 +243,7 @@ const HELP_SECTIONS: Array<{
           'Restart Case wipes only the currently active case file so you can replay fresh. Cases lets you switch freely between available investigations while keeping your Detective Career Record intact.',
       },
     ],
-    tip: 'Your Neon ambient music button in the top bar toggles a live browser-generated synthwave soundtrack on or off at any time.',
+    tip: 'Your Neon ambient music button toggles a 4-track cyber-noir synthwave soundtrack that automatically shifts every 90 seconds—or click Skip right beside it to jump to the next movement anytime.',
   },
 ]
 

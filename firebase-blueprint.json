@@ -1,0 +1,183 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Detective profile, preferences, and precinct career summary for a signed-in Case Zero player (non-PII).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "detectiveName": {
+          "type": "string",
+          "description": "In-game detective handle chosen by the player.",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "detectiveAge": {
+          "type": "integer",
+          "description": "In-game detective age (13 to 120)."
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["rookie", "detective", "hardboiled"],
+          "description": "Preferred investigation difficulty."
+        },
+        "activeCaseKey": {
+          "type": "string",
+          "enum": ["cz-0001", "cz-0002", "cz-0003"],
+          "description": "Last active Precinct 9 case file."
+        },
+        "totalSolved": {
+          "type": "integer",
+          "description": "Number of solved cases across Case 001 to Case 003."
+        },
+        "bestScore": {
+          "type": "integer",
+          "description": "Highest earned case closure score (0 to 100)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "detectiveName",
+        "detectiveAge",
+        "difficulty",
+        "activeCaseKey",
+        "totalSolved",
+        "bestScore",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CaseSave": {
+      "title": "CaseSave",
+      "description": "Per-case cloud investigation progress snapshot for a signed-in Case Zero player.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "caseKey": {
+          "type": "string",
+          "enum": ["cz-0001", "cz-0002", "cz-0003"],
+          "description": "Canonical case identifier."
+        },
+        "accepted": {
+          "type": "boolean",
+          "description": "Whether intake briefing was accepted for this case."
+        },
+        "explored": {
+          "type": "array",
+          "description": "Explored location IDs (max 15)."
+        },
+        "inspectedClues": {
+          "type": "array",
+          "description": "Inspected clue IDs (max 40)."
+        },
+        "corroboratedClues": {
+          "type": "array",
+          "description": "Clue IDs promoted to Corroborated via Murder Board linking (max 40)."
+        },
+        "interviewedCharacters": {
+          "type": "array",
+          "description": "Interviewed character IDs (max 20)."
+        },
+        "discoveredCharacters": {
+          "type": "array",
+          "description": "Unlocked character dossier IDs (max 20)."
+        },
+        "presentedPairs": {
+          "type": "array",
+          "description": "Confrontation pair keys characterId:clueId (max 120)."
+        },
+        "linkedPairs": {
+          "type": "array",
+          "description": "Murder board link keys from->to (max 80)."
+        },
+        "alibiStatusMap": {
+          "type": "object",
+          "description": "Map of characterId to AlibiStatus string."
+        },
+        "characterStatusMap": {
+          "type": "object",
+          "description": "Map of characterId to InvestigationStatus string."
+        },
+        "warrantAttempts": {
+          "type": "integer",
+          "description": "Number of verdict attempts submitted."
+        },
+        "solved": {
+          "type": "boolean",
+          "description": "Whether the case warrant was solved."
+        },
+        "score": {
+          "type": "integer",
+          "description": "Best score achieved on this case (0 to 100)."
+        },
+        "endingTier": {
+          "type": "string",
+          "maxLength": 48,
+          "description": "Case outcome tier label if solved."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "caseKey",
+        "accepted",
+        "explored",
+        "inspectedClues",
+        "corroboratedClues",
+        "interviewedCharacters",
+        "discoveredCharacters",
+        "presentedPairs",
+        "linkedPairs",
+        "alibiStatusMap",
+        "characterStatusMap",
+        "warrantAttempts",
+        "solved",
+        "score",
+        "endingTier",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private detective profile and cross-device career summary owned strictly by {userId}."
+    },
+    "/users/{userId}/caseSaves/{caseKey}": {
+      "schema": { "$ref": "#/entities/CaseSave" },
+      "description": "Private per-case cloud save document owned strictly by parent {userId}."
+    }
+  }
+}

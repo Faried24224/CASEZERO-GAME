@@ -196,11 +196,102 @@
   animation: neonFlicker 6.5s ease-in-out infinite;
 }
 
+@keyframes sheenSweep {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-22deg);
+  }
+}
+
+.cyber-cut-start {
+  clip-path: polygon(
+    14px 0%,
+    100% 0%,
+    100% calc(100% - 14px),
+    calc(100% - 14px) 100%,
+    0% 100%,
+    0% 14px
+  );
+}
+
+.cyber-cut-help {
+  clip-path: polygon(
+    0% 0%,
+    calc(100% - 14px) 0%,
+    100% 14px,
+    100% 100%,
+    14px 100%,
+    0% calc(100% - 14px)
+  );
+}
+
+.cyber-btn-start-glow {
+  filter: drop-shadow(0 0 12px oklch(0.8 0.13 205 / 32%))
+    drop-shadow(0 6px 18px oklch(0.1 0.02 245 / 55%));
+}
+
+.cyber-btn-start-glow:hover {
+  filter: drop-shadow(0 0 18px oklch(0.84 0.14 205 / 58%))
+    drop-shadow(0 0 34px oklch(0.8 0.13 205 / 26%))
+    drop-shadow(0 8px 22px oklch(0.1 0.02 245 / 60%));
+}
+
+.cyber-btn-help-glow {
+  filter: drop-shadow(0 0 10px oklch(0.68 0.2 350 / 18%))
+    drop-shadow(0 6px 16px oklch(0.1 0.02 245 / 55%));
+}
+
+.cyber-btn-help-glow:hover {
+  filter: drop-shadow(0 0 16px oklch(0.68 0.2 350 / 42%))
+    drop-shadow(0 0 26px oklch(0.8 0.13 205 / 22%))
+    drop-shadow(0 8px 20px oklch(0.1 0.02 245 / 60%));
+}
+
+.cyber-sheen {
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    oklch(0.98 0.02 210 / 42%) 50%,
+    transparent 100%
+  );
+  transform: translateX(-140%) skewX(-22deg);
+  pointer-events: none;
+}
+
+.group:hover .cyber-sheen-active {
+  animation: sheenSweep 680ms cubic-bezier(0.16, 1, 0.3, 1) 1;
+}
+
+.cyber-sheen-subtle {
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    oklch(0.82 0.15 340 / 22%) 50%,
+    transparent 100%
+  );
+  transform: translateX(-140%) skewX(-22deg);
+  pointer-events: none;
+}
+
+.group:hover .cyber-sheen-subtle {
+  animation: sheenSweep 760ms cubic-bezier(0.16, 1, 0.3, 1) 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .city-ken-burns,
   .city-mist,
   .city-beacon,
-  .city-flicker {
+  .city-flicker,
+  .group:hover .cyber-sheen-active,
+  .group:hover .cyber-sheen-subtle {
     animation: none !important;
   }
 }

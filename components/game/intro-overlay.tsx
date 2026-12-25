@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Award, CheckCircle2, Shield, ShieldAlert, Sparkles } from 'lucide-react'
 import { DIFFICULTY_CONFIG, DIFFICULTY_ORDER, type Difficulty } from '@/lib/case-data'
 import { CASE_LIST, getCaseBundle } from '@/lib/cases'
@@ -19,22 +19,16 @@ const DIFFICULTY_ICONS: Record<Difficulty, React.ComponentType<{ className?: str
 
 export function IntroOverlay() {
   const { accepted, showTitle, caseKey, playerProfile, career, dispatch } = useGame()
-  const [selectedCase, setSelectedCase] = useState<CaseKey>(caseKey)
-  const [name, setName] = useState(playerProfile?.name ?? '')
-  const [age, setAge] = useState(playerProfile?.age ? String(playerProfile.age) : '')
-  const [difficulty, setDifficulty] = useState<Difficulty>(playerProfile?.difficulty ?? 'detective')
+  const [selectedCaseDraft, setSelectedCase] = useState<CaseKey | null>(null)
+  const [nameDraft, setName] = useState<string | null>(null)
+  const [ageDraft, setAge] = useState<string | null>(null)
+  const [difficultyDraft, setDifficulty] = useState<Difficulty | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    setSelectedCase(caseKey)
-  }, [caseKey])
-
-  useEffect(() => {
-    if (!playerProfile) return
-    setName((prev) => prev || playerProfile.name)
-    setAge((prev) => prev || String(playerProfile.age))
-    setDifficulty(playerProfile.difficulty)
-  }, [playerProfile])
+  const selectedCase = selectedCaseDraft ?? caseKey
+  const name = nameDraft ?? playerProfile?.name ?? ''
+  const age = ageDraft ?? (playerProfile?.age ? String(playerProfile.age) : '')
+  const difficulty = difficultyDraft ?? playerProfile?.difficulty ?? 'detective'
 
   if (showTitle || accepted) return null
 

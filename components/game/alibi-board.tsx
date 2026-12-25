@@ -50,6 +50,8 @@ export function AlibiBoard() {
     alibiBoardOpen,
     alibis,
     discovered,
+    inspectedClues,
+    links,
     discoveredCharacters,
     statements,
     difficulty,
@@ -329,6 +331,9 @@ export function AlibiBoard() {
               alibi={alibi}
               clues={activeCase.clues}
               discovered={discovered}
+              inspectedClues={inspectedClues}
+              links={links}
+              showTimelineWarnings={showTimelineWarnings}
               discoveredCharacters={discoveredCharacters}
               getCharacter={getCharacter}
               getClue={getClue}
@@ -355,6 +360,9 @@ function AlibiCard({
   alibi,
   clues,
   discovered,
+  inspectedClues,
+  links,
+  showTimelineWarnings,
   discoveredCharacters,
   getCharacter,
   getClue,
@@ -367,6 +375,9 @@ function AlibiCard({
   alibi: GenericAlibi
   clues: GenericClue[]
   discovered: string[]
+  inspectedClues: string[]
+  links: { from: string; to: string }[]
+  showTimelineWarnings: boolean
   discoveredCharacters: string[]
   getCharacter: (id: string) => GenericCharacter | undefined
   getClue: (id: string) => GenericClue | undefined
@@ -381,6 +392,14 @@ function AlibiCard({
 
   const discoveredContradictions = alibi.contradictingClueIds.filter((id) => discovered.includes(id))
   const discoveredSupports = alibi.supportingClueIds.filter((id) => discovered.includes(id))
+  const activeTensionClues = discoveredContradictions.filter((cid) => {
+    const inspected = inspectedClues.includes(cid)
+    const linked = links.some(
+      (l) => (l.from === cid && l.to === alibi.characterId) || (l.to === cid && l.from === alibi.characterId),
+    )
+    return inspected || linked
+  })
+  const showTensionHighlight = showTimelineWarnings && alibi.status === 'unverified' && activeTensionClues.length > 0
   const StatusIcon =
     alibi.status === 'confirmed'
       ? CheckCircle2
@@ -396,7 +415,7 @@ function AlibiCard({
         'rounded-sm border bg-card p-3.5',
         alibi.status === 'confirmed'
           ? 'border-primary/50'
-          : alibi.status === 'contradicted' || alibi.status === 'fabricated'
+          : alibi.status === 'contradicted' || alibi.status === 'fabricated' || showTensionHighlight
             ? 'border-accent/60'
             : 'border-border',
       )}
@@ -472,6 +491,20 @@ function AlibiCard({
           </label>
         </div>
       </div>
+
+      {showTensionHighlight && (
+        <div className="mt-2.5 flex items-center gap-2 rounded-sm border border-accent/60 bg-accent/10 px-2.5 py-1.5 text-[11px] text-accent">
+          <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
+          <span>
+            <strong>Tension Detected:</strong> {activeTensionClues.length} inspected/linked{' '}
+            {activeTensionClues.length === 1 ? 'record conflicts' : 'records conflict'} with this claimed alibi (
+            {activeTensionClues
+              .map((cid) => getClue(cid)?.title ?? cid)
+              .join(', ')}
+            ). Verify evidence below.
+          </span>
+        </div>
+      )}
 
       <div className="mt-3 grid grid-cols-1 gap-3 border-t border-border pt-3 md:grid-cols-2">
         <div>

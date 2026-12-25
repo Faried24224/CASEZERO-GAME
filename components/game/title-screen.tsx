@@ -1,8 +1,9 @@
 'use client'
 
+import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, BookOpen, Zap, ZapOff } from 'lucide-react'
-import { ambientNoir } from '@/lib/audio/ambient'
+import { ArrowRight, BookOpen, SkipForward, Zap, ZapOff } from 'lucide-react'
+import { ambientNoir, type AmbientSnapshot } from '@/lib/audio/ambient'
 import { cn } from '@/lib/utils'
 import { useGame } from './game-provider'
 
@@ -439,10 +440,11 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 export function TitleScreen() {
   const { showTitle, accepted, dispatch } = useGame()
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
-  const [ambientOn, setAmbientOn] = useState(false)
+  const [ambientState, setAmbientState] = useState<AmbientSnapshot>(() => ambientNoir.snapshot)
+  const ambientOn = ambientState.playing
 
   useEffect(() => {
-    return ambientNoir.subscribe(setAmbientOn)
+    return ambientNoir.subscribeState(setAmbientState)
   }, [])
 
   useEffect(() => {
@@ -706,7 +708,7 @@ export function TitleScreen() {
   if (!showTitle) return null
 
   const toggleMusic = () => {
-    setAmbientOn(ambientNoir.toggle())
+    ambientNoir.toggle()
   }
 
   return (
@@ -718,11 +720,13 @@ export function TitleScreen() {
       {/* Layer 1: Clean Precinct 9 plate fallback + synchronized live canvas animating real sprites */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="city-ken-burns absolute inset-0">
-          <img
+          <Image
             src="/case/neon-precinct-clean.jpg"
             alt="Neon city skyline at night with Precinct 9 headquarters glowing in cyan and amber"
-            referrerPolicy="no-referrer"
-            className="size-full object-cover object-center"
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover object-center"
           />
           <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 size-full" />
         </div>
@@ -749,20 +753,38 @@ export function TitleScreen() {
         <span className="font-display text-sm font-bold tracking-[0.22em] text-foreground whitespace-nowrap shrink-0">
           Precinct 9
         </span>
-        <button
-          type="button"
-          onClick={toggleMusic}
-          aria-pressed={ambientOn}
-          className={cn(
-            'flex items-center gap-2 whitespace-nowrap rounded-sm border px-3 py-1.5 font-display text-xs font-medium tracking-wider transition-colors',
-            ambientOn
-              ? 'border-primary bg-primary/20 text-primary'
-              : 'border-border/80 bg-background/60 text-foreground/90 backdrop-blur-sm hover:border-primary/60 hover:text-primary',
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={toggleMusic}
+            aria-pressed={ambientOn}
+            title={
+              ambientOn
+                ? `${ambientState.trackTitle} (${ambientState.trackSubtitle}) — auto-switches every 90s`
+                : 'Play evolving cyber-noir neon synth music (changes every 90s)'
+            }
+            className={cn(
+              'flex items-center gap-2 whitespace-nowrap rounded-sm border px-3 py-1.5 font-display text-xs font-medium tracking-wider transition-colors',
+              ambientOn
+                ? 'border-primary bg-primary/20 text-primary'
+                : 'border-border/80 bg-background/60 text-foreground/90 backdrop-blur-sm hover:border-primary/60 hover:text-primary',
+            )}
+          >
+            {ambientOn ? <Zap className="size-3.5" aria-hidden="true" /> : <ZapOff className="size-3.5" aria-hidden="true" />}
+            <span>{ambientOn ? `Neon · ${ambientState.trackTitle}` : 'Play Neon Music'}</span>
+          </button>
+          {ambientOn && (
+            <button
+              type="button"
+              onClick={() => ambientNoir.nextTrack()}
+              title="Switch to next neon track"
+              aria-label="Next neon track"
+              className="rounded-sm border border-primary/50 bg-background/60 p-1.5 text-primary backdrop-blur-sm transition-colors hover:bg-primary/20"
+            >
+              <SkipForward className="size-3.5" aria-hidden="true" />
+            </button>
           )}
-        >
-          {ambientOn ? <Zap className="size-3.5" aria-hidden="true" /> : <ZapOff className="size-3.5" aria-hidden="true" />}
-          <span>{ambientOn ? 'Neon Music On' : 'Play Neon Music'}</span>
-        </button>
+        </div>
       </header>
 
       {/* Main focal title & actions positioned in the upper-right negative space */}
@@ -780,22 +802,65 @@ export function TitleScreen() {
             </p>
           </div>
 
-          <div className="flex w-full flex-col gap-3 pt-1 sm:flex-row">
+          <div className="flex w-full flex-col gap-3.5 pt-2 sm:flex-row sm:items-stretch">
+            {/* Primary: Chamfered cyan neon Start button */}
             <button
               type="button"
               onClick={() => dispatch({ type: 'startFromTitle' })}
-              className="flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-sm bg-primary px-6 py-3 font-display text-sm font-bold tracking-[0.16em] text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="group cyber-btn-start-glow relative flex-1 cursor-pointer transition-[filter,transform] duration-200 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary sm:flex-[1.35]"
             >
-              Start
-              <ArrowRight className="size-4" aria-hidden="true" />
+              <span className="cyber-cut-start block bg-gradient-to-br from-[oklch(0.95_0.08_200)] via-primary to-[oklch(0.62_0.15_215)] p-[1.5px]">
+                <span className="cyber-cut-start relative flex min-h-[50px] items-center justify-center gap-2.5 overflow-hidden bg-gradient-to-r from-[oklch(0.76_0.13_208)] via-[oklch(0.84_0.13_200)] to-[oklch(0.74_0.14_212)] px-6 py-3 font-display text-sm font-bold uppercase tracking-[0.2em] text-primary-foreground">
+                  {/* Fine inner highlight & micro notch lines */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-4 top-[3px] h-px bg-[oklch(0.98_0.03_200_/_55%)]"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute bottom-[3px] right-4 h-px w-8 bg-[oklch(0.16_0.02_245_/_35%)]"
+                  />
+                  <span aria-hidden="true" className="cyber-sheen cyber-sheen-active" />
+                  <span className="relative whitespace-nowrap">Start</span>
+                  <ArrowRight
+                    className="relative size-4 shrink-0 transition-transform duration-200 ease-out group-hover:translate-x-1"
+                    aria-hidden="true"
+                  />
+                </span>
+              </span>
             </button>
+
+            {/* Secondary: Mirrored chamfered noir Help button */}
             <button
               type="button"
               onClick={() => dispatch({ type: 'setHelpOpen', open: true })}
-              className="flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-sm border border-primary/60 bg-background/70 px-6 py-3 font-display text-sm font-semibold tracking-[0.14em] text-foreground transition-colors hover:border-primary hover:bg-primary/15 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="group cyber-btn-help-glow relative flex-1 cursor-pointer transition-[filter,transform] duration-200 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
             >
-              <BookOpen className="size-4" aria-hidden="true" />
-              Help
+              <span className="cyber-cut-help block bg-gradient-to-br from-primary/80 via-[oklch(0.65_0.14_290_/_65%)] to-accent/85 p-[1.5px] transition-colors duration-200 group-hover:from-primary group-hover:to-accent">
+                <span className="cyber-cut-help relative flex min-h-[50px] items-center justify-center gap-2.5 overflow-hidden bg-gradient-to-br from-[oklch(0.17_0.03_245_/_94%)] via-[oklch(0.19_0.035_258_/_92%)] to-[oklch(0.22_0.045_325_/_90%)] px-6 py-3 font-display text-sm font-semibold uppercase tracking-[0.18em] text-foreground transition-colors duration-200 group-hover:from-[oklch(0.2_0.04_225_/_92%)] group-hover:to-[oklch(0.26_0.07_340_/_90%)]">
+                  {/* Subtle scanline texture & bottom bevel accent */}
+                  <span
+                    aria-hidden="true"
+                    className="scanlines pointer-events-none absolute inset-0 opacity-30"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-4 top-[3px] h-px bg-primary/35 transition-colors duration-200 group-hover:bg-primary/70"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute bottom-[3px] left-4 h-px w-8 bg-accent/55 transition-colors duration-200 group-hover:bg-accent"
+                  />
+                  <span aria-hidden="true" className="cyber-sheen-subtle" />
+                  <BookOpen
+                    className="relative size-4 shrink-0 text-primary transition-colors duration-200 group-hover:text-accent"
+                    aria-hidden="true"
+                  />
+                  <span className="relative whitespace-nowrap transition-colors duration-200 group-hover:text-[oklch(0.97_0.01_230)]">
+                    Help
+                  </span>
+                </span>
+              </span>
             </button>
           </div>
 
