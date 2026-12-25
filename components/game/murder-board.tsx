@@ -4,6 +4,7 @@ import { DIFFICULTY_CONFIG } from '@/lib/case-data'
 import { cn } from '@/lib/utils'
 import { BOARD_HEIGHT, BOARD_WIDTH, useGame } from './game-provider'
 import { BoardCard, CARD_WIDTH } from './board-card'
+import { RookieGuideBar } from './rookie-guide-bar'
 
 export function MurderBoard() {
   const { board, links, linkMode, linkSource, showGrid, difficulty, dispatch } = useGame()
@@ -48,6 +49,8 @@ export function MurderBoard() {
             : 'Drag cards to rearrange. Click to inspect.'}
         </p>
       </div>
+
+      <RookieGuideBar />
 
       <div className="relative min-h-[380px] flex-1 overflow-auto lg:min-h-[520px]">
         <div

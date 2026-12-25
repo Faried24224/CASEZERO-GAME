@@ -184,6 +184,7 @@ export const DIFFICULTY_CONFIG: Record<Difficulty, DifficultyConfig> = {
     scoreBonus: 0,
     perks: [
       'Glitch Bar pre-explored at start',
+      'Step-by-step spoiler-free task checklist',
       'Unlimited warrant attempts',
       'Suspects drop clearer leads; Rourke coaches openly',
       'Auto-Link & timeline conflict warnings on',

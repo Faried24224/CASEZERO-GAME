@@ -86,7 +86,7 @@ function VerdictFormInner() {
   }
 
   return (
-    <section className="mt-auto flex flex-col gap-3 border-t border-border pt-4">
+    <section id="verdict-form-section" className="mt-auto flex flex-col gap-3 border-t border-border pt-4">
       <div className="flex items-center justify-between gap-2">
         <SectionTitle icon={<Gavel className="size-4" aria-hidden="true" />}>Final Verdict</SectionTitle>
         {attemptsLeft !== null && (
