@@ -85,7 +85,7 @@ export function RookieGuideBar() {
   const active = guide.currentTask
 
   return (
-    <div className="relative z-40 border-b border-primary/25 bg-card/90 backdrop-blur-sm">
+    <div className="relative z-20 border-b border-primary/25 bg-card/90 backdrop-blur-sm">
       {/* Slim active-step strip */}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-4 py-2">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
