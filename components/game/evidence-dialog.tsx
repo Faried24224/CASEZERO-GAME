@@ -318,9 +318,10 @@ function AudioForensicsLab({ forensics }: { forensics: AudioForensicsMeta }) {
     } else if (upper.includes('AMARA')) {
       gender = 'female'
       spec = {
-        cacheId: 'casezero-amara',
+        cacheId: 'casezero-amara-grief',
         voice: 'Kore',
-        style: 'Young 23-year-old intelligent Nigerian woman carrying grief, confusion, and strained defensive tension.',
+        style:
+          'Devastated 23-year-old woman crying softly whose father just died; trembling, choked-up voice breaking with sobs, heavy shaky breaths, slow halting pace, overwhelming grief and remorse.',
       }
     } else if (upper.includes('NINA')) {
       gender = 'female'
