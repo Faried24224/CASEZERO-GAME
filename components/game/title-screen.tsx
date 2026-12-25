@@ -750,9 +750,21 @@ export function TitleScreen() {
 
       {/* Top minimal chrome */}
       <header className="relative z-10 flex items-center justify-between gap-6 px-6 py-5 sm:px-10">
-        <span className="font-display text-sm font-bold tracking-[0.22em] text-foreground whitespace-nowrap shrink-0">
-          Precinct 9
-        </span>
+        <div className="flex items-center gap-2.5 whitespace-nowrap shrink-0">
+          <span className="relative size-8 shrink-0 overflow-hidden rounded-sm border border-primary/60 bg-black shadow-[0_0_16px_oklch(0.78_0.14_205_/_28%)]">
+            <Image
+              src="/assets/aistudio/mm_87e4f97e.jpeg"
+              alt="Case Zero icon"
+              fill
+              sizes="32px"
+              className="object-cover"
+              priority
+            />
+          </span>
+          <span className="font-display text-sm font-bold tracking-[0.22em] text-foreground">
+            Precinct 9
+          </span>
+        </div>
         <div className="flex items-center gap-1.5">
           <button
             type="button"
@@ -791,12 +803,26 @@ export function TitleScreen() {
       <main className="relative z-10 flex flex-1 items-center justify-center px-6 py-8 sm:px-12 lg:justify-end lg:pr-20">
         <div className="flex w-full max-w-md flex-col items-start gap-5 rounded-sm border border-primary/25 bg-background/55 p-7 backdrop-blur-md sm:p-9">
           <div className="flex flex-col gap-2">
-            <p className="font-display text-xs font-medium tracking-[0.24em] text-primary">
-              Cyber-Noir Detective Anthology · 2087
-            </p>
-            <h1 className="font-display text-4xl font-bold leading-[1.05] tracking-tight text-foreground text-balance sm:text-5xl">
-              Case Zero
-            </h1>
+            <div className="flex items-center gap-3.5">
+              <div className="relative size-14 shrink-0 overflow-hidden rounded-sm border border-primary/50 bg-black shadow-[0_0_24px_oklch(0.78_0.14_205_/_24%)] sm:size-16">
+                <Image
+                  src="/assets/aistudio/mm_87e4f97e.jpeg"
+                  alt="Case Zero emblem"
+                  fill
+                  sizes="64px"
+                  className="object-cover"
+                  priority
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <p className="font-display text-[11px] font-medium tracking-[0.24em] text-primary">
+                  Cyber-Noir Detective Anthology · 2087
+                </p>
+                <h1 className="font-display text-4xl font-bold leading-[1.05] tracking-tight text-foreground text-balance sm:text-5xl">
+                  Case Zero
+                </h1>
+              </div>
+            </div>
             <p className="max-w-sm text-sm leading-relaxed text-foreground/85 sm:text-base">
               Step into Precinct 9 and take on unsolved crimes across a neon-soaked city. Gather evidence, connect clues on the board, test alibis, and interrogate suspects who remember every discovery you make.
             </p>

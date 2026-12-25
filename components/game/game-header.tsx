@@ -1,7 +1,8 @@
 'use client'
 
+import Image from 'next/image'
 import { useEffect, useState } from 'react'
-import { BookOpen, Cloud, Fingerprint, HelpCircle, Layers, Lightbulb, Loader2, LogOut, SkipForward, Zap, ZapOff } from 'lucide-react'
+import { BookOpen, Cloud, HelpCircle, Layers, Lightbulb, Loader2, LogOut, SkipForward, Zap, ZapOff } from 'lucide-react'
 import { DIFFICULTY_CONFIG } from '@/lib/case-data'
 import { ambientNoir, type AmbientSnapshot } from '@/lib/audio/ambient'
 import { cn } from '@/lib/utils'
@@ -53,8 +54,15 @@ export function GameHeader() {
           title="Return to title screen"
           className="flex items-center gap-2 rounded-sm transition-opacity hover:opacity-85"
         >
-          <span className="flex size-8 items-center justify-center rounded-sm border border-primary/60 text-primary">
-            <Fingerprint className="size-5" aria-hidden="true" />
+          <span className="relative size-8 shrink-0 overflow-hidden rounded-sm border border-primary/60 bg-black">
+            <Image
+              src="/assets/aistudio/mm_87e4f97e.jpeg"
+              alt=""
+              fill
+              sizes="32px"
+              className="object-cover"
+              priority
+            />
           </span>
           <span className="font-display text-lg font-bold uppercase tracking-wider">Case Zero</span>
         </button>

@@ -23,14 +23,23 @@ export const metadata: Metadata = {
     title: 'CASE ZERO — Cyber Noir Detective',
     description:
       'Become a detective. Examine evidence, interrogate AI-driven suspects who might be lying, and solve the murder of Dr. Silas Kade.',
+    images: [
+      {
+        url: '/assets/aistudio/mm_87e4f97e.jpeg',
+        width: 1254,
+        height: 1254,
+        alt: 'Case Zero icon',
+      },
+    ],
   },
   icons: {
     icon: [
-      { url: '/icon-light-32x32.png', media: '(prefers-color-scheme: light)' },
-      { url: '/icon-dark-32x32.png', media: '(prefers-color-scheme: dark)' },
-      { url: '/icon.svg', type: 'image/svg+xml' },
+      { url: '/assets/aistudio/mm_87e4f97e.jpeg', type: 'image/jpeg', sizes: '1254x1254' },
     ],
-    apple: '/apple-icon.png',
+    shortcut: '/assets/aistudio/mm_87e4f97e.jpeg',
+    apple: [
+      { url: '/assets/aistudio/mm_87e4f97e.jpeg', type: 'image/jpeg', sizes: '1254x1254' },
+    ],
   },
 }
 
