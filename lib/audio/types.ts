@@ -92,9 +92,17 @@ export interface AudioAdapter {
   getStatus(): AudioPlaybackStatus
 }
 
+export type SpeechInputCallbacks = {
+  onError?: (message: string) => void
+  onEnd?: () => void
+}
+
 export interface SpeechInputAdapter {
   readonly enabled: boolean
-  startListening(onTranscript: (text: string, isFinal: boolean) => void): Promise<void>
+  startListening(
+    onTranscript: (text: string, isFinal: boolean) => void,
+    callbacks?: SpeechInputCallbacks,
+  ): Promise<void>
   stopListening(): Promise<void>
   getStatus(): SpeechInputStatus
 }

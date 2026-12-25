@@ -4,6 +4,7 @@ import type {
   EmotionTag,
   GeminiVoiceName,
   SpeechInputAdapter,
+  SpeechInputCallbacks,
   SpeechInputStatus,
   VoiceGender,
   VoiceProfile,
@@ -851,6 +852,24 @@ class CaseZeroAudioAdapter implements AudioAdapter {
   }
 }
 
+function mapSpeechError(code?: string): string {
+  switch (code) {
+    case 'not-allowed':
+    case 'service-not-allowed':
+      return 'Microphone permission was denied or blocked in this window. Allow microphone access in browser settings and try again.'
+    case 'audio-capture':
+      return 'No working microphone was found on this device.'
+    case 'no-speech':
+      return 'No speech detected. Tap the mic and speak clearly.'
+    case 'network':
+      return 'Speech recognition network error. Check your connection and try again.'
+    case 'aborted':
+      return ''
+    default:
+      return 'Voice input could not start. Please try again or type your question.'
+  }
+}
+
 /**
  * Tier 1 Web Speech Recognition adapter for spoken player questions.
  */
@@ -862,12 +881,41 @@ class WebSpeechInputAdapter implements SpeechInputAdapter {
     return getSpeechRecognitionCtor() !== null
   }
 
-  async startListening(onTranscript: (text: string, isFinal: boolean) => void) {
+  async startListening(
+    onTranscript: (text: string, isFinal: boolean) => void,
+    callbacks?: SpeechInputCallbacks,
+  ) {
     const Ctor = getSpeechRecognitionCtor()
     if (!Ctor) {
       this.status = 'unavailable'
+      callbacks?.onError?.('Speech recognition is unavailable in this browser.')
+      callbacks?.onEnd?.()
       return
     }
+
+    // Trigger/verify explicit microphone permission first when supported so permission prompts
+    // and blocked-frame errors surface clearly before starting recognition.
+    if (typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+        stream.getTracks().forEach((track) => track.stop())
+      } catch (err) {
+        this.status = 'error'
+        const name = err instanceof Error ? err.name : ''
+        const message =
+          name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError'
+            ? 'Microphone permission was blocked. Allow microphone access in your browser/site settings and try again.'
+            : name === 'NotFoundError' || name === 'DevicesNotFoundError'
+              ? 'No microphone was detected on this device.'
+              : name === 'NotReadableError' || name === 'TrackStartError'
+                ? 'Microphone is busy or in use by another app.'
+                : 'Unable to access the microphone right now.'
+        callbacks?.onError?.(message)
+        callbacks?.onEnd?.()
+        return
+      }
+    }
+
     this.recognition?.stop()
     const rec = new Ctor()
     rec.continuous = false
@@ -885,18 +933,29 @@ class WebSpeechInputAdapter implements SpeechInputAdapter {
       onTranscript(full.trim(), isFinal)
     }
 
-    rec.onerror = () => {
+    rec.onerror = (ev) => {
       this.status = 'error'
       this.recognition = null
+      const msg = mapSpeechError(ev?.error)
+      if (msg) callbacks?.onError?.(msg)
+      callbacks?.onEnd?.()
     }
 
     rec.onend = () => {
       this.status = 'idle'
       this.recognition = null
+      callbacks?.onEnd?.()
     }
 
     this.recognition = rec
-    rec.start()
+    try {
+      rec.start()
+    } catch {
+      this.status = 'error'
+      this.recognition = null
+      callbacks?.onError?.('Unable to start microphone listening. Try again or type your question.')
+      callbacks?.onEnd?.()
+    }
   }
 
   async stopListening() {

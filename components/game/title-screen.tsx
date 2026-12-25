@@ -191,9 +191,9 @@ export function TitleScreen() {
           <button
             type="button"
             onClick={() => dispatch({ type: 'setCreditsOpen', open: true })}
-            className="font-display text-[11px] uppercase tracking-[0.2em] text-foreground/80 underline-offset-4 transition-colors hover:text-primary hover:underline"
+            className="rounded-sm border border-primary/40 bg-background/60 px-3 py-1.5 font-display text-[11px] font-semibold uppercase tracking-[0.18em] text-primary backdrop-blur-sm transition-colors hover:border-primary hover:bg-primary/15"
           >
-            Credits
+            End Credits
           </button>
         </div>
       </footer>

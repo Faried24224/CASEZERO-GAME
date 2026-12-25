@@ -76,6 +76,7 @@ function ChatWindow({ characterId }: { characterId: string }) {
   const [showEvidenceTray, setShowEvidenceTray] = useState(false)
   const [autoSpeak, setAutoSpeak] = useState(false)
   const [listening, setListening] = useState(false)
+  const [micError, setMicError] = useState<string | null>(null)
   const ttsSupported = useSyncExternalStore(
     () => () => {},
     () => audioAdapter.enabled,
@@ -233,14 +234,26 @@ function ChatWindow({ characterId }: { characterId: string }) {
       return
     }
     audioAdapter.stop()
+    setMicError(null)
     setListening(true)
-    await speechInputAdapter.startListening((transcript, isFinal) => {
-      setInput(transcript)
-      if (isFinal) {
-        setListening(false)
-        inputRef.current?.focus()
-      }
-    })
+    await speechInputAdapter.startListening(
+      (transcript, isFinal) => {
+        setInput(transcript)
+        if (isFinal) {
+          setListening(false)
+          inputRef.current?.focus()
+        }
+      },
+      {
+        onError: (msg) => {
+          setMicError(msg)
+          setListening(false)
+        },
+        onEnd: () => {
+          setListening(false)
+        },
+      },
+    )
   }
 
   const saveStatement = (msgId: string, text: string) => {
@@ -305,7 +318,7 @@ function ChatWindow({ characterId }: { characterId: string }) {
             ttsSupported
               ? audioStatus.muted
                 ? 'Unmute character voice'
-                : `Mute character voice (${voiceProfile.label})`
+                : 'Mute character voice'
               : 'Browser voice playback unavailable'
           }
           aria-label={audioStatus.muted ? 'Unmute character voice' : 'Mute character voice'}
@@ -502,40 +515,44 @@ function ChatWindow({ characterId }: { characterId: string }) {
       )}
 
       {/* Voice status & subtitle bar */}
-      <div className="border-t border-border/60 bg-background/50 px-3 py-1.5 text-[10px]">
-        {activeSubtitle ? (
-          <div className="flex flex-col gap-1">
-            <p className="line-clamp-2 italic text-foreground">&ldquo;{activeSubtitle}&rdquo;</p>
-            <div className="h-0.5 w-full overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-full bg-primary transition-all duration-150"
-                style={{ width: `${Math.max(8, Math.round(audioStatus.progress * 100))}%` }}
-              />
-            </div>
-          </div>
-        ) : (
-          <div className="flex items-center justify-between gap-2 text-muted-foreground">
-            {audioStatus.state === 'error' && audioStatus.error ? (
-              <span className="truncate text-accent">{audioStatus.error}</span>
-            ) : (
-              <span className="truncate">
-                Voice: <span className="text-foreground/80">{voiceProfile.label}</span> ({voiceProfile.defaultEmotion} · Locked Neural Voice)
-              </span>
-            )}
-            {ttsSupported && (
-              <label className="flex shrink-0 cursor-pointer items-center gap-1">
-                <input
-                  type="checkbox"
-                  checked={autoSpeak}
-                  onChange={(e) => setAutoSpeak(e.target.checked)}
-                  className="accent-primary"
+      {(activeSubtitle || micError || (audioStatus.state === 'error' && audioStatus.error) || ttsSupported) && (
+        <div className="border-t border-border/60 bg-background/50 px-3 py-1.5 text-[10px]">
+          {activeSubtitle ? (
+            <div className="flex flex-col gap-1">
+              <p className="line-clamp-2 italic text-foreground">&ldquo;{activeSubtitle}&rdquo;</p>
+              <div className="h-0.5 w-full overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full bg-primary transition-all duration-150"
+                  style={{ width: `${Math.max(8, Math.round(audioStatus.progress * 100))}%` }}
                 />
-                <span>Auto-play</span>
-              </label>
-            )}
-          </div>
-        )}
-      </div>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-2 text-muted-foreground">
+              {micError ? (
+                <span className="truncate text-accent" title={micError}>
+                  {micError}
+                </span>
+              ) : audioStatus.state === 'error' && audioStatus.error ? (
+                <span className="truncate text-accent">{audioStatus.error}</span>
+              ) : (
+                <span />
+              )}
+              {ttsSupported && (
+                <label className="flex shrink-0 cursor-pointer items-center gap-1">
+                  <input
+                    type="checkbox"
+                    checked={autoSpeak}
+                    onChange={(e) => setAutoSpeak(e.target.checked)}
+                    className="accent-primary"
+                  />
+                  <span>Auto-play</span>
+                </label>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       <form onSubmit={submit} className="flex gap-1.5 border-t border-border p-3">
         <button

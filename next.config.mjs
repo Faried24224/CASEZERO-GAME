@@ -7,6 +7,14 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  allowedDevOrigins: [
+    '127.0.0.1',
+    'localhost',
+    '**.localhost',
+    '**.run.app',
+    '**.aistudio.google.com',
+    'aistudio.google.com',
+  ],
 }
 
 export default nextConfig

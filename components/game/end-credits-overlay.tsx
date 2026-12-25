@@ -16,7 +16,7 @@ import {
   ZapOff,
 } from 'lucide-react'
 import { ambientNoir, type AmbientSnapshot } from '@/lib/audio/ambient'
-import { CASE_REGISTRY, careerRankFromTotal, isCaseUnlocked } from '@/lib/cases/registry'
+import { CASE_REGISTRY, careerRankFromTotal, isCaseUnlocked, type CareerRecord } from '@/lib/cases/registry'
 import { cn } from '@/lib/utils'
 import { CityBackdrop } from './city-backdrop'
 import { useGame } from './game-provider'
@@ -50,6 +50,11 @@ function EndCreditsContent() {
     () =>
       typeof window !== 'undefined' &&
       Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches),
+  )
+  const [previewComplete, setPreviewComplete] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('credits') === 'complete',
   )
   const [finished, setFinished] = useState(false)
   const scrollRef = useRef<HTMLDivElement | null>(null)
@@ -117,8 +122,30 @@ function EndCreditsContent() {
 
   if (!creditsOpen) return null
 
-  const overallRank = careerRankFromTotal(career.totalSolved, career.bestScore)
-  const allSolved = career.totalSolved >= CASE_REGISTRY.length
+  const displayCareer: CareerRecord = previewComplete
+    ? {
+        totalSolved: CASE_REGISTRY.length,
+        bestScore: 96,
+        solvedCases: Object.fromEntries(
+          CASE_REGISTRY.map((entry, idx) => [
+            entry.id,
+            {
+              caseId: entry.id,
+              caseNumber: entry.number,
+              title: entry.title,
+              score: [94, 92, 95, 93, 96][idx] ?? 95,
+              rank: 'Lead Inspector',
+              difficulty: 'detective' as const,
+              attempts: 1,
+              solvedAt: entry.date,
+            },
+          ]),
+        ) as CareerRecord['solvedCases'],
+      }
+    : career
+
+  const overallRank = careerRankFromTotal(displayCareer.totalSolved, displayCareer.bestScore)
+  const allSolved = displayCareer.totalSolved >= CASE_REGISTRY.length
 
   const handleReplay = () => {
     const el = scrollRef.current
@@ -132,7 +159,7 @@ function EndCreditsContent() {
       role="dialog"
       aria-modal="true"
       aria-label="Case Zero End Credits and Upcoming Cases"
-      className="fixed inset-0 z-50 flex flex-col justify-between overflow-hidden bg-background"
+      className="fixed inset-0 z-[60] flex flex-col justify-between overflow-hidden bg-background"
     >
       <CityBackdrop active={creditsOpen} />
 
@@ -220,13 +247,13 @@ function EndCreditsContent() {
               <div className="rounded-sm border border-border/80 bg-background/60 p-2.5">
                 <p className="font-display text-[9px] uppercase tracking-widest text-muted-foreground">Solved</p>
                 <p className="mt-0.5 font-display text-base font-bold text-primary">
-                  {career.totalSolved}/{CASE_REGISTRY.length}
+                  {displayCareer.totalSolved}/{CASE_REGISTRY.length}
                 </p>
               </div>
               <div className="rounded-sm border border-border/80 bg-background/60 p-2.5">
                 <p className="font-display text-[9px] uppercase tracking-widest text-muted-foreground">Best</p>
                 <p className="mt-0.5 font-display text-base font-bold text-foreground">
-                  {career.bestScore > 0 ? `${career.bestScore}` : '—'}
+                  {displayCareer.bestScore > 0 ? `${displayCareer.bestScore}` : '—'}
                 </p>
               </div>
               <div className="rounded-sm border border-border/80 bg-background/60 p-2.5">
@@ -240,8 +267,8 @@ function EndCreditsContent() {
             {/* Five-case archive recap */}
             <ul className="mt-1 flex flex-col gap-1.5">
               {CASE_REGISTRY.map((entry) => {
-                const solvedRec = career.solvedCases[entry.id]
-                const unlocked = isCaseUnlocked(entry.id, career)
+                const solvedRec = displayCareer.solvedCases[entry.id]
+                const unlocked = isCaseUnlocked(entry.id, displayCareer)
                 return (
                   <li
                     key={entry.id}
@@ -400,11 +427,24 @@ function EndCreditsContent() {
           </div>
 
           {/* Credits playback bar */}
-          <div className="relative z-20 flex items-center justify-between border-t border-border/80 bg-background/80 px-4 py-2.5 backdrop-blur-sm">
+          <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 border-t border-border/80 bg-background/80 px-4 py-2.5 backdrop-blur-sm">
             <span className="font-display text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
               {finished ? 'Credits Complete' : paused ? 'Scroll Paused' : 'Hover to pause · Auto-scrolling'}
             </span>
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setPreviewComplete((prev) => !prev)}
+                aria-pressed={previewComplete}
+                className={cn(
+                  'rounded-sm border px-2.5 py-1 font-display text-[10px] uppercase tracking-wider transition-colors',
+                  previewComplete
+                    ? 'border-primary bg-primary/20 text-primary'
+                    : 'border-border text-muted-foreground hover:border-primary hover:text-primary',
+                )}
+              >
+                {previewComplete ? 'Showing 5/5' : 'Preview 5/5'}
+              </button>
               <button
                 type="button"
                 onClick={() => {

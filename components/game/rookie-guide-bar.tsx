@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CheckCircle2, ChevronDown, ChevronUp, Circle, Compass, X } from 'lucide-react'
 import { computeRookieGuide, type RookieTaskAction } from '@/lib/cases/rookie-guide'
 import { cn } from '@/lib/utils'
@@ -29,6 +29,27 @@ export function RookieGuideBar() {
     dispatch,
   } = useGame()
   const [expanded, setExpanded] = useState(false)
+  const containerRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    if (!expanded) return
+    const onPointerDown = (e: PointerEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setExpanded(false)
+      }
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setExpanded(false)
+      }
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [expanded])
 
   if (difficulty !== 'rookie') return null
 
@@ -85,7 +106,7 @@ export function RookieGuideBar() {
   const active = guide.currentTask
 
   return (
-    <div className="relative z-20 border-b border-primary/25 bg-card/90 backdrop-blur-sm">
+    <div ref={containerRef} className="relative z-20 border-b border-primary/25 bg-card/90 backdrop-blur-sm">
       {/* Slim active-step strip */}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-4 py-2">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">

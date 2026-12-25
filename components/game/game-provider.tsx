@@ -943,6 +943,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
       } else if (savedSlice) {
         dispatch({ type: 'hydrate', data: savedSlice })
       }
+      const creditsParam = new URLSearchParams(window.location.search).get('credits')
+      if (creditsParam === '1' || creditsParam === 'complete') {
+        dispatch({ type: 'setCreditsOpen', open: true })
+      }
     } catch {
       // Ignore corrupt storage
     } finally {
