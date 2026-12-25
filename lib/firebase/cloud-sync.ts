@@ -2,7 +2,7 @@ import type { AlibiStatus, Difficulty, InvestigationStatus } from '@/lib/case-da
 import type { CaseKey } from '@/lib/cases/types'
 
 export const MAX_DETECTIVE_NAME_LEN = 32
-export const VALID_CASE_KEYS = new Set<string>(['cz-0001', 'cz-0002', 'cz-0003'])
+export const VALID_CASE_KEYS = new Set<string>(['cz-0001', 'cz-0002', 'cz-0003', 'cz-0004', 'cz-0005'])
 const VALID_DIFFICULTIES = new Set<string>(['rookie', 'detective', 'hardboiled'])
 
 export type CloudUserProfilePayload = {

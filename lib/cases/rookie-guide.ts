@@ -140,6 +140,12 @@ export function computeRookieGuide(input: RookieGuideInput): RookieGuideState {
   } else if (caseKey === 'cz-0003') {
     step3Instruction =
       'Inspect the network interruption audio report once discovered to hear what happened during the surveillance blackout.'
+  } else if (caseKey === 'cz-0004') {
+    step3Instruction =
+      'Play back Amara’s intake confession tape and notice what she remembers clearly versus what she leaves blank.'
+  } else if (caseKey === 'cz-0005') {
+    step3Instruction =
+      'Once you unlock Nina Morales’s residence, listen to her encrypted micro-cassette statement carefully.'
   }
 
   const step3: RookieTask = {
@@ -231,9 +237,13 @@ export function computeRookieGuide(input: RookieGuideInput): RookieGuideState {
     step: 8,
     title: 'File your Final Verdict',
     instruction:
-      caseKey === 'cz-0003'
-        ? 'Once your board and alibis align, fill out the Final Verdict on the right. Rookie mode gives unlimited attempts.'
-        : 'Once your evidence and alibis point clearly to what happened, submit the Final Verdict on the right. Rookie mode gives unlimited attempts.',
+      caseKey === 'cz-0005'
+        ? 'Once your network map and leadership records line up, complete the six exposure conclusions on the right. Rookie mode gives unlimited attempts.'
+        : caseKey === 'cz-0004'
+          ? 'Once you test the confession against the forensic clock and access records, fill out the Final Verdict on the right. Rookie mode gives unlimited attempts.'
+          : caseKey === 'cz-0003'
+            ? 'Once your board and alibis align, fill out the Final Verdict on the right. Rookie mode gives unlimited attempts.'
+            : 'Once your evidence and alibis point clearly to what happened, submit the Final Verdict on the right. Rookie mode gives unlimited attempts.',
     completed: solved,
     action: { label: 'Go to Verdict', kind: 'focusVerdict' },
   }

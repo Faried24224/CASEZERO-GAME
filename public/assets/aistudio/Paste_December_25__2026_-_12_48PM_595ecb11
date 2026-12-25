@@ -1,0 +1,610 @@
+CASE ZERO — CASES 04 AND 05 BACKEND IMPLEMENTATION PROMPT
+
+PROJECT-WIDE INSTRUCTIONS
+
+You are implementing two connected cases inside the existing Case Zero
+game. Do not create a separate application or redesign the game.
+
+Before changing code: 1. Inspect the repository and how Cases 01–03 are
+implemented. 2. Identify the existing case data model, evidence system,
+investigation board, interrogation AI, progression, persistence and UI.
+3. Produce a concise implementation plan identifying systems to reuse,
+files likely to change and risks. 4. Wait for approval before making
+modifications if the environment supports a planning stage.
+
+Preserve all existing cases, mechanics, player progress, visual
+identity, deployment configuration and AI integration. Reuse working
+systems instead of duplicating them. Do not introduce unnecessary
+dependencies or paid services. Never expose API keys, canonical
+solutions or hidden character knowledge to the frontend.
+
+Cases 04 and 05 form one connected narrative: - Case 04: A daughter
+confesses to killing her father, but the evidence contradicts her
+confession. - Case 05: The investigation expands to the secret
+organisation connected to the murder.
+
+Use the existing Case Zero visual language and ensure mobile and desktop
+usability.
+
+------------------------------------------------------------------------
+
+CASE 04 — THE DAUGHTER’S CONFESSION
+
+Tagline: She confessed to killing her father. The evidence tells a
+different story.
+
+Genre: Psychological mystery, family secrets, murder investigation and
+conspiracy. Setting: A modern affluent district in Meridian City. Case
+type: Homicide / False confession / Evidence manipulation. Tone:
+Serious, tense, psychologically grounded and investigative.
+
+1. OPENING SCENARIO
+
+Wealthy businessman Richard Adebayo is found dead inside his private
+residence.
+
+His 23-year-old daughter, Amara Adebayo, is found at the scene. She
+immediately tells responding investigators: “I killed my father.”
+
+She repeats the confession during questioning. However, when asked why
+she did it, she cannot provide a coherent motive or reliably reconstruct
+the events.
+
+She remembers arguing with her father, feeling frightened and being
+confused about what happened afterwards. She insists she must have
+killed him.
+
+The physical and digital evidence does not support her account: - The
+estimated time of death conflicts with her stated timeline. - Physical
+evidence indicates another person may have been present. - Details of
+the crime scene contradict parts of her account. - Richard’s final
+communications suggest he was afraid of someone else.
+
+Amara refuses to withdraw her confession. The investigator must
+determine whether she is lying, protecting someone, confused, or
+genuinely believes something that did not happen.
+
+The central question is not simply who killed Richard. It is why his
+daughter is so certain she did it when the evidence points elsewhere.
+
+2. CANONICAL SOLUTION — SECRET, NEVER REVEAL AUTOMATICALLY
+
+The actual murderer is Gabriel Adebayo, Richard’s younger brother and
+Amara’s uncle.
+
+Gabriel and Amara are both members of a secret organisation called The
+Hollow Circle.
+
+Richard discovered Gabriel’s involvement and was preparing to expose the
+organisation and some of its influential members.
+
+Gabriel murdered Richard to prevent the exposure.
+
+Gabriel then manipulated Amara’s emotional vulnerability, trust and
+involvement in the organisation to make her believe she was responsible
+for her father’s death. He exploited the confusion surrounding the
+incident and reinforced her guilt through psychological manipulation and
+pressure.
+
+Amara is not deliberately pretending to confess. She genuinely believes
+she may have killed her father, although objective evidence disproves
+her account.
+
+Gabriel is the murderer. Amara is a cult member who has also been
+manipulated and is a victim of the cover-up.
+
+The player must establish: 1. Amara’s confession is unreliable and
+contradicted by evidence. 2. Richard was preparing to expose The Hollow
+Circle. 3. Gabriel had a motive to silence Richard. 4. Gabriel
+manipulated Amara and the circumstances surrounding the murder. 5.
+Physical and digital evidence places Gabriel at the centre of the crime.
+6. Gabriel is the actual murderer. 7. The murder is connected to a wider
+organisation that remains active.
+
+Do not reveal the canonical solution automatically. The player must earn
+it through investigation.
+
+3. CHARACTERS
+
+Create complete character records containing unique ID, name, age,
+occupation, public biography, appearance, personality, speech style,
+known information, hidden information, motive, alibi, relationships,
+evidence they can discuss, initial claims, lies or omissions, and
+conditions for revealing more information.
+
+AMARA ADEBAYO — 23
+
+University graduate / family heiress. Confessing suspect; member of The
+Hollow Circle.
+
+Amara insists she killed her father. She struggles to explain why and
+cannot reliably reconstruct the events. She is distressed and genuinely
+believes she may be responsible.
+
+Secret: She belongs to The Hollow Circle and has been manipulated by
+Gabriel into accepting responsibility for a crime she did not commit.
+
+Characterisation: intelligent, vulnerable, conflicted, guarded and
+sometimes defensive. Do not portray her as foolish or reduce her entire
+identity to victimisation.
+
+GABRIEL ADEBAYO — 46
+
+Business executive. Actual murderer; Richard’s younger brother.
+
+Gabriel presents himself as a concerned uncle who wants to protect
+Amara. He cooperates with investigators and subtly supports her
+confession.
+
+Secret: He murdered Richard to stop him exposing The Hollow Circle. He
+manipulated Amara’s perception of the incident and helped shape the
+false narrative.
+
+Characterisation: composed, persuasive, socially skilled, calculating
+and patient. His dialogue should be plausible and should not immediately
+reveal his guilt.
+
+RICHARD ADEBAYO — 58
+
+Businessman. Victim.
+
+Richard was respected publicly but had been investigating his brother’s
+secret activities. He was preparing to expose The Hollow Circle. His
+private correspondence, records and relationships should help
+reconstruct his final days.
+
+DR. TENIOLA BAKARE — 39
+
+Forensic consultant. Evidence specialist.
+
+Teniola identifies inconsistencies between Amara’s account and forensic
+findings. She explains what evidence can and cannot establish without
+solving the case for the player.
+
+SAMUEL OKAFOR — 51
+
+Family solicitor. Witness and source of documentary evidence.
+
+Samuel knows about Richard’s recent legal activities and a mysterious
+document Richard was preparing. He is cautious about revealing
+confidential information and must have credible reasons for what he
+discloses.
+
+Add supporting characters only where they improve the investigation.
+Avoid unnecessary suspects.
+
+4. EVIDENCE DATABASE
+
+Create structured evidence records with IDs, title, description,
+discovery location, source, reliability, relevance, related characters,
+unlock conditions and evidence relationships.
+
+-   E01 — Amara’s Confession: records her repeated claim that she killed
+    Richard. It establishes her account, not proof of guilt.
+-   E02 — Forensic Time-of-Death Report: conflicts with the timeline
+    Amara describes.
+-   E03 — Richard’s Private Correspondence: indicates Richard feared
+    someone close to him.
+-   E04 — Family Access Records: helps establish who could enter the
+    residence and when.
+-   E05 — Missing Legal Document: suggests Richard was preparing to
+    expose sensitive information.
+-   E06 — Gabriel’s Contradictory Statement: reveals inconsistencies
+    when compared with verified evidence.
+-   E07 — Hollow Circle Correspondence: connects members of the family
+    to the organisation.
+-   E08 — Financial Transaction Records: reveals suspicious activity
+    linked to the family or organisation.
+-   E09 — Richard’s Encrypted Notes: identifies the threat he was
+    investigating.
+-   E10 — Reconstructed Timeline: combines verified evidence to
+    establish opportunity and sequence of events.
+
+Evidence reliability must be explicit: Unverified, Partially verified,
+Verified or Disputed.
+
+Do not treat a confession, accusation, anonymous message or suspicious
+association as conclusive proof. Distinguish observations, witness
+claims, forensic findings, inferences and conclusions.
+
+5. INVESTIGATION LOCATIONS
+
+Adapt these to the existing location system: - Adebayo Residence —
+primary crime scene. - Richard’s Private Study — correspondence and
+encrypted records. - Family Office — business and financial records. -
+Forensic Examination Room — reports and evidence review. - Family
+Solicitor’s Office — legal documents and witness interview. - Gabriel’s
+Office — records and possible contradictions.
+
+Each location should have meaningful discoverable information. Do not
+make every location a simple click-to-collect screen.
+
+6. INVESTIGATION PROGRESSION
+
+1.  Initial Briefing — establish the death and Amara’s confession.
+2.  Crime Scene Examination — collect and assess physical evidence.
+3.  Confession Review — compare Amara’s account with the timeline.
+4.  Family Interviews — interview Gabriel and other relevant witnesses.
+5.  Documentary Investigation — examine correspondence, legal and
+    financial records.
+6.  Hollow Circle Connection — discover the organisation’s involvement.
+7.  Timeline Reconstruction — establish who had motive and opportunity.
+8.  Gabriel Confrontation — present the evidence.
+9.  Final Verdict — submit the supported conclusion.
+
+Unlocks must depend on meaningful discoveries and the existing game’s
+progression architecture, not a fixed number of clicks.
+
+7. INTERROGATION AI
+
+Use the existing Case Zero interrogation AI and server-side provider.
+
+Amara: - Repeats her confession at the beginning. - Cannot reliably
+explain the motive or sequence. - Becomes uncertain when shown credible
+contradictions. - Gradually distinguishes what she remembers from what
+she has been led to believe. - Must not suddenly confess to being
+manipulated without sufficient evidence and conversational context.
+
+Gabriel: - Presents himself as protective and cooperative. - Supports
+Amara’s confession. - Gives plausible but incomplete answers. - His
+statements become harder to maintain when the player presents specific
+contradictory evidence. - He must not confess merely because the player
+accuses him.
+
+Teniola explains forensic findings and limitations without identifying
+the murderer automatically.
+
+Samuel reveals relevant legal information when the player establishes a
+legitimate investigative connection.
+
+AI CHARACTER RULES: - Characters have separate knowledge boundaries. -
+Characters must not know information they could not reasonably have
+obtained. - Dialogue reflects prior conversations and evidence already
+presented. - AI may generate natural wording but must not alter
+canonical facts. - AI must not invent evidence, locations, motives or
+new perpetrators. - An accusation alone must not unlock a confession. -
+Keep API keys and hidden character secrets server-side. - If the AI
+service fails, preserve player progress and show a recoverable error
+state.
+
+8. DEDUCTION BOARD
+
+Integrate with the existing Case Zero investigation board.
+
+Allow players to connect: - Amara’s confession to the forensic
+timeline. - Richard’s correspondence to his fear of exposure. - Gabriel
+to motive, opportunity and contradictory statements. - The Hollow Circle
+evidence to family relationships. - Documentary and financial evidence
+to the wider conspiracy.
+
+Support correct, incomplete and incorrect theories. Provide subtle
+feedback without automatically revealing the solution.
+
+9. FINAL VERDICT
+
+Evaluate whether the player has established: 1. Why Amara’s confession
+cannot be accepted as proof. 2. Who killed Richard. 3. Gabriel’s motive.
+4. How Gabriel manipulated Amara. 5. How the murder connects to The
+Hollow Circle.
+
+Suggested outcome levels: - COMPLETE RECONSTRUCTION: all key facts are
+supported by evidence. - STRONG INVESTIGATION: Gabriel is correctly
+identified with a supported motive, but some manipulation details remain
+unclear. - PARTIAL TRUTH: the player recognises Amara’s confession is
+unreliable but cannot establish the complete case. - INCORRECT
+CONCLUSION: the player accuses someone without sufficient evidence or
+accepts the false confession.
+
+Do not score based on guessing a name alone. Evaluate evidence and
+deductions.
+
+10. CASE 05 UNLOCK
+
+Upon successful completion of Case 04, unlock Case 05.
+
+The Case 04 ending should show that Gabriel’s arrest does not end the
+investigation. Investigators recover an encrypted archive or another
+credible source pointing to The Hollow Circle.
+
+Preserve Case 04 progress and ensure Case 05 unlock state is stored
+independently and reliably.
+
+------------------------------------------------------------------------
+
+CASE 05 — THE HOLLOW CIRCLE
+
+Tagline: You solved the murder. You haven’t discovered who ordered it.
+
+Genre: Conspiracy thriller, investigative mystery and secret
+organisation. Setting: Meridian City and connected locations. Case type:
+Organised network investigation / Missing witness / Institutional
+corruption. Narrative relationship: Direct sequel to Case 04.
+
+1. OPENING SCENARIO
+
+After Gabriel Adebayo’s arrest, investigators examine an encrypted
+archive recovered from his private records.
+
+The archive contains references to an organisation called The Hollow
+Circle: - Names of suspected members. - Financial records. - Meeting
+references. - Anonymous communications. - References to people who
+appear to have disappeared. - A list of individuals designated as
+liabilities.
+
+One name appears repeatedly, but investigators cannot establish the
+person’s identity.
+
+A former member contacts the authorities and claims the organisation
+knows the investigation has begun.
+
+Before investigators can interview this person, they disappear.
+
+The player is assigned to investigate The Hollow Circle, establish its
+structure and determine who ordered Richard Adebayo’s murder.
+
+2. THE ORGANISATION — DESIGN GUIDANCE
+
+The Hollow Circle is a fictional secret organisation. Its influence
+comes from money, access, manipulation, blackmail, institutional
+connections and secrecy.
+
+It presents different faces to different people. Some recruits believe
+they are joining an exclusive philanthropic or professional brotherhood.
+Others understand that the organisation protects powerful members and
+suppresses threats to its interests.
+
+Do not make every member a cartoon villain or portray the organisation
+as a generic group in robes. Keep the mystery grounded in human motives,
+conflicting loyalties and evidence-based investigation.
+
+The organisation has several layers:
+
+-   RECRUITERS: Identify and attract potential members. Some may
+    genuinely believe the organisation is beneficial.
+-   INITIATES: New members who know little about the organisation’s
+    wider activities.
+-   INNER CIRCLE: Experienced members who understand more of the
+    organisation’s operations and protect its secrets.
+-   ENFORCERS: Members who intimidate witnesses, apply pressure and
+    protect the organisation’s interests.
+-   LEADERSHIP: A concealed group whose identities and authority are not
+    known to most members.
+
+Not every member knows every secret. Some are loyal, some are
+frightened, some are compromised, and some want to leave.
+
+3. CASE 05 OBJECTIVES
+
+The player must investigate and establish: 1. Who founded or currently
+leads The Hollow Circle. 2. What the organisation actually wants. 3. How
+it recruits and controls members. 4. How it has developed connections to
+legitimate institutions. 5. Who ordered or enabled Richard Adebayo’s
+murder. 6. What happened to the missing former member. 7. Which members
+are directly involved in criminal activity and which are merely
+associated. 8. Whether the organisation can be exposed using verifiable
+evidence.
+
+Do not assume every suspected member is guilty. Association is not proof
+of participation in a crime.
+
+4. INVESTIGATION STAGES
+
+1.  Archive Analysis — examine Gabriel’s recovered records.
+2.  Member Identification — identify people referenced in the archive.
+3.  Former Member Search — locate and interview the missing former
+    member.
+4.  Meeting Locations — investigate locations connected to the
+    organisation.
+5.  Financial Connections — trace suspicious transactions and
+    institutional relationships.
+6.  Internal Divisions — uncover disagreements, defections and
+    conflicting motives.
+7.  Leadership Investigation — identify the people directing the
+    organisation.
+8.  Richard’s Murder Connection — establish who ordered, enabled or
+    concealed the murder.
+9.  Exposure Decision — determine what can be proven and what should be
+    reported.
+
+Progression must depend on evidence and meaningful investigative
+actions.
+
+5. SUGGESTED LOCATIONS
+
+Adapt these to the existing location system: - Gabriel’s Evidence
+Archive. - A private members’ club. - A charitable foundation office. -
+A financial records office. - An abandoned meeting property. - A former
+member’s residence. - A legitimate corporate office connected to the
+archive. - An investigative records room.
+
+Each location should reveal only information that logically belongs
+there. Avoid making every location contain a direct clue to the leader.
+
+6. CHARACTER AND SUSPECT DESIGN
+
+Create a cast with varied backgrounds, ages, occupations, motives and
+levels of knowledge. Include: - A former member who wants to leave but
+fears retaliation. - A recruiter who believes the organisation does
+charitable work. - An inner-circle member who knows about the
+cover-ups. - An investigator or analyst who can interpret financial and
+documentary evidence. - A person with institutional access who may be
+compromised. - A concealed leadership figure whose identity must be
+discovered.
+
+For each character define: - Public identity and biography. -
+Personality and speech style. - Relationship to The Hollow Circle. -
+What they know and do not know. - What they believe. - What they hide. -
+Their motives and loyalties. - Their alibi and relevant timeline. -
+Evidence they can discuss. - Conditions for revealing information.
+
+Do not make all members equally informed. Do not make a character
+confess merely because the player accuses them.
+
+7. EVIDENCE SYSTEM
+
+Create structured evidence with IDs, descriptions, sources, reliability,
+locations, related characters, unlock conditions and relationships.
+
+Suggested evidence: - H01 — Encrypted Membership Archive. - H02 —
+Financial Transfer Ledger. - H03 — Anonymous Meeting Schedule. - H04 —
+Former Member’s Recorded Statement. - H05 — Missing Witness Timeline. -
+H06 — Charitable Foundation Records. - H07 — Internal Communications
+Fragment. - H08 — Institutional Access Logs. - H09 — Blackmail or
+Coercion Evidence. - H10 — Leadership Reference. - H11 — Evidence
+Connecting the Organisation to Richard’s Murder. - H12 — Verified
+Network Relationship Map.
+
+These are proposed evidence records. Adapt their details to the final
+story and existing backend. Do not invent unsupported claims or make a
+single document prove the entire conspiracy.
+
+8. AI INTERROGATION AND CHARACTER CONSISTENCY
+
+Use the existing interrogation AI.
+
+Characters should: - Have distinct motives and knowledge boundaries. -
+React differently to evidence. - Remember previous conversations. -
+Reveal information gradually when appropriate. - Distinguish rumours,
+personal knowledge, assumptions and verified facts. - Avoid
+contradicting established canonical events.
+
+The AI must not invent a definitive leader, secret ritual, crime or
+hidden location outside the canonical case data. If a fact is
+intentionally unknown, the AI should preserve that uncertainty.
+
+Do not let the player unlock the entire organisation by asking one broad
+question. Investigation and evidence must matter.
+
+9. NETWORK AND DEDUCTION BOARD
+
+Extend the existing investigation board to represent relationships
+between people, organisations, financial records, locations, events,
+communications and evidence.
+
+Allow players to distinguish: - Confirmed relationships. - Suspected
+relationships. - Disputed relationships. - Relationships disproven by
+evidence.
+
+Do not label every person connected to The Hollow Circle as a criminal.
+The player must establish individual responsibility.
+
+10. FINAL OUTCOMES
+
+FULL EXPOSURE: The player identifies key leadership, establishes the
+organisation’s structure, verifies its connection to Richard’s murder
+and gathers enough evidence to expose major criminal activity.
+
+MAJOR BREAKTHROUGH: The player establishes the organisation’s criminal
+network and several important members but cannot identify all
+leadership.
+
+PARTIAL DISCOVERY: The player uncovers the organisation and some of its
+operations but lacks sufficient evidence to expose its leadership.
+
+INCOMPLETE INVESTIGATION: The player identifies suspicious relationships
+but relies too heavily on assumptions or unverified claims.
+
+The ending should reflect the quality of evidence, not simply the number
+of suspects interviewed. Leave room for a future Case Zero storyline if
+appropriate, but Case 05 must still have a meaningful conclusion.
+
+------------------------------------------------------------------------
+
+SHARED TECHNICAL AND BACKEND REQUIREMENTS
+
+A. REUSE THE EXISTING ARCHITECTURE
+
+Inspect Cases 01–03 and reuse existing systems for case selection and
+unlocking, evidence collection, suspect dossiers, interrogation,
+investigation locations, evidence relationships, case progression, final
+verdicts, player save state and AI integration.
+
+Do not create parallel versions of existing systems unless the current
+architecture genuinely cannot support the new functionality.
+
+B. DATA MODEL
+
+Follow the current project architecture. Extend the case data model to
+support: - Case metadata and unique case IDs. - Characters and hidden
+character knowledge. - Evidence records and reliability. - Locations and
+discovery conditions. - Interrogation context and conversation
+history. - Evidence relationships. - Investigation stages and unlock
+conditions. - Player discoveries and theories. - Final verdicts and
+outcomes. - Case-to-case unlock dependencies.
+
+Cases 04 and 05 must have independent progress records. Completing Case
+04 should unlock Case 05 without resetting or overwriting earlier cases.
+
+C. SECURITY
+
+-   Keep API keys server-side.
+-   Keep canonical solutions and hidden character secrets on the trusted
+    backend.
+-   Do not send the entire hidden case database to the browser.
+-   Validate progression and verdicts on the trusted backend wherever
+    the current architecture permits.
+-   Do not trust client-submitted claims that a player has discovered
+    evidence.
+-   Do not cache sensitive private investigation data indiscriminately.
+
+D. AI BOUNDARIES
+
+The AI is responsible for natural character dialogue and contextual
+responses. It is not the source of truth for the mystery.
+
+Deterministic game logic and canonical case data must control evidence
+existence, authenticity, character knowledge, unlock conditions,
+canonical events and final verdict evaluation.
+
+If AI output conflicts with canonical facts, canonical facts take
+priority.
+
+E. PERSISTENCE AND FAILURE HANDLING
+
+-   Preserve player progress after refresh.
+-   Preserve conversation context appropriately.
+-   Keep Case 04 and Case 05 progress separate.
+-   Handle AI or network failures without corrupting saves.
+-   Ensure an incomplete AI response does not accidentally unlock
+    evidence or a case.
+-   Provide recoverable error states.
+
+F. TESTING
+
+Test: 1. Cases 01–03 still work. 2. Case 04 can be completed through
+evidence-based investigation. 3. Amara’s confession is not treated as
+proof of guilt. 4. Gabriel is discoverable through a coherent evidence
+chain. 5. Amara’s dialogue changes appropriately when relevant evidence
+is presented. 6. Case 05 unlocks only after the required Case 04
+completion condition. 7. Case 05 has independent progress. 8. The Hollow
+Circle members have distinct knowledge boundaries. 9. Evidence and
+relationships are consistent. 10. Final verdicts evaluate reasoning
+rather than guesses. 11. Progress persists after refresh. 12. No API
+keys or hidden solutions leak to the frontend. 13. Mobile and desktop
+layouts remain usable. 14. AI/network failures do not corrupt player
+progress.
+
+G. IMPLEMENTATION WORKFLOW
+
+After repository inspection, provide a plan identifying existing systems
+to reuse, new data and content required, files likely to change, risks
+to existing cases and how Cases 04 and 05 will be tested.
+
+Then implement incrementally: 1. Add Case 04 data and backend logic. 2.
+Test Case 04 and confirm earlier cases remain functional. 3. Add the
+Case 04 completion dependency and Case 05 unlock. 4. Add Case 05 data
+and backend logic. 5. Test the full connected storyline. 6. Report files
+created and modified, systems reused, tests performed, known limitations
+and remaining manual configuration.
+
+Do not claim a feature is complete unless it has actually been
+implemented and tested.
+
+FINAL GOAL
+
+Deliver two connected, playable, evidence-driven Case Zero
+investigations. Case 04 must challenge the player’s trust in a
+confession. Case 05 must expand the mystery into a larger organisation
+without sacrificing realistic investigative logic. Both must fit
+naturally into the existing Case Zero game and preserve all previously
+working cases.

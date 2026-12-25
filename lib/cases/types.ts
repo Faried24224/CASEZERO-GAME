@@ -7,7 +7,7 @@ import type {
 import type { TapeAcousticProfile } from '@/lib/audio/tape-fx'
 import type { VoiceProfile } from '@/lib/audio/types'
 
-export type CaseKey = 'cz-0001' | 'cz-0002' | 'cz-0003'
+export type CaseKey = 'cz-0001' | 'cz-0002' | 'cz-0003' | 'cz-0004' | 'cz-0005'
 
 export type EvidenceReliability = 'Unverified' | 'Partially verified' | 'Verified' | 'Corroborated' | 'Disputed'
 
@@ -142,7 +142,7 @@ export type InvestigationStage = {
 
 export type ConnectionFeedbackRule = {
   pair: [string, string]
-  verdict: 'corroborates' | 'contradicts' | 'leads_to'
+  verdict: 'corroborates' | 'contradicts' | 'leads_to' | 'suspected' | 'disputed' | 'disproven'
   message: string
   corroborationTargets?: string[]
 }

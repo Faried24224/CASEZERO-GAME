@@ -904,7 +904,7 @@ export function TitleScreen() {
 
       {/* Quiet bottom attribution */}
       <footer className="relative z-10 flex items-center justify-between px-6 py-4 text-xs text-foreground/70 sm:px-10">
-        <span>Three active investigations · Case 001, Case 002 &amp; Case 003</span>
+        <span>Five active investigations · Cases 001–005</span>
         <span className="hidden sm:inline">Daily free Inspector hint included</span>
       </footer>
     </div>

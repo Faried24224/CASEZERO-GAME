@@ -1,5 +1,7 @@
 import { isValidCaseKey } from '@/lib/cases'
 import { evaluateCase3Verdict } from '@/lib/cases/cz-0003/secrets'
+import { evaluateCase4Verdict } from '@/lib/cases/cz-0004/secrets'
+import { evaluateCase5Verdict } from '@/lib/cases/cz-0005/secrets'
 import { getCaseSolution } from '@/lib/cases/server'
 
 export async function POST(req: Request) {
@@ -14,6 +16,76 @@ export async function POST(req: Request) {
   const accused = typeof body.accused === 'string' ? body.accused : ''
   const motive = typeof body.motive === 'string' ? body.motive : ''
   const method = typeof body.method === 'string' ? body.method : ''
+
+  if (caseKey === 'cz-0005') {
+    const organisationPurpose =
+      typeof body.organisationPurpose === 'string' ? body.organisationPurpose : ''
+    const missingWitness = typeof body.missingWitness === 'string' ? body.missingWitness : ''
+    const recruiterRole = typeof body.recruiterRole === 'string' ? body.recruiterRole : ''
+
+    if (
+      !accused ||
+      !motive ||
+      !method ||
+      !organisationPurpose ||
+      !missingWitness ||
+      !recruiterRole
+    ) {
+      return Response.json(
+        { error: 'All six Case 05 verdict conclusions are required.' },
+        { status: 400 },
+      )
+    }
+
+    const result = evaluateCase5Verdict({
+      accused,
+      motive,
+      method,
+      organisationPurpose,
+      missingWitness,
+      recruiterRole,
+      discoveredCount: typeof body.discoveredCount === 'number' ? body.discoveredCount : undefined,
+      inspectedCount: typeof body.inspectedCount === 'number' ? body.inspectedCount : undefined,
+      alibisAccurate: typeof body.alibisAccurate === 'number' ? body.alibisAccurate : undefined,
+    })
+
+    return Response.json(result)
+  }
+
+  if (caseKey === 'cz-0004') {
+    const confessionAssessment =
+      typeof body.confessionAssessment === 'string' ? body.confessionAssessment : ''
+    const manipulation = typeof body.manipulation === 'string' ? body.manipulation : ''
+    const circleLink = typeof body.circleLink === 'string' ? body.circleLink : ''
+
+    if (
+      !accused ||
+      !motive ||
+      !method ||
+      !confessionAssessment ||
+      !manipulation ||
+      !circleLink
+    ) {
+      return Response.json(
+        { error: 'All six Case 04 verdict conclusions are required.' },
+        { status: 400 },
+      )
+    }
+
+    const result = evaluateCase4Verdict({
+      accused,
+      motive,
+      method,
+      confessionAssessment,
+      manipulation,
+      circleLink,
+      discoveredCount: typeof body.discoveredCount === 'number' ? body.discoveredCount : undefined,
+      inspectedCount: typeof body.inspectedCount === 'number' ? body.inspectedCount : undefined,
+      alibisAccurate: typeof body.alibisAccurate === 'number' ? body.alibisAccurate : undefined,
+    })
+
+    return Response.json(result)
+  }
 
   if (caseKey === 'cz-0003') {
     const passenger = typeof body.passenger === 'string' ? body.passenger : ''

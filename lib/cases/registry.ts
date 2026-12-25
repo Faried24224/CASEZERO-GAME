@@ -1,6 +1,6 @@
 import { CASE_DATE, CASE_FILE, type Difficulty } from '@/lib/case-data'
 
-export type CaseId = 'cz-0001' | 'cz-0002' | 'cz-0003'
+export type CaseId = 'cz-0001' | 'cz-0002' | 'cz-0003' | 'cz-0004' | 'cz-0005'
 
 export type CaseRegistryEntry = {
   id: CaseId
@@ -10,6 +10,7 @@ export type CaseRegistryEntry = {
   tagline: string
   status: 'active' | 'coming_soon'
   thumbnail?: string
+  requiresSolved?: CaseId
 }
 
 export const CASE_REGISTRY: CaseRegistryEntry[] = [
@@ -39,6 +40,25 @@ export const CASE_REGISTRY: CaseRegistryEntry[] = [
     tagline: 'Someone boarded. No one remembers who.',
     status: 'active',
     thumbnail: '/case/case3-cover.jpg',
+  },
+  {
+    id: 'cz-0004',
+    number: 'CZ-0004',
+    title: "The Daughter's Confession",
+    date: '2087-12-18',
+    tagline: 'She confessed to killing her father. The evidence tells a different story.',
+    status: 'active',
+    thumbnail: '/case/case4-cover.jpg',
+  },
+  {
+    id: 'cz-0005',
+    number: 'CZ-0005',
+    title: 'The Hollow Circle',
+    date: '2087-12-26',
+    tagline: "You solved the murder. You haven't discovered who ordered it.",
+    status: 'active',
+    thumbnail: '/case/case5-cover.jpg',
+    requiresSolved: 'cz-0004',
   },
 ]
 
@@ -114,7 +134,15 @@ export function saveSolvedCase(record: SolvedCaseRecord): CareerRecord {
   return next
 }
 
+export function isCaseUnlocked(caseId: CaseId, career: CareerRecord): boolean {
+  const entry = CASE_REGISTRY.find((c) => c.id === caseId)
+  if (!entry?.requiresSolved) return true
+  return Boolean(career.solvedCases[entry.requiresSolved])
+}
+
 export function careerRankFromTotal(totalSolved: number, bestScore: number): string {
+  if (totalSolved >= 5 && bestScore >= 90) return 'Director of Precinct 9'
+  if (totalSolved >= 4 && bestScore >= 90) return 'Deputy Commissioner'
   if (totalSolved >= 3 && bestScore >= 90) return 'Commissioner of Precinct 9'
   if (totalSolved >= 2 && bestScore >= 90) return 'Chief Inspector'
   if (totalSolved >= 1 && bestScore >= 90) return 'Lead Inspector'

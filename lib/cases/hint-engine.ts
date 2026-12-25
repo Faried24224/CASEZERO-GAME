@@ -36,7 +36,11 @@ export function loadDailyHintState(): DailyHintRecord {
       used: Boolean(parsed.used),
       hintText: typeof parsed.hintText === 'string' ? parsed.hintText : null,
       caseKey:
-        parsed.caseKey === 'cz-0001' || parsed.caseKey === 'cz-0002' || parsed.caseKey === 'cz-0003'
+        parsed.caseKey === 'cz-0001' ||
+        parsed.caseKey === 'cz-0002' ||
+        parsed.caseKey === 'cz-0003' ||
+        parsed.caseKey === 'cz-0004' ||
+        parsed.caseKey === 'cz-0005'
           ? parsed.caseKey
           : null,
     }
@@ -85,6 +89,12 @@ export function computeInspectorHint(params: {
     return !req || req.requiredClues.every((cid) => discovered.includes(cid))
   })
   if (unexploredUnlockedLoc) {
+    if (bundle.id === 'cz-0005') {
+      return `Rourke taps the Hollow Circle dossier map: "Keep digging, Detective. Sweep ${unexploredUnlockedLoc.name} next — ${unexploredUnlockedLoc.description.toLowerCase()} Remember: don't confuse association with criminal orders."`
+    }
+    if (bundle.id === 'cz-0004') {
+      return `Rourke slides the residence sketch toward you: "Don't settle for an easy confession, Detective. Sweep ${unexploredUnlockedLoc.name} next — ${unexploredUnlockedLoc.description.toLowerCase()} Check the clocks before believing anyone's guilt."`
+    }
     if (bundle.id === 'cz-0003') {
       return `Rourke taps the transit schematic: "Stop circling Halcyon Central, Detective. Sweep ${unexploredUnlockedLoc.name} next — ${unexploredUnlockedLoc.description.toLowerCase()} Compare telemetry before pressing the suspects again."`
     }
@@ -127,6 +137,12 @@ export function computeInspectorHint(params: {
   }
 
   // 5. All major leads explored — give a sharp closing deduction nudge without naming the culprit
+  if (bundle.id === 'cz-0005') {
+    return `Rourke leans over the network chart: "Every room is cleared, Detective. Separate three facts before filing: which layer actually authorized Richard's silencing, whether the former member vanished alive or worse, and who genuinely believed the charitable front."`
+  }
+  if (bundle.id === 'cz-0004') {
+    return `Rourke taps the forensic clock: "You have the full residence record on your board, Detective. Ask three questions: can Amara's 20:40 confession match the 21:41 flatline, whose badge re-entered after 21:20, and what did Richard plan to expose?"`
+  }
   if (bundle.id === 'cz-0003') {
     return `Rourke sets his transit pass down: "You have the full Line 9 record on your board, Detective. Trace three questions: who could order an authority-wide camera blackout, whose deleted archive matches a silver briefcase, and which maintenance technician had hatch access during that two-minute window."`
   }
@@ -141,6 +157,28 @@ export function getInspectorBriefingIntro(caseKey: CaseKey): {
   briefingLines: string[]
   suspectLeadNote: string
 } {
+  if (caseKey === 'cz-0005') {
+    return {
+      headline: 'Precinct 9 Taskforce Briefing — The Hollow Circle',
+      briefingLines: [
+        'Good to have you back, Detective. Solving Richard Adebayo’s murder cracked open something much bigger than one family.',
+        'The encrypted archive seized from Gabriel’s records outlines a layered network called The Hollow Circle — recruiters, inner-circle fixers, coerced officials, slush accounts, and one unidentified authority referred to only as “The Trustee.”',
+        'A former member called us hours ago warning leadership knows we started looking, then vanished before we could sit down with her. Don’t confuse association with guilt — prove who gave the order and separate every layer on hard evidence.',
+      ],
+      suspectLeadNote: 'Network Figures, Witnesses & Taskforce Analyst Logged',
+    }
+  }
+  if (caseKey === 'cz-0004') {
+    return {
+      headline: 'Precinct 9 Intake Briefing — Adebayo Residence',
+      briefingLines: [
+        'Listen closely, Detective. Prominent businessman Richard Adebayo was just found dead inside his private study in Ridgecrest.',
+        'His 23-year-old daughter, Amara, met patrol at the door and immediately confessed: “I killed my father.” Case closed? Not even close — she can’t explain why she did it, her memory has massive gaps, and the forensic clock doesn’t line up with her story.',
+        'Treat that confession as a lead, not a verdict. Check the residence access logs, talk to Dr. Bakare at the lab, and find out what Richard was preparing to expose before tonight.',
+      ],
+      suspectLeadNote: 'Family Members, Solicitor & Forensic Specialist Logged',
+    }
+  }
   if (caseKey === 'cz-0003') {
     return {
       headline: 'Precinct 9 Intake Briefing — Helix Metro Line 9',

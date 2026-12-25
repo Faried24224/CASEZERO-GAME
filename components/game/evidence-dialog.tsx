@@ -315,6 +315,20 @@ function AudioForensicsLab({ forensics }: { forensics: AudioForensicsMeta }) {
         voice: 'Sadachbia',
         style: 'Sharp, articulate young adult male engineer speaking under quiet tension.',
       }
+    } else if (upper.includes('AMARA')) {
+      gender = 'female'
+      spec = {
+        cacheId: 'casezero-amara',
+        voice: 'Kore',
+        style: 'Young 23-year-old intelligent Nigerian woman carrying grief, confusion, and strained defensive tension.',
+      }
+    } else if (upper.includes('NINA')) {
+      gender = 'female'
+      spec = {
+        cacheId: 'casezero-nina',
+        voice: 'Aoede',
+        style: 'Young urgent former compliance clerk speaking rapidly with hushed vigilance and honest resolve.',
+      }
     } else if (upper.includes('SYSTEM:')) {
       spec = {
         cacheId: 'tape-system',
@@ -326,7 +340,7 @@ function AudioForensicsLab({ forensics }: { forensics: AudioForensicsMeta }) {
     // Remove timestamps/bracket tags and speaker prefixes so voice acts only the spoken words
     const strippedBrackets = rawLine.replace(/\[[^\]]+\]/g, ' ').trim()
     const withoutPrefix = strippedBrackets
-      .replace(/^(RAW ARCHIVE|VOCODER TEST|NOAH|ELIAS\(\?\)|ELIAS|KADE|MARA VOSS|ORIN|DAMILOLA|TOLUWANI|ADRIAN|FEMALE VOICE|SYSTEM|CARRIER)\s*(\([^)]*\))?\s*:\s*/i, '')
+      .replace(/^(RAW ARCHIVE|VOCODER TEST|NOAH|ELIAS\(\?\)|ELIAS|KADE|MARA VOSS|ORIN|DAMILOLA|TOLUWANI|ADRIAN|AMARA|NINA|FEMALE VOICE|SYSTEM|CARRIER)\s*(\([^)]*\))?\s*:\s*/i, '')
       .replace(/^Note:\s*/i, '')
       .replace(/^["“]|["”]$/g, '')
       .replace(/\s+/g, ' ')

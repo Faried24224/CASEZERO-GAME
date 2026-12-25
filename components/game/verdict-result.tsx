@@ -10,7 +10,8 @@ import { Modal } from './modal'
 
 export type VerdictResponse = {
   solved: boolean
-  endingTier?: 'PERFECT INVESTIGATION' | 'SUCCESSFUL INVESTIGATION' | 'PARTIAL TRUTH' | 'FAILED INVESTIGATION'
+  endingTier?: string
+  unlocksCase?: string | null
   checks: Record<string, boolean>
   reveal: string | null
   feedbackSummary?: string
@@ -110,8 +111,10 @@ export function VerdictResult({
         : 'Warrant Rejected'
 
   const nextCaseNote = nextCase
-    ? `Click Next Case below to begin Insp. Rourke’s briefing for ${nextCase.number}: ${nextCase.title}.`
-    : 'All three Precinct 9 active case files are now documented in your career ledger.'
+    ? result.unlocksCase === nextCase.id
+      ? `${nextCase.number}: ${nextCase.title} is now UNLOCKED. Click Next Case below to follow the encrypted archive.`
+      : `Click Next Case below to begin Insp. Rourke’s briefing for ${nextCase.number}: ${nextCase.title}.`
+    : 'All five Precinct 9 active case files are now documented in your career ledger.'
 
   const verdictLabelFor = (k: string): string => {
     if (k === 'accused' || k === 'motive' || k === 'method') {
@@ -199,7 +202,9 @@ export function VerdictResult({
                 }}
                 className="flex items-center gap-2 rounded-sm bg-primary px-5 py-2.5 font-display text-xs font-bold uppercase tracking-[0.2em] text-primary-foreground transition-opacity hover:opacity-90"
               >
-                Next Case: {nextCase.number}
+                {result.unlocksCase === nextCase.id
+                  ? `Open Unlocked ${nextCase.number}`
+                  : `Next Case: ${nextCase.number}`}
                 <ArrowRight className="size-4" aria-hidden="true" />
               </button>
             ) : (

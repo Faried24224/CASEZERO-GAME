@@ -2,10 +2,10 @@
 
 import Image from 'next/image'
 import { useState } from 'react'
-import { Award, CheckCircle2, Shield, ShieldAlert, Sparkles } from 'lucide-react'
+import { Award, CheckCircle2, Lock, Shield, ShieldAlert, Sparkles } from 'lucide-react'
 import { DIFFICULTY_CONFIG, DIFFICULTY_ORDER, type Difficulty } from '@/lib/case-data'
 import { CASE_LIST, getCaseBundle } from '@/lib/cases'
-import { careerRankFromTotal } from '@/lib/cases/registry'
+import { CASE_REGISTRY, careerRankFromTotal, isCaseUnlocked } from '@/lib/cases/registry'
 import type { CaseKey } from '@/lib/cases/types'
 import { cn } from '@/lib/utils'
 import { useGame } from './game-provider'
@@ -47,6 +47,11 @@ export function IntroOverlay() {
     }
     if (!Number.isFinite(parsedAge) || parsedAge < 13 || parsedAge > 120) {
       setError('Enter a valid age between 13 and 120.')
+      return
+    }
+
+    if (!isCaseUnlocked(selectedCase, career)) {
+      setError('Complete Case 04 (The Daughter’s Confession) to unlock Case 05.')
       return
     }
 
@@ -98,18 +103,32 @@ export function IntroOverlay() {
             </p>
             {CASE_LIST.map((entry) => {
               const solved = career.solvedCases[entry.id]
+              const unlocked = isCaseUnlocked(entry.id, career)
+              const regEntry = CASE_REGISTRY.find((r) => r.id === entry.id)
               const isSelected = selectedCase === entry.id
               return (
                 <button
                   key={entry.id}
                   type="button"
-                  onClick={() => setSelectedCase(entry.id)}
+                  disabled={!unlocked}
+                  onClick={() => {
+                    if (!unlocked) return
+                    setError(null)
+                    setSelectedCase(entry.id)
+                  }}
                   aria-pressed={isSelected}
+                  title={
+                    !unlocked && regEntry?.requiresSolved
+                      ? `Complete ${regEntry.requiresSolved.toUpperCase()} to unlock this investigation.`
+                      : undefined
+                  }
                   className={cn(
                     'flex w-full items-start justify-between gap-2 rounded-sm border px-2.5 py-2 text-left text-xs transition-colors',
-                    isSelected
-                      ? 'border-primary bg-primary/15 text-foreground'
-                      : 'border-border bg-muted/30 text-muted-foreground hover:border-primary/50 hover:text-foreground',
+                    !unlocked
+                      ? 'cursor-not-allowed border-border/50 bg-muted/15 text-muted-foreground/60 opacity-75'
+                      : isSelected
+                        ? 'border-primary bg-primary/15 text-foreground'
+                        : 'border-border bg-muted/30 text-muted-foreground hover:border-primary/50 hover:text-foreground',
                   )}
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
@@ -119,23 +138,35 @@ export function IntroOverlay() {
                         alt={`${entry.title} preview`}
                         fill
                         sizes="56px"
-                        className="object-cover"
+                        className={cn('object-cover', !unlocked && 'grayscale opacity-50')}
                       />
                     </div>
                     <div className="min-w-0">
                       <p className="flex items-center gap-1.5 font-display text-[10px] font-bold uppercase tracking-wider">
-                        {solved && <CheckCircle2 className="size-3 shrink-0 text-primary" aria-hidden="true" />}
-                        <span className={isSelected ? 'text-primary' : undefined}>{entry.number}</span>
+                        {solved ? (
+                          <CheckCircle2 className="size-3 shrink-0 text-primary" aria-hidden="true" />
+                        ) : !unlocked ? (
+                          <Lock className="size-3 shrink-0 text-accent/80" aria-hidden="true" />
+                        ) : null}
+                        <span className={isSelected && unlocked ? 'text-primary' : undefined}>{entry.number}</span>
                       </p>
                       <p className="truncate text-[11px] font-semibold text-foreground">{entry.title}</p>
-                      <p className="line-clamp-1 text-[10px] text-muted-foreground">{entry.tagline}</p>
+                      <p className="line-clamp-1 text-[10px] text-muted-foreground">
+                        {!unlocked
+                          ? `Locked · Solve ${regEntry?.requiresSolved?.toUpperCase() ?? 'prior case'} first`
+                          : entry.tagline}
+                      </p>
                     </div>
                   </div>
-                  {solved && (
+                  {solved ? (
                     <span className="shrink-0 font-mono text-[10px] text-primary">
                       {solved.score}/100
                     </span>
-                  )}
+                  ) : !unlocked ? (
+                    <span className="shrink-0 font-display text-[9px] uppercase tracking-wider text-accent/80">
+                      Locked
+                    </span>
+                  ) : null}
                 </button>
               )
             })}
@@ -266,11 +297,15 @@ export function IntroOverlay() {
 
           <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-1">
             <span className="text-[11px] text-muted-foreground">
-              {selectedCase === 'cz-0003'
-                ? '8-stage progression, evidence reliability grading, and secret transit cover-up.'
-                : selectedCase === 'cz-0002'
-                  ? 'Audio forensics, reversed tapes, and signal reconstruction unlocked.'
-                  : 'Explore, confront suspects, connect strings, issue the warrant.'}
+              {selectedCase === 'cz-0005'
+                ? '9-stage conspiracy map, layered knowledge boundaries, and network responsibility analysis.'
+                : selectedCase === 'cz-0004'
+                  ? 'False confession review, 9-stage progression, and unlocks Case 05 upon solving.'
+                  : selectedCase === 'cz-0003'
+                    ? '8-stage progression, evidence reliability grading, and secret transit cover-up.'
+                    : selectedCase === 'cz-0002'
+                      ? 'Audio forensics, reversed tapes, and signal reconstruction unlocked.'
+                      : 'Explore, confront suspects, connect strings, issue the warrant.'}
             </span>
             <button
               type="submit"

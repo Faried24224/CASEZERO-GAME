@@ -20,6 +20,7 @@ import type {
 } from '@/lib/cases/types'
 import {
   emptyCareerRecord,
+  isCaseUnlocked,
   loadCareerRecord,
   saveSolvedCase,
   type CareerRecord,
@@ -526,6 +527,12 @@ function reducer(state: State, action: Action): State {
 
   switch (action.type) {
     case 'switchCase': {
+      if (!isCaseUnlocked(action.caseKey, state.career)) {
+        return {
+          ...state,
+          discoveryNotice: 'Case 05 is locked. Complete Case 04: The Daughter’s Confession first.',
+        }
+      }
       const targetBundle = getCaseBundle(action.caseKey)
       const fresh = initialStateForCase(action.caseKey, state.caseId + 1, state.playerProfile, state.career)
       const hydrated = action.hydrated ? hydrateState(fresh, action.hydrated) : fresh
@@ -1056,7 +1063,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         dispatch({ type: 'hydrateProfile', profile: resolvedProfile })
       }
 
-      const keys: CaseKey[] = ['cz-0001', 'cz-0002', 'cz-0003']
+      const keys: CaseKey[] = ['cz-0001', 'cz-0002', 'cz-0003', 'cz-0004', 'cz-0005']
       for (const k of keys) {
         const cloudSave = cloud.saves[k]
         if (!cloudSave) continue
