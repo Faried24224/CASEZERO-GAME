@@ -442,9 +442,8 @@ export function TitleScreen() {
   const [ambientOn, setAmbientOn] = useState(false)
 
   useEffect(() => {
-    if (!showTitle) return
-    setAmbientOn(ambientNoir.isPlaying)
-  }, [showTitle])
+    return ambientNoir.subscribe(setAmbientOn)
+  }, [])
 
   useEffect(() => {
     if (!showTitle) return

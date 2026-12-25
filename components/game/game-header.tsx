@@ -8,8 +8,6 @@ import { cn } from '@/lib/utils'
 import { useGame } from './game-provider'
 import { resetChats } from './chat-store'
 
-const AMBIENT_PREF_KEY = 'casezero:ambient:v1'
-
 export function GameHeader() {
   const {
     activeCase,
@@ -27,27 +25,16 @@ export function GameHeader() {
   const [ambientOn, setAmbientOn] = useState(false)
 
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(AMBIENT_PREF_KEY)
-      if (saved === 'on' && ambientNoir.start()) {
-        setAmbientOn(true)
-      }
-    } catch {
-      // ignore
-    }
+    const unsub = ambientNoir.subscribe(setAmbientOn)
+    ambientNoir.restoreSaved()
     return () => {
-      ambientNoir.stop()
+      unsub()
+      ambientNoir.stop(false)
     }
   }, [])
 
   const toggleAmbient = () => {
-    const playing = ambientNoir.toggle()
-    setAmbientOn(playing)
-    try {
-      window.localStorage.setItem(AMBIENT_PREF_KEY, playing ? 'on' : 'off')
-    } catch {
-      // ignore
-    }
+    ambientNoir.toggle()
   }
 
   const flaggedCount = statements.filter((s) => s.flaggedContradiction).length
@@ -96,7 +83,7 @@ export function GameHeader() {
         <button
           type="button"
           onClick={() => dispatch({ type: 'openCaseSelector' })}
-          title="Switch between Case 001 and Case 002"
+          title="Browse and switch Precinct 9 case files"
           className="flex items-center gap-1 rounded-sm border border-border px-2.5 py-1.5 font-display text-xs font-semibold uppercase tracking-wider text-foreground transition-colors hover:border-primary/60 hover:text-primary"
         >
           <Layers className="size-3.5" aria-hidden="true" />

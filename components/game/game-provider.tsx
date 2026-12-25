@@ -397,16 +397,21 @@ function reducer(state: State, action: Action): State {
 
   switch (action.type) {
     case 'switchCase': {
+      const targetBundle = getCaseBundle(action.caseKey)
       const fresh = initialStateForCase(action.caseKey, state.caseId + 1, state.playerProfile, state.career)
       const hydrated = action.hydrated ? hydrateState(fresh, action.hydrated) : fresh
-      return {
+      const profile = state.playerProfile ?? hydrated.playerProfile
+      const nextState: State = {
         ...hydrated,
         accepted: action.showIntro ? false : action.showBriefing ? true : hydrated.accepted,
         briefingOpen: Boolean(action.showBriefing),
         showTitle: state.showTitle && !action.showIntro && !action.showBriefing,
         dailyHint: state.dailyHint,
-        playerProfile: state.playerProfile ?? hydrated.playerProfile,
+        playerProfile: profile,
       }
+      return action.showBriefing
+        ? applyDifficultyStarter(nextState, targetBundle, profile?.difficulty ?? 'detective')
+        : nextState
     }
     case 'startFromTitle':
       return {

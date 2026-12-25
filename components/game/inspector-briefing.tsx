@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import { useEffect, useState } from 'react'
-import { ArrowRight, Play, Shield, Square, Users } from 'lucide-react'
+import { ArrowRight, Loader2, Play, Shield, Square, Users } from 'lucide-react'
 import { audioAdapter } from '@/lib/audio/adapter'
 import type { AudioPlaybackStatus } from '@/lib/audio/types'
 import { getInspectorBriefingIntro } from '@/lib/cases/hint-engine'
@@ -41,10 +41,11 @@ export function InspectorBriefing() {
   const suspects = activeCase.characters.filter((c) => c.isSuspect)
   const briefingMsgId = `briefing-${activeCase.id}`
   const isSpeaking = audioStatus.state === 'playing' && audioStatus.messageId === briefingMsgId
+  const isLoading = audioStatus.state === 'loading' && audioStatus.messageId === briefingMsgId
 
   const toggleVoice = () => {
     if (!rourkeVoice) return
-    if (isSpeaking) {
+    if (isSpeaking || isLoading) {
       audioAdapter.stop()
       return
     }
@@ -79,7 +80,12 @@ export function InspectorBriefing() {
                   onClick={toggleVoice}
                   className="flex items-center gap-1.5 rounded-sm border border-primary/60 bg-primary/10 px-2.5 py-1 font-display text-[10px] font-bold uppercase tracking-wider text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
                 >
-                  {isSpeaking ? (
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="size-3 animate-spin" aria-hidden="true" />
+                      Loading Voice…
+                    </>
+                  ) : isSpeaking ? (
                     <>
                       <Square className="size-3" aria-hidden="true" />
                       Stop Voice

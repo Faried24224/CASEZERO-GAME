@@ -15,6 +15,7 @@ export function Modal({
   wide?: boolean
 }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const pointerDownOnBackdrop = useRef(false)
 
   useEffect(() => {
     const dialog = ref.current
@@ -29,13 +30,18 @@ export function Modal({
         e.preventDefault()
         onClose?.()
       }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose?.()
+      onPointerDown={(e) => {
+        pointerDownOnBackdrop.current = e.target === e.currentTarget
       }}
-      className={`m-auto w-[calc(100%-2rem)] rounded-sm border border-primary/60 bg-card p-0 text-card-foreground backdrop:bg-background/80 backdrop:backdrop-blur-sm ${wide ? 'max-w-4xl' : 'max-w-lg'}`}
+      onClick={(e) => {
+        const startedOnBackdrop = pointerDownOnBackdrop.current
+        pointerDownOnBackdrop.current = false
+        if (e.target === e.currentTarget && startedOnBackdrop) onClose?.()
+      }}
+      className={`m-auto max-h-[92dvh] w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-sm border border-primary/60 bg-card p-0 text-card-foreground open:flex backdrop:bg-background/80 backdrop:backdrop-blur-sm sm:w-[calc(100%-2rem)] ${wide ? 'max-w-4xl' : 'max-w-lg'}`}
     >
-      <div className="flex items-center justify-between border-b border-border px-5 py-3">
-        <h2 className="font-display text-base font-bold uppercase tracking-widest">{title}</h2>
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-5 py-3">
+        <h2 className="font-display text-sm font-bold uppercase tracking-widest sm:text-base">{title}</h2>
         {onClose && (
           <button
             type="button"
@@ -47,7 +53,7 @@ export function Modal({
           </button>
         )}
       </div>
-      <div className="p-5">{children}</div>
+      <div className="min-h-0 flex-1 overflow-y-auto p-5">{children}</div>
     </dialog>
   )
 }

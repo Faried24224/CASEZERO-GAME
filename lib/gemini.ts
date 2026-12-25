@@ -1,6 +1,12 @@
 import { GoogleGenAI } from '@google/genai'
 
-export const GEMINI_MODEL = 'gemini-helium'
+export const GEMINI_MODEL = 'gemini-3.5-flash-lite'
+export const GEMINI_TTS_MODEL = 'gemini-3.8-flash-lite-tts'
+export const FREE_INTERROGATION_MODELS = [
+  'gemini-3.5-flash-lite',
+  'gemini-4-hydrogen',
+  'gemini-helium',
+] as const
 
 export class GeminiConfigError extends Error {
   constructor(message: string) {
@@ -25,6 +31,24 @@ export function getGeminiClient(): GoogleGenAI {
     apiKey,
     httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
   })
+}
+
+let cachedAudioClient: GoogleGenAI | null = null
+
+export function getGeminiAudioClient(): GoogleGenAI {
+  if (cachedAudioClient) return cachedAudioClient
+  const apiKey = getConfiguredApiKey()
+  if (!apiKey) {
+    throw new GeminiConfigError(
+      'Voice generation backend is not configured: GEMINI_API_KEY is missing on the server.',
+    )
+  }
+  cachedAudioClient = new GoogleGenAI({
+    apiKey,
+    apiVersion: 'v1beta',
+    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+  })
+  return cachedAudioClient
 }
 
 export function sanitizeSecretText(text: string): string {
@@ -59,6 +83,26 @@ export function isRetryableGeminiError(err: unknown): boolean {
     msg.includes('etimedout') ||
     msg.includes('fetch failed') ||
     msg.includes('temporarily unavailable')
+  )
+}
+
+export function shouldTryFallbackModel(err: unknown): boolean {
+  if (err instanceof GeminiConfigError) return false
+  const status = getErrorStatus(err)
+  if (status === 400 || status === 401 || status === 403) return false
+  if (status === 429 || status === 404 || (status !== undefined && status >= 500)) return true
+  const msg = err instanceof Error ? err.message.toLowerCase() : ''
+  return (
+    msg.includes('resource_exhausted') ||
+    msg.includes('quota') ||
+    msg.includes('rate limit') ||
+    msg.includes('high demand') ||
+    msg.includes('unavailable') ||
+    msg.includes('not_found') ||
+    msg.includes('timeout') ||
+    msg.includes('timed out') ||
+    msg.includes('econnreset') ||
+    msg.includes('fetch failed')
   )
 }
 
@@ -184,6 +228,18 @@ export function formatGeminiError(err: unknown): { status: number; message: stri
     return {
       status: 504,
       message: 'Connection to the Gemini API failed or timed out. Check server network access and try again.',
+    }
+  }
+
+  if (
+    rawStatus === 503 ||
+    lower.includes('high demand') ||
+    lower.includes('service unavailable') ||
+    lower.includes('temporarily unavailable')
+  ) {
+    return {
+      status: 503,
+      message: 'The free interrogation model is experiencing temporary high demand. Please retry in a moment.',
     }
   }
 

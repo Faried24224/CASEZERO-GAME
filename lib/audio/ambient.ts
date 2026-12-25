@@ -36,6 +36,9 @@ const CHORDS: Array<{ bass: number; pad: number[]; arp: number[] }> = [
 
 const CHORD_DURATION_MS = 7200
 const ARP_INTERVAL_MS = 900
+const AMBIENT_PREF_KEY = 'casezero:ambient:v1'
+
+type AmbientListener = (playing: boolean) => void
 
 class AmbientNeonMusicEngine {
   private ctx: AudioContext | null = null
@@ -48,12 +51,46 @@ class AmbientNeonMusicEngine {
   private chordIndex = 0
   private arpIndex = 0
   private active = false
+  private listeners = new Set<AmbientListener>()
 
   get isPlaying(): boolean {
     return this.active
   }
 
-  start(): boolean {
+  subscribe(listener: AmbientListener): () => void {
+    this.listeners.add(listener)
+    listener(this.active)
+    return () => {
+      this.listeners.delete(listener)
+    }
+  }
+
+  private emit() {
+    for (const listener of this.listeners) {
+      listener(this.active)
+    }
+  }
+
+  private savePreference(enabled: boolean) {
+    if (typeof window === 'undefined') return
+    try {
+      window.localStorage.setItem(AMBIENT_PREF_KEY, enabled ? 'on' : 'off')
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  restoreSaved(): boolean {
+    if (typeof window === 'undefined') return false
+    try {
+      if (window.localStorage.getItem(AMBIENT_PREF_KEY) !== 'on') return false
+      return this.start(false)
+    } catch {
+      return false
+    }
+  }
+
+  start(fromGesture = true): boolean {
     if (this.active) return true
     if (typeof window === 'undefined') return false
     try {
@@ -63,6 +100,15 @@ class AmbientNeonMusicEngine {
       if (!AudioCtx) return false
 
       const ctx = new AudioCtx()
+      if (!fromGesture && ctx.state === 'suspended') {
+        ctx.close().catch(() => {})
+        this.active = false
+        this.emit()
+        return false
+      }
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {})
+      }
 
       // Master output with gentle limiter-like headroom
       const master = ctx.createGain()
@@ -124,6 +170,8 @@ class AmbientNeonMusicEngine {
       this.chordIndex = 0
       this.arpIndex = 0
       this.active = true
+      if (fromGesture) this.savePreference(true)
+      this.emit()
 
       // Launch initial chord + arpeggio immediately
       this.triggerChord()
@@ -143,6 +191,7 @@ class AmbientNeonMusicEngine {
       return true
     } catch {
       this.active = false
+      this.emit()
       return false
     }
   }
@@ -234,9 +283,11 @@ class AmbientNeonMusicEngine {
     shimmer.stop(now + 1.45)
   }
 
-  stop() {
+  stop(persist = true) {
+    if (persist) this.savePreference(false)
     if (!this.active || !this.ctx || !this.masterGain) {
       this.active = false
+      this.emit()
       return
     }
     if (this.chordTimer !== null) {
@@ -257,6 +308,7 @@ class AmbientNeonMusicEngine {
     this.delayInput = null
     this.filter = null
     this.active = false
+    this.emit()
 
     try {
       const now = ctx.currentTime
@@ -273,10 +325,10 @@ class AmbientNeonMusicEngine {
 
   toggle(): boolean {
     if (this.active) {
-      this.stop()
+      this.stop(true)
       return false
     }
-    return this.start()
+    return this.start(true)
   }
 }
 

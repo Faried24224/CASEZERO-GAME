@@ -6,19 +6,18 @@ import {
 import { getCaseBundle, isValidCaseKey } from '@/lib/cases'
 import { buildCaseSystemPrompt } from '@/lib/cases/server'
 import {
-  GEMINI_MODEL,
+  FREE_INTERROGATION_MODELS,
   formatGeminiError,
   getGeminiClient,
-  isRetryableGeminiError,
+  shouldTryFallbackModel,
 } from '@/lib/gemini'
 
 export const maxDuration = 60
 
 const MAX_MESSAGES = 40
 const MAX_TEXT_LENGTH = 800
-const OPEN_TIMEOUT_MS = 18_000
+const OPEN_TIMEOUT_MS = 12_000
 const STREAM_CHUNK_TIMEOUT_MS = 15_000
-const RETRY_BUDGET_MS = 6_000
 const validDifficulties = new Set(['rookie', 'detective', 'hardboiled'])
 const validAlibiStatuses = new Set(['unverified', 'partially_confirmed', 'confirmed', 'contradicted', 'fabricated'])
 
@@ -101,39 +100,41 @@ async function openGeminiStream(
   input: InteractionStep[],
 ) {
   const ai = getGeminiClient()
-  const maxAttempts = 2
-  const startedAt = Date.now()
+  let lastError: unknown = null
 
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+  for (let i = 0; i < FREE_INTERROGATION_MODELS.length; i++) {
+    const model = FREE_INTERROGATION_MODELS[i]
+    const timeoutMs = i === 0 ? OPEN_TIMEOUT_MS : 10_000
     try {
       return await withTimeout(
-        ai.interactions.create({
-          model: GEMINI_MODEL,
-          system_instruction: systemInstruction,
-          input,
-          generation_config: { thinking_level: 'low' },
-          stream: true,
-          store: false,
-        }),
-        OPEN_TIMEOUT_MS,
-        'Gemini interrogation request',
+        ai.interactions.create(
+          {
+            model,
+            system_instruction: systemInstruction,
+            input,
+            generation_config: { thinking_level: 'low' },
+            stream: true,
+            store: false,
+          },
+          {
+            timeout_ms: timeoutMs,
+            retries: { strategy: 'none' },
+          },
+        ),
+        timeoutMs,
+        `Gemini interrogation request (${model})`,
       )
     } catch (err) {
-      const elapsed = Date.now() - startedAt
-      if (
-        !(err instanceof InterrogationTimeoutError) &&
-        attempt < maxAttempts &&
-        elapsed < RETRY_BUDGET_MS &&
-        isRetryableGeminiError(err)
-      ) {
-        await new Promise((resolve) => setTimeout(resolve, 350 * attempt))
+      lastError = err
+      const hasNext = i + 1 < FREE_INTERROGATION_MODELS.length
+      if (hasNext && (err instanceof InterrogationTimeoutError || shouldTryFallbackModel(err))) {
         continue
       }
       throw err
     }
   }
 
-  throw new Error('Failed to open Gemini interrogation stream.')
+  throw lastError ?? new Error('Failed to open Gemini interrogation stream.')
 }
 
 export async function POST(req: Request) {

@@ -17,7 +17,11 @@ export const metadata: Metadata = {
   title: 'CASE ZERO — Cyber Noir Detective',
   description:
     'Become a detective. Examine evidence, interrogate AI-driven suspects who might be lying, and solve the murder of Dr. Silas Kade.',
-  generator: 'v0.app',
+  openGraph: {
+    title: 'CASE ZERO — Cyber Noir Detective',
+    description:
+      'Become a detective. Examine evidence, interrogate AI-driven suspects who might be lying, and solve the murder of Dr. Silas Kade.',
+  },
   icons: {
     icon: [
       { url: '/icon-light-32x32.png', media: '(prefers-color-scheme: light)' },

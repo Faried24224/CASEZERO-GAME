@@ -4,6 +4,7 @@ import type {
   EmotionTag,
   SpeechInputAdapter,
   SpeechInputStatus,
+  VoiceGender,
   VoiceProfile,
 } from './types'
 
@@ -27,6 +28,93 @@ type SpeechRecognitionLike = {
 
 type StatusListener = (status: AudioPlaybackStatus) => void
 
+const MAX_AUDIO_CACHE_ENTRIES = 40
+
+const ROBOTIC_VOICE_BLACKLIST = [
+  'espeak',
+  'zarvox',
+  'trinoids',
+  'albert',
+  'fred',
+  'bad news',
+  'bahh',
+  'bells',
+  'boing',
+  'bubbles',
+  'cellos',
+  'deranged',
+  'good news',
+  'hysterical',
+  'junior',
+  'kathy',
+  'pipe organ',
+  'wobble',
+  'eddy',
+  'flo',
+  'grandma',
+  'grandpa',
+  'jester',
+  'organ',
+  'reed',
+  'rocko',
+  'sandy',
+  'shelley',
+  'superstar',
+  'eloquence',
+]
+
+const FEMALE_NAME_HINTS = [
+  'aria',
+  'jenny',
+  'sonia',
+  'libby',
+  'michelle',
+  'ava',
+  'emma',
+  'samantha',
+  'serena',
+  'karen',
+  'tessa',
+  'moira',
+  'fiona',
+  'victoria',
+  'kate',
+  'allison',
+  'susan',
+  'zira',
+  'hazel',
+  'sara',
+  'nora',
+  'zoe',
+  'claire',
+  'female',
+  'woman',
+  'google us english',
+]
+
+const MALE_NAME_HINTS = [
+  'guy',
+  'ryan',
+  'steffan',
+  'andrew',
+  'brian',
+  'christopher',
+  'eric',
+  'roger',
+  'daniel',
+  'oliver',
+  'arthur',
+  'george',
+  'james',
+  'alex',
+  'tom',
+  'nathan',
+  'david',
+  'mark',
+  'male',
+  'man',
+]
+
 function getSpeechRecognitionCtor(): (new () => SpeechRecognitionLike) | null {
   if (typeof window === 'undefined') return null
   const w = window as unknown as Record<string, unknown>
@@ -38,43 +126,80 @@ function stripStageDirections(text: string): string {
   return text.replace(/\*[^*]+\*/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
-function pickVoiceForProfile(voices: SpeechSynthesisVoice[], profile: VoiceProfile): SpeechSynthesisVoice | null {
+function hasHintWord(haystack: string, hint: string): boolean {
+  const escaped = hint.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return new RegExp(`\\b${escaped}\\b`, 'i').test(haystack)
+}
+
+export function pickNaturalBrowserVoice(
+  voices: SpeechSynthesisVoice[],
+  gender: VoiceGender,
+): SpeechSynthesisVoice | null {
   if (voices.length === 0) return null
+
   const english = voices.filter((v) => v.lang.toLowerCase().startsWith('en'))
-  const pool = english.length > 0 ? english : voices
+  const basePool = english.length > 0 ? english : voices
 
-  const femaleHints = ['samantha', 'karen', 'victoria', 'moira', 'tessa', 'fiona', 'zira', 'aria', 'ava', 'emma', 'allison', 'susan', 'female']
-  const maleHints = ['daniel', 'alex', 'fred', 'david', 'mark', 'guy', 'james', 'george', 'oliver', 'tom', 'male']
-  const synthHints = ['zarvox', 'trinoids', 'albert', 'fred', 'rishi', 'eddy']
+  const nonRobotic = basePool.filter((v) => {
+    const lower = v.name.toLowerCase()
+    return !ROBOTIC_VOICE_BLACKLIST.some((bad) => lower.includes(bad))
+  })
+  const pool = nonRobotic.length > 0 ? nonRobotic : basePool
 
-  const isFemale = ['elena', 'vesper', 'claire', 'priya', 'chen', 'wren'].some((id) => profile.voiceId.endsWith(id))
-  const isSynth = profile.voiceId.endsWith('unit7')
+  const scoreVoice = (voice: SpeechSynthesisVoice): number => {
+    const lower = voice.name.toLowerCase()
+    let score = 0
 
-  const matchBy = (hints: string[]) =>
-    pool.find((v) => hints.some((h) => v.name.toLowerCase().includes(h)))
+    // Prefer realistic neural/natural/enhanced voices over bare legacy synth voices
+    if (lower.includes('natural') || lower.includes('neural')) score += 60
+    if (lower.includes('online')) score += 20
+    if (lower.includes('enhanced') || lower.includes('premium')) score += 35
+    if (lower.includes('google')) score += 25
+    if (lower.includes('microsoft') && (lower.includes('aria') || lower.includes('jenny') || lower.includes('guy') || lower.includes('ryan') || lower.includes('sonia'))) {
+      score += 30
+    }
+    if (voice.lang.toLowerCase() === 'en-us') score += 8
+    else if (voice.lang.toLowerCase().startsWith('en-gb')) score += 6
 
-  if (isSynth) {
-    return matchBy(synthHints) ?? matchBy(maleHints) ?? pool[0]
+    const matchesFemale = FEMALE_NAME_HINTS.some((h) => hasHintWord(lower, h))
+    const matchesMale = MALE_NAME_HINTS.some((h) => hasHintWord(lower, h)) && !hasHintWord(lower, 'female')
+
+    if (gender === 'female') {
+      if (matchesFemale) score += 100
+      else if (matchesMale) score -= 80
+    } else {
+      if (matchesMale) score += 100
+      else if (matchesFemale) score -= 80
+    }
+
+    return score
   }
-  if (isFemale) {
-    return matchBy(femaleHints) ?? pool[pool.length > 1 ? 1 : 0]
+
+  let best = pool[0]
+  let bestScore = scoreVoice(best)
+  for (let i = 1; i < pool.length; i++) {
+    const s = scoreVoice(pool[i])
+    if (s > bestScore) {
+      bestScore = s
+      best = pool[i]
+    }
   }
-  return matchBy(maleHints) ?? pool[0]
+  return best
 }
 
 function emotionPitchOffset(emotion?: EmotionTag): number {
   switch (emotion) {
     case 'nervous':
     case 'sharp':
-      return 0.08
+      return 0.04
     case 'cold':
     case 'grieving':
     case 'weary':
-      return -0.08
+      return -0.04
     case 'defensive':
-      return 0.05
+      return 0.03
     case 'cryptic':
-      return -0.05
+      return -0.03
     default:
       return 0
   }
@@ -84,24 +209,23 @@ function emotionRateOffset(emotion?: EmotionTag): number {
   switch (emotion) {
     case 'nervous':
     case 'defensive':
-      return 0.06
+      return 0.04
     case 'cold':
     case 'grieving':
     case 'weary':
     case 'analytical':
-      return -0.05
+      return -0.04
     default:
       return 0
   }
 }
 
 /**
- * $0 Tier 1 Web Speech API audio adapter.
- * Uses browser speechSynthesis for distinct per-character voices with zero API cost,
- * while remaining swappable with Gemini TTS later via the AudioAdapter interface.
+ * Studio-grade Gemini Neural TTS audio adapter with in-memory WAV clip caching
+ * and automatic upgrade-filtered browser speech fallback when offline or quota-limited.
  */
-class WebSpeechAudioAdapter implements AudioAdapter {
-  readonly providerName = 'web-speech'
+class CaseZeroAudioAdapter implements AudioAdapter {
+  readonly providerName = 'gemini-tts'
   private listeners = new Set<StatusListener>()
   private status: AudioPlaybackStatus = {
     state: 'idle',
@@ -109,10 +233,14 @@ class WebSpeechAudioAdapter implements AudioAdapter {
     progress: 0,
     muted: false,
   }
+  private activeAudio: HTMLAudioElement | null = null
   private activeUtterance: SpeechSynthesisUtterance | null = null
+  private abortController: AbortController | null = null
+  private playToken = 0
+  private cache = new Map<string, string>()
 
   get enabled(): boolean {
-    return typeof window !== 'undefined' && 'speechSynthesis' in window
+    return typeof window !== 'undefined' && (typeof Audio !== 'undefined' || 'speechSynthesis' in window)
   }
 
   subscribe(listener: StatusListener): () => void {
@@ -126,25 +254,120 @@ class WebSpeechAudioAdapter implements AudioAdapter {
     for (const listener of this.listeners) listener(this.status)
   }
 
-  async speak(text: string, profile: VoiceProfile, emotion?: EmotionTag, messageId?: string) {
-    if (!this.enabled) {
-      this.emit({ state: 'error', messageId: messageId ?? null, error: 'Browser speech playback is unavailable.' })
+  private stopCurrentPlayback() {
+    this.playToken += 1
+    if (this.abortController) {
+      this.abortController.abort()
+      this.abortController = null
+    }
+    if (this.activeAudio) {
+      this.activeAudio.onended = null
+      this.activeAudio.onerror = null
+      this.activeAudio.ontimeupdate = null
+      this.activeAudio.pause()
+      this.activeAudio.src = ''
+      this.activeAudio = null
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel()
+    }
+    this.activeUtterance = null
+  }
+
+  private cacheClip(key: string, objectUrl: string) {
+    if (this.cache.has(key)) {
+      const prev = this.cache.get(key)
+      if (prev && prev !== objectUrl) URL.revokeObjectURL(prev)
+      this.cache.delete(key)
+    } else if (this.cache.size >= MAX_AUDIO_CACHE_ENTRIES) {
+      const oldestKey = this.cache.keys().next().value
+      if (typeof oldestKey === 'string') {
+        const oldestUrl = this.cache.get(oldestKey)
+        if (oldestUrl) URL.revokeObjectURL(oldestUrl)
+        this.cache.delete(oldestKey)
+      }
+    }
+    this.cache.set(key, objectUrl)
+  }
+
+  private async playAudioUrl(
+    objectUrl: string,
+    profile: VoiceProfile,
+    messageId: string | undefined,
+    token: number,
+  ): Promise<boolean> {
+    if (token !== this.playToken || this.status.muted || typeof Audio === 'undefined') {
+      return false
+    }
+
+    const audio = new Audio(objectUrl)
+    audio.volume = 0.96
+    // Keep rate strictly near natural 1.0x so neural timbre stays human
+    audio.playbackRate = Math.max(0.92, Math.min(1.08, profile.rate || 1))
+    this.activeAudio = audio
+
+    return new Promise<boolean>((resolve) => {
+      let settled = false
+      const settle = (ok: boolean) => {
+        if (settled) return
+        settled = true
+        resolve(ok)
+      }
+
+      audio.ontimeupdate = () => {
+        if (this.activeAudio === audio && token === this.playToken && audio.duration > 0 && Number.isFinite(audio.duration)) {
+          this.emit({ progress: Math.min(1, audio.currentTime / audio.duration) })
+        }
+      }
+
+      audio.onended = () => {
+        if (this.activeAudio === audio && token === this.playToken) {
+          this.activeAudio = null
+          this.emit({ state: 'idle', messageId: null, progress: 1 })
+        }
+        settle(true)
+      }
+
+      audio.onerror = () => {
+        if (this.activeAudio === audio) {
+          this.activeAudio = null
+        }
+        settle(false)
+      }
+
+      this.emit({ state: 'playing', messageId: messageId ?? null, progress: 0, error: undefined })
+      audio.play().catch(() => {
+        if (this.activeAudio === audio) {
+          this.activeAudio = null
+        }
+        settle(false)
+      })
+    })
+  }
+
+  private speakWithBrowserFallback(
+    spokenText: string,
+    profile: VoiceProfile,
+    emotion: EmotionTag | undefined,
+    messageId: string | undefined,
+    token: number,
+  ) {
+    if (token !== this.playToken || this.status.muted) return
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      this.emit({ state: 'error', messageId: messageId ?? null, error: 'Voice playback is unavailable.' })
       return
     }
-    if (this.status.muted) return
-
-    const spokenText = stripStageDirections(text)
-    if (!spokenText) return
 
     window.speechSynthesis.cancel()
 
     const utterance = new SpeechSynthesisUtterance(spokenText)
     const voices = window.speechSynthesis.getVoices()
-    const chosen = pickVoiceForProfile(voices, profile)
+    const chosen = pickNaturalBrowserVoice(voices, profile.gender)
     if (chosen) utterance.voice = chosen
 
-    const rate = Math.max(0.7, Math.min(1.35, profile.rate + emotionRateOffset(emotion ?? profile.defaultEmotion)))
-    const pitch = Math.max(0.5, Math.min(1.5, 1 + profile.pitch * 2 + emotionPitchOffset(emotion ?? profile.defaultEmotion)))
+    const resolvedEmotion = emotion ?? profile.defaultEmotion
+    const rate = Math.max(0.86, Math.min(1.16, profile.rate + emotionRateOffset(resolvedEmotion)))
+    const pitch = Math.max(0.88, Math.min(1.14, 1 + profile.pitch + emotionPitchOffset(resolvedEmotion)))
     utterance.rate = rate
     utterance.pitch = pitch
     utterance.volume = 0.95
@@ -153,21 +376,20 @@ class WebSpeechAudioAdapter implements AudioAdapter {
     this.emit({ state: 'playing', messageId: messageId ?? null, progress: 0, error: undefined })
 
     utterance.onboundary = (ev) => {
-      if (spokenText.length > 0 && typeof ev.charIndex === 'number') {
-        const pct = Math.min(1, ev.charIndex / spokenText.length)
-        this.emit({ progress: pct })
+      if (this.activeUtterance === utterance && token === this.playToken && spokenText.length > 0 && typeof ev.charIndex === 'number') {
+        this.emit({ progress: Math.min(1, ev.charIndex / spokenText.length) })
       }
     }
 
     utterance.onend = () => {
-      if (this.activeUtterance === utterance) {
+      if (this.activeUtterance === utterance && token === this.playToken) {
         this.activeUtterance = null
         this.emit({ state: 'idle', messageId: null, progress: 1 })
       }
     }
 
     utterance.onerror = () => {
-      if (this.activeUtterance === utterance) {
+      if (this.activeUtterance === utterance && token === this.playToken) {
         this.activeUtterance = null
         this.emit({ state: 'idle', messageId: null, progress: 0 })
       }
@@ -176,30 +398,118 @@ class WebSpeechAudioAdapter implements AudioAdapter {
     window.speechSynthesis.speak(utterance)
   }
 
+  async speak(text: string, profile: VoiceProfile, emotion?: EmotionTag, messageId?: string) {
+    if (!this.enabled) {
+      this.emit({ state: 'error', messageId: messageId ?? null, error: 'Voice playback is unavailable in this browser.' })
+      return
+    }
+    if (this.status.muted) return
+
+    const spokenText = stripStageDirections(text).slice(0, 900)
+    if (!spokenText) return
+
+    this.stopCurrentPlayback()
+    const token = this.playToken
+    const resolvedEmotion = emotion ?? profile.defaultEmotion
+    const cacheKey = `${profile.voiceId}|${resolvedEmotion}|${spokenText}`
+
+    const cachedUrl = this.cache.get(cacheKey)
+    if (cachedUrl) {
+      // Touch key to keep LRU ordering fresh
+      this.cache.delete(cacheKey)
+      this.cache.set(cacheKey, cachedUrl)
+      const ok = await this.playAudioUrl(cachedUrl, profile, messageId, token)
+      if (ok || token !== this.playToken || this.status.muted) return
+    }
+
+    const controller = new AbortController()
+    this.abortController = controller
+    const timeoutId = window.setTimeout(() => controller.abort(), 16_000)
+
+    this.emit({ state: 'loading', messageId: messageId ?? null, progress: 0, error: undefined })
+
+    try {
+      const res = await fetch('/api/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          text: spokenText,
+          voice: profile.geminiVoice,
+          style: profile.speechStyle,
+          emotion: resolvedEmotion,
+        }),
+      })
+
+      window.clearTimeout(timeoutId)
+      if (this.abortController === controller) {
+        this.abortController = null
+      }
+      if (token !== this.playToken || this.status.muted) return
+
+      if (res.ok) {
+        const blob = await res.blob()
+        if (token !== this.playToken || this.status.muted) return
+        if (blob.size > 44) {
+          const objectUrl = URL.createObjectURL(blob)
+          this.cacheClip(cacheKey, objectUrl)
+          const played = await this.playAudioUrl(objectUrl, profile, messageId, token)
+          if (played || token !== this.playToken || this.status.muted) return
+        }
+      }
+    } catch {
+      window.clearTimeout(timeoutId)
+      if (this.abortController === controller) {
+        this.abortController = null
+      }
+      if (token !== this.playToken || this.status.muted) return
+    }
+
+    // Fallback to upgraded gender-matched natural Web Speech if neural TTS was unavailable
+    this.speakWithBrowserFallback(spokenText, profile, resolvedEmotion, messageId, token)
+  }
+
   pause() {
     if (!this.enabled || this.status.state !== 'playing') return
-    window.speechSynthesis.pause()
-    this.emit({ state: 'paused' })
+    if (this.activeAudio) {
+      this.activeAudio.pause()
+      this.emit({ state: 'paused' })
+      return
+    }
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.pause()
+      this.emit({ state: 'paused' })
+    }
   }
 
   resume() {
     if (!this.enabled || this.status.state !== 'paused') return
-    window.speechSynthesis.resume()
-    this.emit({ state: 'playing' })
+    if (this.activeAudio) {
+      this.activeAudio.play().catch(() => {})
+      this.emit({ state: 'playing' })
+      return
+    }
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.resume()
+      this.emit({ state: 'playing' })
+    }
   }
 
   stop() {
-    if (this.enabled) window.speechSynthesis.cancel()
-    this.activeUtterance = null
+    this.stopCurrentPlayback()
     this.emit({ state: 'idle', messageId: null, progress: 0, error: undefined })
   }
 
   setMuted(muted: boolean) {
-    if (muted && this.enabled) {
-      window.speechSynthesis.cancel()
-      this.activeUtterance = null
+    if (muted) {
+      this.stopCurrentPlayback()
     }
-    this.emit({ muted, state: muted ? 'idle' : this.status.state, messageId: muted ? null : this.status.messageId })
+    this.emit({
+      muted,
+      state: muted ? 'idle' : this.status.state,
+      messageId: muted ? null : this.status.messageId,
+      progress: muted ? 0 : this.status.progress,
+    })
   }
 
   getStatus(): AudioPlaybackStatus {
@@ -208,7 +518,7 @@ class WebSpeechAudioAdapter implements AudioAdapter {
 }
 
 /**
- * $0 Tier 1 Web Speech Recognition adapter for spoken player questions.
+ * Tier 1 Web Speech Recognition adapter for spoken player questions.
  */
 class WebSpeechInputAdapter implements SpeechInputAdapter {
   private recognition: SpeechRecognitionLike | null = null
@@ -266,13 +576,14 @@ class WebSpeechInputAdapter implements SpeechInputAdapter {
   }
 }
 
-export const audioAdapter = new WebSpeechAudioAdapter()
+export const audioAdapter = new CaseZeroAudioAdapter()
 export const speechInputAdapter = new WebSpeechInputAdapter()
 
 export function playAudioCue(kind: 'evidence' | 'pin' | 'alert' | 'static') {
   if (typeof window === 'undefined') return
   try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    const AudioCtx =
+      window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
     if (!AudioCtx) return
     const ctx = new AudioCtx()
     const osc = ctx.createOscillator()

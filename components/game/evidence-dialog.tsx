@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
 import { AlertCircle, Play, Radio, RotateCcw, Square, Users, Volume2, Waves } from 'lucide-react'
-import { playAudioCue } from '@/lib/audio/adapter'
+import { audioAdapter, pickNaturalBrowserVoice, playAudioCue } from '@/lib/audio/adapter'
 import type { AudioForensicsMeta } from '@/lib/cases/types'
 import { cn } from '@/lib/utils'
 import { useGame } from './game-provider'
@@ -80,6 +80,8 @@ function AudioForensicsLab({ forensics }: { forensics: AudioForensicsMeta }) {
   const [activeIndex, setActiveIndex] = useState<number>(-1)
   const [decodedFragments, setDecodedFragments] = useState<string[]>([])
   const timerRef = useRef<number | null>(null)
+  const mountedRef = useRef(true)
+  const sessionRef = useRef(0)
 
   const hasReversed = Boolean(forensics.reversedTranscript && forensics.reversedTranscript.length > 0)
   const lines = mode === 'reversed' && forensics.reversedTranscript
@@ -87,6 +89,7 @@ function AudioForensicsLab({ forensics }: { forensics: AudioForensicsMeta }) {
     : forensics.normalTranscript
 
   const stopPlayback = () => {
+    sessionRef.current += 1
     if (timerRef.current !== null) {
       window.clearTimeout(timerRef.current)
       timerRef.current = null
@@ -94,11 +97,19 @@ function AudioForensicsLab({ forensics }: { forensics: AudioForensicsMeta }) {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel()
     }
-    setPlaying(false)
-    setActiveIndex(-1)
+    if (mountedRef.current) {
+      setPlaying(false)
+      setActiveIndex(-1)
+    }
   }
 
-  useEffect(() => stopPlayback, [])
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+      stopPlayback()
+    }
+  }, [])
 
   const switchMode = (next: 'normal' | 'reversed') => {
     stopPlayback()
@@ -107,11 +118,14 @@ function AudioForensicsLab({ forensics }: { forensics: AudioForensicsMeta }) {
   }
 
   const startPlayback = () => {
+    audioAdapter.stop()
     stopPlayback()
+    const sessionId = sessionRef.current
     setPlaying(true)
     playAudioCue(mode === 'reversed' ? 'alert' : 'static')
 
     const speakLine = (idx: number) => {
+      if (!mountedRef.current || sessionId !== sessionRef.current) return
       if (idx >= lines.length) {
         setPlaying(false)
         setActiveIndex(-1)
@@ -123,15 +137,23 @@ function AudioForensicsLab({ forensics }: { forensics: AudioForensicsMeta }) {
 
       if (typeof window !== 'undefined' && 'speechSynthesis' in window && clean) {
         const utt = new SpeechSynthesisUtterance(clean)
-        const isFemale = line.includes('FEMALE VOICE')
-        const isSystem = line.includes('SYSTEM:') || line.includes('CARRIER')
-        utt.rate = mode === 'reversed' ? 0.88 : isSystem ? 0.92 : 0.96
-        utt.pitch = mode === 'reversed' ? 0.78 : isFemale ? 1.15 : isSystem ? 0.72 : 0.88
-        utt.volume = 0.9
+        const upper = line.toUpperCase()
+        const isFemale =
+          upper.includes('FEMALE VOICE') ||
+          /\b(MARA|SERA|MINA|TESS|ELENA|VESPER|CLAIRE|PRIYA)\b/.test(upper)
+        const isSystem = upper.includes('SYSTEM:') || upper.includes('CARRIER')
+        const voices = window.speechSynthesis.getVoices()
+        const chosen = pickNaturalBrowserVoice(voices, isFemale ? 'female' : 'male')
+        if (chosen) utt.voice = chosen
+        utt.rate = mode === 'reversed' ? 0.92 : isSystem ? 0.96 : 0.98
+        utt.pitch = mode === 'reversed' ? 0.94 : isFemale ? 1.03 : isSystem ? 0.96 : 0.95
+        utt.volume = 0.92
         utt.onend = () => {
+          if (!mountedRef.current || sessionId !== sessionRef.current) return
           timerRef.current = window.setTimeout(() => speakLine(idx + 1), 350)
         }
         utt.onerror = () => {
+          if (!mountedRef.current || sessionId !== sessionRef.current) return
           timerRef.current = window.setTimeout(() => speakLine(idx + 1), 1600)
         }
         window.speechSynthesis.speak(utt)

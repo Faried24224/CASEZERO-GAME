@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import { useEffect, useState } from 'react'
-import { Lightbulb, MessageSquare, Play, Square } from 'lucide-react'
+import { Lightbulb, Loader2, MessageSquare, Play, Square } from 'lucide-react'
 import { audioAdapter } from '@/lib/audio/adapter'
 import type { AudioPlaybackStatus } from '@/lib/audio/types'
 import { useGame } from './game-provider'
@@ -49,7 +49,10 @@ export function HintModal() {
   const rourke = getCharacter('rourke')
   const rourkeVoice = activeCase.voiceProfiles.rourke
   const displayedText = hintResult?.text ?? (dailyHint.used ? dailyHint.hintText : null)
+  const hintCaseLabel = dailyHint.caseKey ? dailyHint.caseKey.toUpperCase() : null
+  const isDifferentCase = Boolean(dailyHint.caseKey && dailyHint.caseKey !== activeCase.id)
   const isSpeaking = audioStatus.state === 'playing' && audioStatus.messageId === 'daily-hint'
+  const isLoading = audioStatus.state === 'loading' && audioStatus.messageId === 'daily-hint'
 
   const handleRequestHint = () => {
     const res = requestDailyHint()
@@ -58,7 +61,7 @@ export function HintModal() {
 
   const toggleVoice = () => {
     if (!displayedText || !rourkeVoice) return
-    if (isSpeaking) {
+    if (isSpeaking || isLoading) {
       audioAdapter.stop()
       return
     }
@@ -101,6 +104,7 @@ export function HintModal() {
               <span className="flex items-center gap-1.5 font-display text-[10px] font-bold uppercase tracking-widest text-primary">
                 <Lightbulb className="size-3.5" aria-hidden="true" />
                 Today&apos;s Hint ({dailyHint.date})
+                {isDifferentCase && hintCaseLabel ? ` · ${hintCaseLabel}` : ''}
               </span>
               {ttsSupported && rourkeVoice && (
                 <button
@@ -108,7 +112,11 @@ export function HintModal() {
                   onClick={toggleVoice}
                   className="flex items-center gap-1 rounded-sm border border-primary/50 px-2 py-0.5 font-display text-[9px] uppercase tracking-wider text-primary hover:bg-primary/20"
                 >
-                  {isSpeaking ? (
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="size-2.5 animate-spin" aria-hidden="true" /> Loading…
+                    </>
+                  ) : isSpeaking ? (
                     <>
                       <Square className="size-2.5" aria-hidden="true" /> Stop
                     </>
@@ -122,9 +130,11 @@ export function HintModal() {
             </div>
             <p className="text-sm leading-relaxed text-foreground">{displayedText}</p>
             <p className="text-[11px] text-muted-foreground">
-              {hintResult?.alreadyUsed
-                ? 'You already claimed today’s free hint. Your next free hint resets at midnight.'
-                : 'Free daily hint claimed — resets automatically tomorrow.'}
+              {isDifferentCase && hintCaseLabel
+                ? `Claimed earlier today while working ${hintCaseLabel}. Your next free daily hint resets at midnight.`
+                : hintResult?.alreadyUsed
+                  ? 'You already claimed today’s free hint. Your next free hint resets at midnight.'
+                  : 'Free daily hint claimed — resets automatically tomorrow.'}
             </p>
           </div>
         ) : (

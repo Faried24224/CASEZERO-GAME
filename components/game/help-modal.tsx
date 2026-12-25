@@ -43,7 +43,7 @@ const HELP_SECTIONS: Array<{
       {
         title: '1. Register & Choose a Case',
         detail:
-          'Enter your detective name, age, and difficulty level, then select an active case file (CZ-0001: The Neon Soul Splicer or CZ-0002: The Last Transmission). Suspects remember your name and react to your experience level.',
+          'Enter your detective name, age, and difficulty level, then select any active case file from the Precinct 9 anthology. Suspects remember your name and react to your experience level.',
       },
       {
         title: '2. Lead Inspector Briefing',
@@ -53,7 +53,7 @@ const HELP_SECTIONS: Array<{
       {
         title: '3. Difficulty Modes',
         detail:
-          'Rookie gives extra pre-explored locations, unlimited warrant attempts, Auto-Link, dossier unlock hints, and timeline conflict markers. Detective offers balanced resistance and 5 warrant shots. Hardboiled removes hints, hides timeline warnings, raises suspect resistance, and gives 3 warrant shots.',
+          'Rookie gives extra pre-explored locations, unlimited warrant attempts, Auto-Link, dossier unlock hints, and timeline conflict markers. Detective offers balanced suspect resistance and 3 warrant attempts. Hardboiled hides dossier unlock hints and timeline warnings, disables Auto-Link, raises suspect resistance, and gives 2 warrant attempts.',
       },
       {
         title: '4. Close the Case & Advance',
@@ -61,7 +61,7 @@ const HELP_SECTIONS: Array<{
           'Submit your Final Warrant in the right sidebar. When all three findings hold up, you receive your Case Score, Rank, verified truth timeline, Career Record update, and a Next Case button to move straight into the next investigation.',
       },
     ],
-    tip: 'Your progress for CZ-0001 and CZ-0002 is saved separately in your browser, so switching cases never erases your other investigation.',
+    tip: 'Your progress for each case file is saved separately in your browser, so switching cases never erases your other investigations.',
   },
   {
     id: 'evidence',
@@ -240,7 +240,7 @@ const HELP_SECTIONS: Array<{
       {
         title: 'Restarting & Switching Cases',
         detail:
-          'Restart Case wipes only the currently active case file so you can replay fresh. Cases lets you switch freely between CZ-0001 and CZ-0002 while keeping your Detective Career Record intact.',
+          'Restart Case wipes only the currently active case file so you can replay fresh. Cases lets you switch freely between available investigations while keeping your Detective Career Record intact.',
       },
     ],
     tip: 'Your Neon ambient music button in the top bar toggles a live browser-generated synthwave soundtrack on or off at any time.',

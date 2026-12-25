@@ -49,7 +49,7 @@ export function MurderBoard() {
         </p>
       </div>
 
-      <div className="relative min-h-[520px] flex-1 overflow-auto">
+      <div className="relative min-h-[380px] flex-1 overflow-auto lg:min-h-[520px]">
         <div
           className={cn('relative', showGrid && 'board-grid')}
           style={{ width: BOARD_WIDTH, height: BOARD_HEIGHT }}

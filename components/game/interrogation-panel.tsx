@@ -9,9 +9,11 @@ import {
   Database,
   FileSearch,
   Lightbulb,
+  Loader2,
   Mic,
   MicOff,
   Play,
+  RotateCcw,
   SendHorizonal,
   Square,
   Volume2,
@@ -26,14 +28,17 @@ import { useGame } from './game-provider'
 import { getChat, persistChatMessages } from './chat-store'
 
 export function InterrogationPanel() {
-  const { activeChat, caseKey } = useGame()
+  const { activeChat, caseKey, caseId } = useGame()
   if (!activeChat) return null
-  return <ChatWindow key={`${caseKey}:${activeChat}`} characterId={activeChat} />
+  return <ChatWindow key={`${caseKey}:${caseId}:${activeChat}`} characterId={activeChat} />
 }
 
 const FALLBACK_VOICE: VoiceProfile = {
   voiceId: 'casezero-default',
-  provider: 'web-speech',
+  provider: 'gemini-tts',
+  gender: 'male',
+  geminiVoice: 'Orus',
+  speechStyle: 'Measured, articulate adult voice acting, calm cyber-noir realism',
   label: 'Standard Voice',
   timbre: 'Neutral cyber-noir delivery',
   defaultEmotion: 'neutral',
@@ -61,7 +66,9 @@ function ChatWindow({ characterId }: { characterId: string }) {
   } = useGame()
   const character = getCharacter(characterId)
   const voiceProfile = activeCase.voiceProfiles[characterId] ?? FALLBACK_VOICE
-  const { messages, sendMessage, status, error } = useChat({ chat: getChat(caseKey, characterId) })
+  const { messages, sendMessage, regenerate, clearError, status, error } = useChat({
+    chat: getChat(caseKey, characterId),
+  })
 
   const [input, setInput] = useState('')
   const [savedMsgId, setSavedMsgId] = useState<string | null>(null)
@@ -200,7 +207,10 @@ function ChatWindow({ characterId }: { characterId: string }) {
   }
 
   const toggleVoiceMessage = (msgId: string, text: string) => {
-    if (audioStatus.state === 'playing' && audioStatus.messageId === msgId) {
+    if (
+      (audioStatus.state === 'playing' || audioStatus.state === 'loading') &&
+      audioStatus.messageId === msgId
+    ) {
       audioAdapter.stop()
       return
     }
@@ -261,7 +271,7 @@ function ChatWindow({ characterId }: { characterId: string }) {
     <div
       role="dialog"
       aria-label={`Interrogation with ${character.name}`}
-      className="fixed inset-x-2 bottom-2 z-30 flex h-[74dvh] flex-col rounded-sm border border-primary/60 bg-card shadow-2xl shadow-background lg:absolute lg:inset-x-auto lg:bottom-4 lg:left-4 lg:h-[540px] lg:w-[440px]"
+      className="fixed inset-x-2 bottom-2 z-30 flex h-[74dvh] max-h-[calc(100dvh-1rem)] flex-col rounded-sm border border-primary/60 bg-card shadow-2xl shadow-background lg:absolute lg:inset-x-auto lg:bottom-4 lg:left-4 lg:h-[540px] lg:max-h-[calc(100%-2rem)] lg:w-[440px]"
     >
       <div className="flex items-center gap-2.5 border-b border-border p-3">
         <Image
@@ -317,7 +327,7 @@ function ChatWindow({ characterId }: { characterId: string }) {
         </button>
       </div>
 
-      <div ref={scrollRef} className="flex flex-1 flex-col gap-3 overflow-y-auto p-3" aria-live="polite">
+      <div ref={scrollRef} className="flex flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-3" aria-live="polite">
         {messages.map((m) => {
           const text = m.parts
             .filter((p) => p.type === 'text')
@@ -328,6 +338,7 @@ function ChatWindow({ characterId }: { characterId: string }) {
           const isEvidenceCard = mine && text.startsWith('[Presents Evidence:')
           const saved = savedMsgId === m.id
           const isSpeaking = audioStatus.state === 'playing' && audioStatus.messageId === m.id
+          const isVoiceLoading = audioStatus.state === 'loading' && audioStatus.messageId === m.id
 
           return (
             <div
@@ -352,12 +363,17 @@ function ChatWindow({ characterId }: { characterId: string }) {
                       disabled={audioStatus.muted}
                       className={cn(
                         'flex items-center gap-1 rounded-sm px-1.5 py-0.5 font-display text-[9px] uppercase tracking-wider transition-colors disabled:opacity-40',
-                        isSpeaking
+                        isSpeaking || isVoiceLoading
                           ? 'bg-primary/20 text-primary'
                           : 'text-muted-foreground hover:bg-background/60 hover:text-primary',
                       )}
                     >
-                      {isSpeaking ? (
+                      {isVoiceLoading ? (
+                        <>
+                          <Loader2 className="size-2.5 animate-spin" aria-hidden="true" />
+                          Loading
+                        </>
+                      ) : isSpeaking ? (
                         <>
                           <Square className="size-2.5" aria-hidden="true" />
                           Stop
@@ -403,9 +419,24 @@ function ChatWindow({ characterId }: { characterId: string }) {
           </p>
         )}
         {error && (
-          <p role="alert" className="text-xs text-accent">
-            {formatChatError(error)}
-          </p>
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-accent/40 bg-accent/10 px-3 py-2 text-xs text-accent"
+          >
+            <span className="min-w-0 flex-1">{formatChatError(error)}</span>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                clearError()
+                regenerate({ body: buildRequestBody() }).catch(() => {})
+              }}
+              className="flex shrink-0 items-center gap-1 rounded-sm border border-accent/60 bg-background/70 px-2 py-1 font-display text-[10px] font-bold uppercase tracking-wider text-accent hover:bg-accent hover:text-accent-foreground disabled:opacity-40"
+            >
+              <RotateCcw className="size-3" aria-hidden="true" />
+              Retry
+            </button>
+          </div>
         )}
       </div>
 
@@ -477,7 +508,7 @@ function ChatWindow({ characterId }: { characterId: string }) {
         ) : (
           <div className="flex items-center justify-between gap-2 text-muted-foreground">
             <span className="truncate">
-              Voice: <span className="text-foreground/80">{voiceProfile.label}</span> ({voiceProfile.defaultEmotion} · Web Speech $0)
+              Voice: <span className="text-foreground/80">{voiceProfile.label}</span> ({voiceProfile.defaultEmotion} · Neural Voice)
             </span>
             {ttsSupported && (
               <label className="flex shrink-0 cursor-pointer items-center gap-1">
