@@ -129,6 +129,11 @@ export function HintModal() {
               )}
             </div>
             <p className="text-sm leading-relaxed text-foreground">{displayedText}</p>
+            {audioStatus.state === 'error' && audioStatus.messageId === 'daily-hint' && audioStatus.error && (
+              <p role="alert" className="text-xs text-accent">
+                {audioStatus.error}
+              </p>
+            )}
             <p className="text-[11px] text-muted-foreground">
               {isDifferentCase && hintCaseLabel
                 ? `Claimed earlier today while working ${hintCaseLabel}. Your next free daily hint resets at midnight.`

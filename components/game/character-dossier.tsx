@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import {
   AlertTriangle,
   Database,
+  Loader2,
   Lock,
   MessageSquare,
   Pin,
@@ -508,43 +509,61 @@ export function CharacterDossier() {
                   )}
                 </div>
 
-                {voice && selected && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-dashed border-border bg-muted/30 px-3 py-2 text-[11px] text-muted-foreground">
-                    <span className="flex items-center gap-2">
-                      <Volume2 className="size-3.5 shrink-0 text-primary/70" aria-hidden="true" />
-                      <span>
-                        Voice Profile: <span className="text-foreground">{voice.label}</span> ({voice.defaultEmotion} · {voice.timbre})
-                      </span>
-                    </span>
-                    {ttsSupported && (
-                      <button
-                        type="button"
-                        disabled={audioStatus.muted}
-                        onClick={() => {
-                          const previewId = `dossier-preview-${selected.id}`
-                          if (audioStatus.state === 'playing' && audioStatus.messageId === previewId) {
-                            audioAdapter.stop()
-                          } else {
-                            audioAdapter.speak(selected.greeting, voice, voice.defaultEmotion, previewId).catch(() => {})
-                          }
-                        }}
-                        className="flex items-center gap-1 rounded-sm border border-primary/50 bg-background px-2 py-1 font-display text-[10px] font-semibold uppercase tracking-wider text-primary hover:bg-primary/10 disabled:opacity-40"
-                      >
-                        {audioStatus.state === 'playing' && audioStatus.messageId === `dossier-preview-${selected.id}` ? (
-                          <>
-                            <Square className="size-2.5" aria-hidden="true" />
-                            Stop Preview
-                          </>
-                        ) : (
-                          <>
-                            <Play className="size-2.5" aria-hidden="true" />
-                            Preview Voice
-                          </>
+                {voice && selected && (() => {
+                  const previewId = `dossier-preview-${selected.id}`
+                  const isPreviewLoading = audioStatus.state === 'loading' && audioStatus.messageId === previewId
+                  const isPreviewPlaying = audioStatus.state === 'playing' && audioStatus.messageId === previewId
+                  const previewError =
+                    audioStatus.state === 'error' && audioStatus.messageId === previewId ? audioStatus.error : null
+                  return (
+                    <div className="flex flex-col gap-1.5 rounded-sm border border-dashed border-border bg-muted/30 px-3 py-2 text-[11px] text-muted-foreground">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="flex items-center gap-2">
+                          <Volume2 className="size-3.5 shrink-0 text-primary/70" aria-hidden="true" />
+                          <span>
+                            Voice Profile: <span className="text-foreground">{voice.label}</span> ({voice.defaultEmotion} · {voice.timbre})
+                          </span>
+                        </span>
+                        {ttsSupported && (
+                          <button
+                            type="button"
+                            disabled={audioStatus.muted}
+                            onClick={() => {
+                              if (isPreviewPlaying || isPreviewLoading) {
+                                audioAdapter.stop()
+                              } else {
+                                audioAdapter.speak(selected.greeting, voice, voice.defaultEmotion, previewId).catch(() => {})
+                              }
+                            }}
+                            className="flex items-center gap-1 rounded-sm border border-primary/50 bg-background px-2 py-1 font-display text-[10px] font-semibold uppercase tracking-wider text-primary hover:bg-primary/10 disabled:opacity-40"
+                          >
+                            {isPreviewLoading ? (
+                              <>
+                                <Loader2 className="size-2.5 animate-spin" aria-hidden="true" />
+                                Loading…
+                              </>
+                            ) : isPreviewPlaying ? (
+                              <>
+                                <Square className="size-2.5" aria-hidden="true" />
+                                Stop Preview
+                              </>
+                            ) : (
+                              <>
+                                <Play className="size-2.5" aria-hidden="true" />
+                                Preview Voice
+                              </>
+                            )}
+                          </button>
                         )}
-                      </button>
-                    )}
-                  </div>
-                )}
+                      </div>
+                      {previewError && (
+                        <p role="alert" className="text-[11px] text-accent">
+                          {previewError}
+                        </p>
+                      )}
+                    </div>
+                  )
+                })()}
               </>
             ) : (
               <div className="flex flex-1 flex-col items-center justify-center gap-2 py-12 text-center text-muted-foreground">

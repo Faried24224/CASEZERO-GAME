@@ -45,6 +45,8 @@ export function InspectorBriefing() {
   const briefingMsgId = `briefing-${activeCase.id}`
   const isSpeaking = audioStatus.state === 'playing' && audioStatus.messageId === briefingMsgId
   const isLoading = audioStatus.state === 'loading' && audioStatus.messageId === briefingMsgId
+  const audioError =
+    audioStatus.state === 'error' && audioStatus.messageId === briefingMsgId ? audioStatus.error : null
 
   const toggleVoice = () => {
     if (!rourkeVoice) return
@@ -52,7 +54,7 @@ export function InspectorBriefing() {
       audioAdapter.stop()
       return
     }
-    const script = intro.briefingLines.join(' ')
+    const script = intro.briefingLines.join('\n\n')
     audioAdapter.speak(script, rourkeVoice, rourkeVoice.defaultEmotion, briefingMsgId).catch(() => {})
   }
 
@@ -102,6 +104,21 @@ export function InspectorBriefing() {
                 </button>
               )}
             </div>
+
+            {isSpeaking && (
+              <div className="h-0.5 w-full overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full bg-primary transition-all duration-150"
+                  style={{ width: `${Math.max(4, Math.round(audioStatus.progress * 100))}%` }}
+                />
+              </div>
+            )}
+
+            {audioError && (
+              <p role="alert" className="rounded-sm border border-accent/40 bg-accent/10 px-2.5 py-1.5 text-xs text-accent">
+                {audioError}
+              </p>
+            )}
 
             <div className="flex flex-col gap-2 text-sm leading-relaxed text-muted-foreground">
               {intro.briefingLines.map((line, i) => (

@@ -29,7 +29,9 @@ type SpeechRecognitionLike = {
 
 type StatusListener = (status: AudioPlaybackStatus) => void
 
-const MAX_AUDIO_CACHE_ENTRIES = 64
+const MAX_AUDIO_CACHE_ENTRIES = 96
+const MAX_SPEECH_CHUNK_CHARS = 300
+const MAX_TOTAL_SPEECH_CHARS = 1200
 
 const ROBOTIC_VOICE_BLACKLIST = [
   'espeak',
@@ -128,6 +130,115 @@ function getSpeechRecognitionCtor(): (new () => SpeechRecognitionLike) | null {
 
 function stripStageDirections(text: string): string {
   return text.replace(/\*[^*]+\*/g, ' ').replace(/\s+/g, ' ').trim()
+}
+
+function cleanTextPreservingParagraphs(text: string): string {
+  return text
+    .replace(/\r\n/g, '\n')
+    .split(/\n{2,}/)
+    .map((p) => stripStageDirections(p))
+    .filter(Boolean)
+    .join('\n\n')
+    .slice(0, MAX_TOTAL_SPEECH_CHARS)
+}
+
+const ABBREVIATIONS_RE = /\b(?:dr|insp|mr|mrs|ms|prof|st|no|det|sgt|lt|capt|jr|sr|vs|e\.g|i\.e)\.$/i
+
+function splitIntoSentences(paragraph: string): string[] {
+  const tokens = paragraph.match(/[^.!?]+(?:[.!?]+["'”’)]*)?|\S+/g)
+  if (!tokens) return [paragraph]
+
+  const sentences: string[] = []
+  let buffer = ''
+
+  for (const raw of tokens) {
+    const part = raw.trim()
+    if (!part) continue
+    buffer = buffer ? `${buffer} ${part}` : part
+    const endsSentence = /[.!?]["'”’)]*$/.test(part)
+    const isAbbrev = ABBREVIATIONS_RE.test(part) || /\b[A-Za-z]\.$/.test(part)
+    if (endsSentence && !isAbbrev) {
+      sentences.push(buffer.trim())
+      buffer = ''
+    }
+  }
+  if (buffer.trim()) sentences.push(buffer.trim())
+  return sentences.length > 0 ? sentences : [paragraph]
+}
+
+function hardSplitLongChunk(text: string, maxLen: number): string[] {
+  if (text.length <= maxLen) return [text]
+  const out: string[] = []
+  let remaining = text.trim()
+  while (remaining.length > maxLen) {
+    const windowStr = remaining.slice(0, maxLen)
+    let cut = Math.max(
+      windowStr.lastIndexOf('; '),
+      windowStr.lastIndexOf(' — '),
+      windowStr.lastIndexOf(': '),
+      windowStr.lastIndexOf(', '),
+    )
+    if (cut < Math.floor(maxLen * 0.45)) {
+      cut = windowStr.lastIndexOf(' ')
+    }
+    if (cut <= 0) cut = maxLen
+    out.push(remaining.slice(0, cut + 1).trim())
+    remaining = remaining.slice(cut + 1).trim()
+  }
+  if (remaining) out.push(remaining)
+  return out
+}
+
+/**
+ * Splits longer scripts (like Inspector briefings) into natural paragraph/sentence
+ * chunks so audio starts playing in ~2s while the next chunk prefetches sequentially.
+ */
+export function splitTextIntoSpeechChunks(rawText: string, maxLen = MAX_SPEECH_CHUNK_CHARS): string[] {
+  const cleaned = cleanTextPreservingParagraphs(rawText)
+  if (!cleaned) return []
+  if (cleaned.length <= maxLen) return [stripStageDirections(cleaned)]
+
+  const paragraphs = cleaned.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean)
+  const chunks: string[] = []
+
+  for (const para of paragraphs) {
+    if (para.length <= maxLen) {
+      chunks.push(para)
+      continue
+    }
+    const sentences = splitIntoSentences(para)
+    let current = ''
+    for (const sentence of sentences) {
+      if (sentence.length > maxLen) {
+        if (current) {
+          chunks.push(current)
+          current = ''
+        }
+        chunks.push(...hardSplitLongChunk(sentence, maxLen))
+        continue
+      }
+      if (!current) {
+        current = sentence
+      } else if (current.length + 1 + sentence.length <= maxLen) {
+        current = `${current} ${sentence}`
+      } else {
+        chunks.push(current)
+        current = sentence
+      }
+    }
+    if (current) chunks.push(current)
+  }
+
+  return chunks.length > 0 ? chunks : [stripStageDirections(cleaned)]
+}
+
+function parseRetryAfterMs(headerVal: string | null, fallbackMs: number): number {
+  if (!headerVal) return fallbackMs
+  const secs = Number(headerVal)
+  if (Number.isFinite(secs) && secs > 0) {
+    return Math.min(8_000, Math.max(1_000, Math.ceil(secs * 1000)))
+  }
+  return fallbackMs
 }
 
 function hasHintWord(haystack: string, hint: string): boolean {
@@ -259,9 +370,16 @@ export type TtsSynthesizeSpec = {
   emotion?: EmotionTag
 }
 
+type FetchAudioResult = {
+  objectUrl: string | null
+  allowOfflineFallback: boolean
+  busyError?: string
+}
+
 /**
  * Studio-grade Gemini Neural TTS audio adapter with permanent per-character
- * voice identity, WAV caching, and strict voice locking (no sudden robotic fallback mid-dialogue).
+ * voice identity, WAV caching, in-flight deduplication, Retry-After backoff,
+ * and progressive chunked playback for long briefings/replies.
  */
 class CaseZeroAudioAdapter implements AudioAdapter {
   readonly providerName = 'gemini-tts'
@@ -277,6 +395,7 @@ class CaseZeroAudioAdapter implements AudioAdapter {
   private abortController: AbortController | null = null
   private playToken = 0
   private cache = new Map<string, string>()
+  private inFlightFetches = new Map<string, Promise<FetchAudioResult>>()
 
   get enabled(): boolean {
     return typeof window !== 'undefined' && (typeof Audio !== 'undefined' || 'speechSynthesis' in window)
@@ -329,37 +448,35 @@ class CaseZeroAudioAdapter implements AudioAdapter {
     this.cache.set(key, objectUrl)
   }
 
-  /**
-   * Fetches and caches a WAV ObjectURL for a locked character voice without forcing
-   * robotic browser speech on transient rate limits. Returns `{ objectUrl, allowOfflineFallback }`.
-   */
-  async fetchCachedAudioUrl(
-    spokenText: string,
-    spec: TtsSynthesizeSpec,
-    signal?: AbortSignal,
-  ): Promise<{ objectUrl: string | null; allowOfflineFallback: boolean; busyError?: string }> {
-    const clean = stripStageDirections(spokenText).slice(0, 900)
-    if (!clean) return { objectUrl: null, allowOfflineFallback: false }
+  private async raceWithAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+    if (!signal) return promise
+    if (signal.aborted) throw new DOMException('Aborted', 'AbortError')
+    return new Promise<T>((resolve, reject) => {
+      const onAbort = () => reject(new DOMException('Aborted', 'AbortError'))
+      signal.addEventListener('abort', onAbort, { once: true })
+      promise.then(
+        (val) => {
+          signal.removeEventListener('abort', onAbort)
+          resolve(val)
+        },
+        (err) => {
+          signal.removeEventListener('abort', onAbort)
+          reject(err)
+        },
+      )
+    })
+  }
 
-    const cacheKey = `${spec.cacheId}|${spec.voice}|${clean}`
-    const cachedUrl = this.cache.get(cacheKey)
-    if (cachedUrl) {
-      this.cache.delete(cacheKey)
-      this.cache.set(cacheKey, cachedUrl)
-      return { objectUrl: cachedUrl, allowOfflineFallback: false }
-    }
-
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      return { objectUrl: null, allowOfflineFallback: true }
-    }
-
-    for (let attempt = 0; attempt < 2; attempt++) {
-      if (signal?.aborted) return { objectUrl: null, allowOfflineFallback: false }
+  private async performTtsFetch(clean: string, spec: TtsSynthesizeSpec, cacheKey: string): Promise<FetchAudioResult> {
+    const maxAttempts = 3
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      const reqController = new AbortController()
+      const timer = window.setTimeout(() => reqController.abort(), 30_000)
       try {
         const res = await fetch('/api/tts', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          signal,
+          signal: reqController.signal,
           body: JSON.stringify({
             text: clean,
             voice: spec.voice,
@@ -367,6 +484,8 @@ class CaseZeroAudioAdapter implements AudioAdapter {
             emotion: spec.emotion ?? 'neutral',
           }),
         })
+
+        window.clearTimeout(timer)
 
         if (res.ok) {
           const blob = await res.blob()
@@ -381,8 +500,11 @@ class CaseZeroAudioAdapter implements AudioAdapter {
           return { objectUrl: null, allowOfflineFallback: true }
         }
 
-        if ((res.status === 429 || res.status === 503 || res.status === 504) && attempt === 0) {
-          await sleep(1600, signal)
+        const isRetryable = res.status === 429 || res.status === 503 || res.status === 504
+        if (isRetryable && attempt < maxAttempts - 1) {
+          const baseBackoff = attempt === 0 ? 1_600 : 3_200
+          const waitMs = parseRetryAfterMs(res.headers.get('Retry-After'), baseBackoff) + Math.floor(Math.random() * 250)
+          await sleep(waitMs)
           continue
         }
 
@@ -390,18 +512,20 @@ class CaseZeroAudioAdapter implements AudioAdapter {
           return {
             objectUrl: null,
             allowOfflineFallback: false,
-            busyError: 'Voice channel is momentarily busy. Wait a couple seconds and tap Play again.',
+            busyError: 'Voice channel is momentarily busy. Wait a few seconds and tap Play again.',
           }
         }
       } catch (err) {
-        if (err instanceof DOMException && err.name === 'AbortError') {
-          return { objectUrl: null, allowOfflineFallback: false }
-        }
+        window.clearTimeout(timer)
         if (typeof navigator !== 'undefined' && navigator.onLine === false) {
           return { objectUrl: null, allowOfflineFallback: true }
         }
-        if (attempt === 0) {
-          await sleep(1000, signal).catch(() => {})
+        if (attempt < maxAttempts - 1 && !(err instanceof TypeError && err.message.includes('Failed to fetch'))) {
+          await sleep(1_200 * (attempt + 1))
+          continue
+        }
+        if (attempt < maxAttempts - 1) {
+          await sleep(1_200)
           continue
         }
       }
@@ -414,10 +538,61 @@ class CaseZeroAudioAdapter implements AudioAdapter {
     }
   }
 
+  /**
+   * Fetches and caches a WAV ObjectURL for a locked character voice without forcing
+   * robotic browser speech on transient rate limits. Deduplicates in-flight calls so
+   * tapping Stop/Play or overlapping callers reuse the same server synthesis.
+   */
+  async fetchCachedAudioUrl(
+    spokenText: string,
+    spec: TtsSynthesizeSpec,
+    signal?: AbortSignal,
+  ): Promise<FetchAudioResult> {
+    const clean = stripStageDirections(spokenText).slice(0, 900)
+    if (!clean) return { objectUrl: null, allowOfflineFallback: false }
+
+    const cacheKey = `${spec.cacheId}|${spec.voice}|${spec.emotion ?? 'neutral'}|${clean}`
+    const cachedUrl = this.cache.get(cacheKey)
+    if (cachedUrl) {
+      this.cache.delete(cacheKey)
+      this.cache.set(cacheKey, cachedUrl)
+      return { objectUrl: cachedUrl, allowOfflineFallback: false }
+    }
+
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return { objectUrl: null, allowOfflineFallback: true }
+    }
+
+    let flight = this.inFlightFetches.get(cacheKey)
+    if (!flight) {
+      flight = this.performTtsFetch(clean, spec, cacheKey).finally(() => {
+        if (this.inFlightFetches.get(cacheKey) === flight) {
+          this.inFlightFetches.delete(cacheKey)
+        }
+      })
+      this.inFlightFetches.set(cacheKey, flight)
+    }
+
+    try {
+      return await this.raceWithAbort(flight, signal)
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        return { objectUrl: null, allowOfflineFallback: false }
+      }
+      return {
+        objectUrl: null,
+        allowOfflineFallback: false,
+        busyError: 'Voice channel interrupted. Tap Play again.',
+      }
+    }
+  }
+
   private async playAudioUrl(
     objectUrl: string,
     messageId: string | undefined,
     token: number,
+    chunkIndex = 0,
+    totalChunks = 1,
   ): Promise<boolean> {
     if (token !== this.playToken || this.status.muted || typeof Audio === 'undefined') {
       return false
@@ -428,6 +603,8 @@ class CaseZeroAudioAdapter implements AudioAdapter {
     // Keep strictly 1.0x so neural timbre stays crisp and human with zero resampling artifacts
     audio.playbackRate = 1.0
     this.activeAudio = audio
+    const baseProgress = chunkIndex / totalChunks
+    const chunkSpan = 1 / totalChunks
 
     return new Promise<boolean>((resolve) => {
       let settled = false
@@ -444,14 +621,19 @@ class CaseZeroAudioAdapter implements AudioAdapter {
           audio.duration > 0 &&
           Number.isFinite(audio.duration)
         ) {
-          this.emit({ progress: Math.min(1, audio.currentTime / audio.duration) })
+          const local = Math.min(1, audio.currentTime / audio.duration)
+          this.emit({ progress: Math.min(1, baseProgress + local * chunkSpan) })
         }
       }
 
       audio.onended = () => {
         if (this.activeAudio === audio && token === this.playToken) {
           this.activeAudio = null
-          this.emit({ state: 'idle', messageId: null, progress: 1 })
+          if (chunkIndex >= totalChunks - 1) {
+            this.emit({ state: 'idle', messageId: null, progress: 1 })
+          } else {
+            this.emit({ progress: (chunkIndex + 1) / totalChunks })
+          }
         }
         settle(true)
       }
@@ -463,7 +645,7 @@ class CaseZeroAudioAdapter implements AudioAdapter {
         settle(false)
       }
 
-      this.emit({ state: 'playing', messageId: messageId ?? null, progress: 0, error: undefined })
+      this.emit({ state: 'playing', messageId: messageId ?? null, progress: baseProgress, error: undefined })
       audio.play().catch(() => {
         if (this.activeAudio === audio) {
           this.activeAudio = null
@@ -535,64 +717,77 @@ class CaseZeroAudioAdapter implements AudioAdapter {
     }
     if (this.status.muted) return
 
-    const spokenText = stripStageDirections(text).slice(0, 900)
-    if (!spokenText) return
+    const chunks = splitTextIntoSpeechChunks(text)
+    if (chunks.length === 0) return
+
+    const spec: TtsSynthesizeSpec = {
+      cacheId: profile.voiceId,
+      voice: profile.geminiVoice,
+      style: profile.speechStyle,
+      emotion: emotion ?? profile.defaultEmotion,
+    }
 
     this.stopCurrentPlayback()
     const token = this.playToken
     const controller = new AbortController()
     this.abortController = controller
-    const hardTimeout = window.setTimeout(() => controller.abort(), 18_000)
 
     this.emit({ state: 'loading', messageId: messageId ?? null, progress: 0, error: undefined })
 
     try {
-      const { objectUrl, allowOfflineFallback, busyError } = await this.fetchCachedAudioUrl(
-        spokenText,
-        {
-          cacheId: profile.voiceId,
-          voice: profile.geminiVoice,
-          style: profile.speechStyle,
-          emotion: emotion ?? profile.defaultEmotion,
-        },
+      let currentPromise: Promise<FetchAudioResult> | null = this.fetchCachedAudioUrl(
+        chunks[0],
+        spec,
         controller.signal,
       )
 
-      window.clearTimeout(hardTimeout)
-      if (this.abortController === controller) {
-        this.abortController = null
-      }
-      if (token !== this.playToken || this.status.muted) return
+      for (let i = 0; i < chunks.length; i++) {
+        if (token !== this.playToken || this.status.muted) return
 
-      if (objectUrl) {
-        const played = await this.playAudioUrl(objectUrl, messageId, token)
-        if (played || token !== this.playToken || this.status.muted) return
-        // Browser autoplay blocked or codec issue
+        // Show loading indicator if waiting on a chunk that hasn't finished prefetching yet
+        if (i > 0) {
+          this.emit({ state: 'loading', messageId: messageId ?? null, error: undefined })
+        }
+
+        const result = await (currentPromise ?? this.fetchCachedAudioUrl(chunks[i], spec, controller.signal))
+        currentPromise = null
+
+        if (token !== this.playToken || this.status.muted) return
+
+        if (result.objectUrl) {
+          // Sequential single lookahead: prefetch ONLY the next chunk while current audio plays
+          if (i + 1 < chunks.length) {
+            currentPromise = this.fetchCachedAudioUrl(chunks[i + 1], spec, controller.signal)
+          }
+
+          const played = await this.playAudioUrl(result.objectUrl, messageId, token, i, chunks.length)
+          if (token !== this.playToken || this.status.muted) return
+          if (!played) {
+            this.emit({
+              state: 'error',
+              messageId: messageId ?? null,
+              progress: 0,
+              error: 'Audio playback was blocked or interrupted. Tap Play again.',
+            })
+            return
+          }
+          continue
+        }
+
+        if (result.allowOfflineFallback) {
+          await this.speakWithLockedOfflineVoice(chunks.slice(i).join(' '), profile, messageId, token)
+          return
+        }
+
         this.emit({
           state: 'error',
           messageId: messageId ?? null,
           progress: 0,
-          error: 'Audio playback was interrupted. Tap Play Voice again.',
+          error: result.busyError ?? 'Voice channel is momentarily busy. Tap Play again.',
         })
         return
       }
-
-      if (allowOfflineFallback) {
-        await this.speakWithLockedOfflineVoice(spokenText, profile, messageId, token)
-        return
-      }
-
-      this.emit({
-        state: 'error',
-        messageId: messageId ?? null,
-        progress: 0,
-        error: busyError ?? 'Voice channel is momentarily busy. Tap Play again.',
-      })
     } catch {
-      window.clearTimeout(hardTimeout)
-      if (this.abortController === controller) {
-        this.abortController = null
-      }
       if (token !== this.playToken || this.status.muted) return
       this.emit({
         state: 'error',
@@ -600,6 +795,10 @@ class CaseZeroAudioAdapter implements AudioAdapter {
         progress: 0,
         error: 'Voice channel interrupted. Tap Play again.',
       })
+    } finally {
+      if (this.abortController === controller) {
+        this.abortController = null
+      }
     }
   }
 
