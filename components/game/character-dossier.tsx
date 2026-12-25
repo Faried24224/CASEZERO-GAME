@@ -232,9 +232,20 @@ export function CharacterDossier() {
                     <div>
                       <p className="font-display text-[10px] uppercase tracking-[0.2em] text-primary">
                         {CATEGORY_LABELS[selected.category]} · {selected.role}
+                        {typeof selected.age === 'number' ? ` · Age ${selected.age}` : ''}
                       </p>
                       <h3 className="font-display text-xl font-bold uppercase leading-tight">{selected.name}</h3>
                       <p className="text-xs text-muted-foreground">{selected.occupation}</p>
+                      {selected.appearance && (
+                        <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
+                          <span className="font-semibold text-foreground/85">Appearance:</span> {selected.appearance}
+                        </p>
+                      )}
+                      {selected.personality && (
+                        <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
+                          <span className="font-semibold text-foreground/85">Demeanor:</span> {selected.personality}
+                        </p>
+                      )}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">

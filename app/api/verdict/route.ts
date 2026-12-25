@@ -1,4 +1,5 @@
 import { isValidCaseKey } from '@/lib/cases'
+import { evaluateCase3Verdict } from '@/lib/cases/cz-0003/secrets'
 import { getCaseSolution } from '@/lib/cases/server'
 
 export async function POST(req: Request) {
@@ -10,11 +11,36 @@ export async function POST(req: Request) {
   }
 
   const caseKey = isValidCaseKey(body.caseId) ? body.caseId : 'cz-0001'
-  const solution = getCaseSolution(caseKey)
-
   const accused = typeof body.accused === 'string' ? body.accused : ''
   const motive = typeof body.motive === 'string' ? body.motive : ''
   const method = typeof body.method === 'string' ? body.method : ''
+
+  if (caseKey === 'cz-0003') {
+    const passenger = typeof body.passenger === 'string' ? body.passenger : ''
+    const assistant = typeof body.assistant === 'string' ? body.assistant : ''
+    const civicMirror = typeof body.civicMirror === 'string' ? body.civicMirror : ''
+
+    if (!accused || !motive || !method || !passenger || !assistant || !civicMirror) {
+      return Response.json({ error: 'All six Case 03 verdict conclusions are required.' }, { status: 400 })
+    }
+
+    const result = evaluateCase3Verdict({
+      accused,
+      motive,
+      method,
+      passenger,
+      assistant,
+      civicMirror,
+      discoveredCount: typeof body.discoveredCount === 'number' ? body.discoveredCount : undefined,
+      inspectedCount: typeof body.inspectedCount === 'number' ? body.inspectedCount : undefined,
+      alibisAccurate: typeof body.alibisAccurate === 'number' ? body.alibisAccurate : undefined,
+      stageReached: typeof body.stageReached === 'number' ? body.stageReached : undefined,
+    })
+
+    return Response.json(result)
+  }
+
+  const solution = getCaseSolution(caseKey)
 
   if (!accused || !motive || !method) {
     return Response.json({ error: 'All three verdict fields are required.' }, { status: 400 })

@@ -13,14 +13,36 @@ export type EmotionTag =
   | 'cryptic'
 
 export type GeminiVoiceName =
-  | 'Kore'
   | 'Zephyr'
-  | 'Aoede'
-  | 'Leda'
   | 'Puck'
   | 'Charon'
+  | 'Kore'
   | 'Fenrir'
+  | 'Leda'
   | 'Orus'
+  | 'Aoede'
+  | 'Callirrhoe'
+  | 'Autonoe'
+  | 'Enceladus'
+  | 'Iapetus'
+  | 'Umbriel'
+  | 'Algieba'
+  | 'Despina'
+  | 'Erinome'
+  | 'Algenib'
+  | 'Rasalgethi'
+  | 'Laomedeia'
+  | 'Achernar'
+  | 'Alnilam'
+  | 'Schedar'
+  | 'Gacrux'
+  | 'Pulcherrima'
+  | 'Achird'
+  | 'Zubenelgenubi'
+  | 'Vindemiatrix'
+  | 'Sadachbia'
+  | 'Sadaltager'
+  | 'Sulafat'
 
 export type VoiceGender = 'female' | 'male'
 
@@ -82,13 +104,14 @@ export const VOICE_PROFILES: Record<CharacterId, VoiceProfile> = {
     voiceId: 'casezero-elena',
     provider: 'gemini-tts',
     gender: 'female',
-    geminiVoice: 'Kore',
-    speechStyle: 'Poised, restrained adult woman, surgical precision, calm authority with cold edge',
+    geminiVoice: 'Gacrux',
+    speechStyle:
+      'Natural, poised adult woman speaking with calm confidence, measured breath, and understated corporate authority; grounded human voice acting.',
     label: 'Measured Alto',
-    timbre: 'Cool, clipped, aristocratic surgical precision',
+    timbre: 'Cool, poised, understated authority',
     defaultEmotion: 'cold',
-    rate: 0.96,
-    pitch: -0.02,
+    rate: 1.0,
+    pitch: 0,
     subtitleStyle: 'clinical',
   },
   jax: {
@@ -96,90 +119,97 @@ export const VOICE_PROFILES: Record<CharacterId, VoiceProfile> = {
     provider: 'gemini-tts',
     gender: 'male',
     geminiVoice: 'Puck',
-    speechStyle: 'Streetwise young man talking quickly, wry sarcasm, nervous energy under pressure',
+    speechStyle:
+      'Natural streetwise young man speaking candidly with quick conversational energy, wry humor, and subtle nervous tension; authentic human voice.',
     label: 'Fast Street Tenor',
-    timbre: 'Wry, rapid cadence, nervous edge under pressure',
+    timbre: 'Wry, rapid streetwise cadence',
     defaultEmotion: 'nervous',
-    rate: 1.04,
-    pitch: 0.02,
+    rate: 1.0,
+    pitch: 0,
     subtitleStyle: 'default',
   },
   unit7: {
     voiceId: 'casezero-unit7',
     provider: 'gemini-tts',
     gender: 'male',
-    geminiVoice: 'Orus',
-    speechStyle: 'Polite, gentle, articulate adult male butler tone, warm clarity and composed poise',
+    geminiVoice: 'Achird',
+    speechStyle:
+      'Warm, gentle, courteous adult male butler speaking clearly with natural human warmth, polite poise, and soft conversational phrasing.',
     label: 'Articulate Butler Tenor',
-    timbre: 'Courteous, composed domestic attendant cadence',
+    timbre: 'Warm, courteous domestic attendant voice',
     defaultEmotion: 'analytical',
-    rate: 0.96,
-    pitch: -0.01,
+    rate: 1.0,
+    pitch: 0,
     subtitleStyle: 'synthetic',
   },
   vesper: {
     voiceId: 'casezero-vesper',
     provider: 'gemini-tts',
     gender: 'female',
-    geminiVoice: 'Aoede',
-    speechStyle: 'Warm, velvety female lounge singer alto, sultry unhurried phrasing with quiet sorrow',
-    label: 'Smoky Contralto',
-    timbre: 'Warm, velvet lounge phrasing masking grief',
+    geminiVoice: 'Sulafat',
+    speechStyle:
+      'Warm, soulful adult woman lounge singer with expressive natural phrasing, unhurried breath, and quiet emotional depth; authentic human voice.',
+    label: 'Warm Contralto',
+    timbre: 'Warm, unhurried lounge phrasing masking grief',
     defaultEmotion: 'grieving',
-    rate: 0.93,
-    pitch: -0.03,
+    rate: 1.0,
+    pitch: 0,
     subtitleStyle: 'default',
   },
   rourke: {
     voiceId: 'casezero-rourke',
     provider: 'gemini-tts',
     gender: 'male',
-    geminiVoice: 'Fenrir',
-    speechStyle: 'Weary, gravelly older male homicide inspector, grounded, gruff, and candid',
-    label: 'Gravelly Baritone',
-    timbre: 'Tired veteran Precinct 9 detective cadence',
+    geminiVoice: 'Algenib',
+    speechStyle:
+      'Seasoned, world-weary older male detective speaking naturally with low, grounded candor, dry warmth, and steady breath; authentic human voice.',
+    label: 'Seasoned Baritone',
+    timbre: 'Grounded veteran Precinct 9 detective voice',
     defaultEmotion: 'weary',
-    rate: 0.94,
-    pitch: -0.04,
+    rate: 1.0,
+    pitch: 0,
     subtitleStyle: 'radio',
   },
   moss: {
     voiceId: 'casezero-moss',
     provider: 'gemini-tts',
     gender: 'male',
-    geminiVoice: 'Charon',
-    speechStyle: 'Low, unhurried adult male night bartender, quiet, observant, relaxed rasp',
+    geminiVoice: 'Umbriel',
+    speechStyle:
+      'Relaxed, observant adult male bartender speaking calmly with easy-going warmth, unhurried pacing, and natural bar-room candor.',
     label: 'Low Quiet Baritone',
-    timbre: 'Unrushed bartender warmth over distant bass',
+    timbre: 'Unrushed bartender warmth and candor',
     defaultEmotion: 'neutral',
-    rate: 0.94,
-    pitch: -0.03,
+    rate: 1.0,
+    pitch: 0,
     subtitleStyle: 'default',
   },
   claire: {
     voiceId: 'casezero-claire',
     provider: 'gemini-tts',
     gender: 'female',
-    geminiVoice: 'Leda',
-    speechStyle: 'Gentle, attentive young female night nurse, warm yet cautious and truthful',
-    label: 'Steady Mezzo',
-    timbre: 'Quiet, careful night-shift nurse tone',
+    geminiVoice: 'Vindemiatrix',
+    speechStyle:
+      'Gentle, compassionate adult female night-shift nurse speaking softly, thoughtfully, and truthfully with natural human breath.',
+    label: 'Gentle Mezzo',
+    timbre: 'Soft, careful night-shift nurse sincerity',
     defaultEmotion: 'guarded',
-    rate: 0.98,
-    pitch: 0.0,
+    rate: 1.0,
+    pitch: 0,
     subtitleStyle: 'clinical',
   },
   tomas: {
     voiceId: 'casezero-tomas',
     provider: 'gemini-tts',
     gender: 'male',
-    geminiVoice: 'Orus',
-    speechStyle: 'Earnest blue-collar adult man, honest, grounded, slightly tense when questioned',
+    geminiVoice: 'Schedar',
+    speechStyle:
+      'Earnest, plain-spoken adult man speaking honestly and naturally with grounded blue-collar warmth and slight caution.',
     label: 'Earnest Tenor',
-    timbre: 'Working-class sincerity, slightly tense when accused',
+    timbre: 'Plain-spoken working-class sincerity',
     defaultEmotion: 'defensive',
     rate: 1.0,
-    pitch: 0.0,
+    pitch: 0,
     subtitleStyle: 'default',
   },
   priya: {
@@ -187,12 +217,13 @@ export const VOICE_PROFILES: Record<CharacterId, VoiceProfile> = {
     provider: 'gemini-tts',
     gender: 'female',
     geminiVoice: 'Zephyr',
-    speechStyle: 'Crisp, intelligent young woman engineer, direct, brisk, and matter-of-fact',
+    speechStyle:
+      'Bright, articulate young woman engineer speaking crisply, directly, and conversationally with sharp focus and natural realism.',
     label: 'Crisp Mezzo',
-    timbre: 'Direct, fast-thinking network engineer cadence',
+    timbre: 'Direct, intelligent network engineer cadence',
     defaultEmotion: 'sharp',
-    rate: 1.03,
-    pitch: 0.01,
+    rate: 1.0,
+    pitch: 0,
     subtitleStyle: 'clinical',
   },
   marcus: {
@@ -200,38 +231,41 @@ export const VOICE_PROFILES: Record<CharacterId, VoiceProfile> = {
     provider: 'gemini-tts',
     gender: 'male',
     geminiVoice: 'Charon',
-    speechStyle: 'Smooth, deep corporate executive baritone, polished diplomacy with subtle defensiveness',
+    speechStyle:
+      'Deep, composed adult corporate executive speaking smoothly and deliberately with boardroom poise and subtle tension.',
     label: 'Polished Baritone',
-    timbre: 'Boardroom smoothness with subtle defensive pauses',
+    timbre: 'Smooth executive composure under scrutiny',
     defaultEmotion: 'guarded',
-    rate: 0.96,
-    pitch: -0.03,
+    rate: 1.0,
+    pitch: 0,
     subtitleStyle: 'default',
   },
   wren: {
     voiceId: 'casezero-wren',
     provider: 'gemini-tts',
     gender: 'female',
-    geminiVoice: 'Aoede',
-    speechStyle: 'Low, hushed, smoky female informant speaking calmly and cryptically over an encrypted line',
-    label: 'Velvet Hushed Alto',
-    timbre: 'Low, close-mic encrypted broker line',
+    geminiVoice: 'Achernar',
+    speechStyle:
+      'Soft-spoken, calm adult woman informant speaking quietly and clearly at close-mic intimacy with natural human poise.',
+    label: 'Soft Close-Mic Alto',
+    timbre: 'Quiet, close-mic encrypted broker voice',
     defaultEmotion: 'cryptic',
-    rate: 0.98,
-    pitch: -0.02,
+    rate: 1.0,
+    pitch: 0,
     subtitleStyle: 'whisper',
   },
   chen: {
     voiceId: 'casezero-chen',
     provider: 'gemini-tts',
     gender: 'female',
-    geminiVoice: 'Kore',
-    speechStyle: 'Clear, calm female medical examiner, articulate, objective, and observant',
-    label: 'Calm Soprano-Alto',
-    timbre: 'Clinical, exact forensic examiner delivery',
+    geminiVoice: 'Erinome',
+    speechStyle:
+      'Clear, articulate adult female medical examiner speaking calmly, objectively, and warmly in a natural clinical conversation.',
+    label: 'Clear Clinical Alto',
+    timbre: 'Clear, calm, objective forensic examiner',
     defaultEmotion: 'analytical',
-    rate: 0.99,
-    pitch: 0.0,
+    rate: 1.0,
+    pitch: 0,
     subtitleStyle: 'clinical',
   },
 }

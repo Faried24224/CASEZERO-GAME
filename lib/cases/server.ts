@@ -2,6 +2,7 @@ import { buildSystemPrompt } from '@/lib/case-secrets'
 import { SOLUTION as CASE_1_SOLUTION } from '@/lib/case-secrets'
 import type { CharacterId } from '@/lib/case-data'
 import { buildCase2SystemPrompt, CASE_2_SOLUTION } from './cz-0002/secrets'
+import { buildCase3SystemPrompt, CASE_3_SOLUTION } from './cz-0003/secrets'
 import type { CaseKey, DiscoveryMemoryPayload } from './types'
 
 export function buildCaseSystemPrompt(
@@ -9,6 +10,9 @@ export function buildCaseSystemPrompt(
   characterId: string,
   memory: DiscoveryMemoryPayload,
 ): string {
+  if (caseKey === 'cz-0003') {
+    return buildCase3SystemPrompt(characterId, memory)
+  }
   if (caseKey === 'cz-0002') {
     return buildCase2SystemPrompt(characterId, memory)
   }
@@ -16,6 +20,9 @@ export function buildCaseSystemPrompt(
 }
 
 export function getCaseSolution(caseKey: CaseKey) {
+  if (caseKey === 'cz-0003') {
+    return CASE_3_SOLUTION
+  }
   if (caseKey === 'cz-0002') {
     return CASE_2_SOLUTION
   }

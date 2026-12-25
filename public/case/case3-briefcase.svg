@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" width="640" height="420">
+  <rect width="640" height="420" fill="#07111a"/>
+  <!-- Seat cushion edge -->
+  <path d="M0 320 Q320 296 640 320 V420 H0 Z" fill="#102130"/>
+  <!-- Silver metallic armored briefcase -->
+  <rect x="170" y="128" width="300" height="188" rx="14" fill="#64748b" stroke="#94a3b8" stroke-width="3"/>
+  <rect x="184" y="142" width="272" height="160" rx="8" fill="#475569" stroke="#cbd5e1" stroke-opacity="0.4" stroke-width="1.5"/>
+  <!-- Center latches & handle -->
+  <path d="M276 128 V100 C276 92 364 92 364 100 V128" fill="none" stroke="#94a3b8" stroke-width="10" stroke-linecap="round"/>
+  <rect x="220" y="126" width="26" height="14" rx="2" fill="#e2e8f0"/>
+  <rect x="394" y="126" width="26" height="14" rx="2" fill="#e2e8f0"/>
+  <!-- Authority transit decal remnant -->
+  <rect x="356" y="246" width="76" height="32" rx="3" fill="#0f172a" stroke="#22d3ee" stroke-opacity="0.7" stroke-width="1.2"/>
+  <text x="364" y="266" fill="#67e8f9" font-family="monospace" font-size="10">MTA-ARC-14</text>
+  <!-- Surveillance reticle -->
+  <path d="M138 118 H158 M138 118 V138 M502 118 H482 M502 118 V138 M138 332 H158 M138 332 V312 M502 332 H482 M502 332 V312" fill="none" stroke="#22d3ee" stroke-width="2"/>
+  <text x="34" y="42" fill="#67e8f9" font-family="monospace" font-size="12">COMMUTER FRAME EXTRACT // 22:19:08 // CARRIAGE 4</text>
+</svg>

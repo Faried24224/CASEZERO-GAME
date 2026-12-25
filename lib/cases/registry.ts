@@ -1,6 +1,6 @@
 import { CASE_DATE, CASE_FILE, type Difficulty } from '@/lib/case-data'
 
-export type CaseId = 'cz-0001' | 'cz-0002'
+export type CaseId = 'cz-0001' | 'cz-0002' | 'cz-0003'
 
 export type CaseRegistryEntry = {
   id: CaseId
@@ -30,6 +30,15 @@ export const CASE_REGISTRY: CaseRegistryEntry[] = [
     tagline: "Some messages aren't meant to be heard.",
     status: 'active',
     thumbnail: '/case/case2-cover.jpg',
+  },
+  {
+    id: 'cz-0003',
+    number: 'CZ-0003',
+    title: 'The Ghost Passenger',
+    date: '2087-12-04',
+    tagline: 'Someone boarded. No one remembers who.',
+    status: 'active',
+    thumbnail: '/case/case3-cover.jpg',
   },
 ]
 
@@ -106,6 +115,7 @@ export function saveSolvedCase(record: SolvedCaseRecord): CareerRecord {
 }
 
 export function careerRankFromTotal(totalSolved: number, bestScore: number): string {
+  if (totalSolved >= 3 && bestScore >= 90) return 'Commissioner of Precinct 9'
   if (totalSolved >= 2 && bestScore >= 90) return 'Chief Inspector'
   if (totalSolved >= 1 && bestScore >= 90) return 'Lead Inspector'
   if (totalSolved >= 1 && bestScore >= 70) return 'Senior Detective'

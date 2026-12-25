@@ -38,11 +38,11 @@ const FALLBACK_VOICE: VoiceProfile = {
   provider: 'gemini-tts',
   gender: 'male',
   geminiVoice: 'Orus',
-  speechStyle: 'Measured, articulate adult voice acting, calm cyber-noir realism',
+  speechStyle: 'Measured, articulate adult voice acting, calm cyber-noir realism.',
   label: 'Standard Voice',
   timbre: 'Neutral cyber-noir delivery',
   defaultEmotion: 'neutral',
-  rate: 0.98,
+  rate: 1.0,
   pitch: 0,
   subtitleStyle: 'default',
 }
@@ -507,9 +507,13 @@ function ChatWindow({ characterId }: { characterId: string }) {
           </div>
         ) : (
           <div className="flex items-center justify-between gap-2 text-muted-foreground">
-            <span className="truncate">
-              Voice: <span className="text-foreground/80">{voiceProfile.label}</span> ({voiceProfile.defaultEmotion} · Neural Voice)
-            </span>
+            {audioStatus.state === 'error' && audioStatus.error ? (
+              <span className="truncate text-accent">{audioStatus.error}</span>
+            ) : (
+              <span className="truncate">
+                Voice: <span className="text-foreground/80">{voiceProfile.label}</span> ({voiceProfile.defaultEmotion} · Locked Neural Voice)
+              </span>
+            )}
             {ttsSupported && (
               <label className="flex shrink-0 cursor-pointer items-center gap-1">
                 <input

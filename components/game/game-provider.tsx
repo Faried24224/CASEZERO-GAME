@@ -518,6 +518,19 @@ function reducer(state: State, action: Action): State {
       return { ...state, warrantAttempts: state.warrantAttempts + 1 }
     case 'explore': {
       if (state.explored.includes(action.location)) return state
+      const req = bundle.locationRequirements?.[action.location]
+      if (req) {
+        const currentDiscovered = bundle.locations
+          .filter((l) => state.explored.includes(l.id))
+          .flatMap((l) => l.clues)
+        const hasAll = req.requiredClues.every((cid) => currentDiscovered.includes(cid))
+        if (!hasAll) {
+          return {
+            ...state,
+            discoveryNotice: req.lockedReason,
+          }
+        }
+      }
       const existing = new Set(state.board.map((b) => b.id))
       const locName = bundle.locations.find((l) => l.id === action.location)?.name ?? action.location
       const toUnlock = bundle.characters.filter((c) => c.discoverOnLocations?.includes(action.location)).map((c) => c.id)
@@ -630,10 +643,22 @@ function reducer(state: State, action: Action): State {
       if (state.linkSource === action.id) return { ...state, linkSource: null }
       const link = { from: state.linkSource, to: action.id }
       const exists = state.links.some((l) => sameLink(l, link))
+      let linkNotice = state.discoveryNotice
+      if (!exists && bundle.connectionFeedback) {
+        const matched = bundle.connectionFeedback.find(
+          ({ pair }) =>
+            (pair[0] === link.from && pair[1] === link.to) ||
+            (pair[1] === link.from && pair[0] === link.to),
+        )
+        linkNotice = matched
+          ? matched.message
+          : 'Thread pinned on board — no direct corroboration logged between those two records yet.'
+      }
       return {
         ...state,
         linkSource: null,
         links: exists ? state.links.filter((l) => !sameLink(l, link)) : [...state.links, link],
+        discoveryNotice: linkNotice,
       }
     }
     case 'autoLink': {

@@ -3,7 +3,13 @@
 import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
 import { AlertCircle, Play, Radio, RotateCcw, Square, Users, Volume2, Waves } from 'lucide-react'
-import { audioAdapter, pickNaturalBrowserVoice, playAudioCue } from '@/lib/audio/adapter'
+import {
+  audioAdapter,
+  pickNaturalBrowserVoice,
+  playAudioCue,
+  waitForBrowserVoices,
+  type TtsSynthesizeSpec,
+} from '@/lib/audio/adapter'
 import type { AudioForensicsMeta } from '@/lib/cases/types'
 import { cn } from '@/lib/utils'
 import { useGame } from './game-provider'
@@ -16,7 +22,12 @@ export function EvidenceDialog() {
   const location = activeCase.locations.find((l) => l.id === clue.location)
 
   return (
-    <Modal key={`${activeCase.id}-${clue.id}`} title={clue.title} onClose={() => dispatch({ type: 'openClue', id: null })} wide>
+    <Modal
+      key={`${activeCase.id}-${clue.id}`}
+      title={clue.code ? `${clue.code}: ${clue.title}` : clue.title}
+      onClose={() => dispatch({ type: 'openClue', id: null })}
+      wide
+    >
       <div className="flex max-h-[80dvh] flex-col gap-5 overflow-y-auto md:flex-row">
         {clue.image && (
           <div className="relative aspect-square w-full shrink-0 bg-paper p-2 md:w-64">
@@ -26,10 +37,44 @@ export function EvidenceDialog() {
           </div>
         )}
         <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <p className="font-display text-[11px] uppercase tracking-[0.25em] text-primary">
-            {clue.kind} · Recovered at {location?.name}
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="font-display text-[11px] uppercase tracking-[0.25em] text-primary">
+              {clue.kind} · Recovered at {location?.name}
+            </p>
+            {clue.reliability && (
+              <span
+                className={cn(
+                  'rounded-sm border px-2 py-0.5 font-display text-[9px] font-semibold uppercase tracking-widest',
+                  clue.reliability === 'Verified'
+                    ? 'border-primary/50 bg-primary/10 text-primary'
+                    : clue.reliability === 'Partially verified'
+                      ? 'border-sky-400/40 bg-sky-500/10 text-sky-300'
+                      : clue.reliability === 'Disputed'
+                        ? 'border-accent/50 bg-accent/10 text-accent'
+                        : 'border-border bg-muted text-muted-foreground',
+                )}
+              >
+                Reliability: {clue.reliability}
+              </span>
+            )}
+          </div>
           <p className="text-sm italic text-muted-foreground">{clue.caption}</p>
+          {(clue.source || clue.relevance) && (
+            <div className="grid grid-cols-1 gap-1.5 rounded-sm border border-border bg-muted/40 px-3 py-2 text-xs sm:grid-cols-2">
+              {clue.source && (
+                <div>
+                  <span className="font-display text-[9px] uppercase tracking-widest text-primary">Source: </span>
+                  <span className="text-foreground">{clue.source}</span>
+                </div>
+              )}
+              {clue.relevance && (
+                <div>
+                  <span className="font-display text-[9px] uppercase tracking-widest text-primary">Significance: </span>
+                  <span className="text-muted-foreground">{clue.relevance}</span>
+                </div>
+              )}
+            </div>
+          )}
 
           {clue.audioForensics ? (
             <AudioForensicsLab forensics={clue.audioForensics} />
@@ -83,6 +128,9 @@ function AudioForensicsLab({ forensics }: { forensics: AudioForensicsMeta }) {
   const mountedRef = useRef(true)
   const sessionRef = useRef(0)
 
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const abortRef = useRef<AbortController | null>(null)
+
   const hasReversed = Boolean(forensics.reversedTranscript && forensics.reversedTranscript.length > 0)
   const lines = mode === 'reversed' && forensics.reversedTranscript
     ? forensics.reversedTranscript
@@ -90,6 +138,17 @@ function AudioForensicsLab({ forensics }: { forensics: AudioForensicsMeta }) {
 
   const stopPlayback = () => {
     sessionRef.current += 1
+    if (abortRef.current) {
+      abortRef.current.abort()
+      abortRef.current = null
+    }
+    if (audioRef.current) {
+      audioRef.current.onended = null
+      audioRef.current.onerror = null
+      audioRef.current.pause()
+      audioRef.current.src = ''
+      audioRef.current = null
+    }
     if (timerRef.current !== null) {
       window.clearTimeout(timerRef.current)
       timerRef.current = null
@@ -117,6 +176,88 @@ function AudioForensicsLab({ forensics }: { forensics: AudioForensicsMeta }) {
     playAudioCue(next === 'reversed' ? 'alert' : 'pin')
   }
 
+  const parseTapeLine = (
+    rawLine: string,
+  ): { spokenText: string; spec: TtsSynthesizeSpec; gender: 'female' | 'male' } => {
+    const upper = rawLine.toUpperCase()
+    let spec: TtsSynthesizeSpec = {
+      cacheId: 'tape-elias',
+      voice: 'Rasalgethi',
+      style: 'Warm, grounded adult male late-night radio host speaking earnestly.',
+    }
+    let gender: 'female' | 'male' = 'male'
+
+    if (upper.includes('FEMALE VOICE') || upper.includes('ELENA')) {
+      gender = 'female'
+      spec = {
+        cacheId: 'casezero-elena',
+        voice: 'Gacrux',
+        style: 'Natural, poised adult woman speaking with calm confidence and understated authority.',
+      }
+    } else if (upper.includes('MARA VOSS')) {
+      gender = 'female'
+      spec = {
+        cacheId: 'casezero-mara-voss',
+        voice: 'Autonoe',
+        style: 'Careful, tense adult female transit operator trying hard to stay composed and avoid losing her pension.',
+      }
+    } else if (upper.includes('DAMILOLA')) {
+      gender = 'female'
+      spec = {
+        cacheId: 'casezero-damilola',
+        voice: 'Callirrhoe',
+        style: 'Warm, grounded Nigerian woman speaking with practical realism, quiet strength, and guarded tension.',
+      }
+    } else if (upper.includes('ORIN')) {
+      spec = {
+        cacheId: 'casezero-orin',
+        voice: 'Sadaltager',
+        style: 'Measured, authoritative middle-aged security director, clipped corporate precision and quiet menace.',
+      }
+    } else if (upper.includes('TOLUWANI')) {
+      spec = {
+        cacheId: 'casezero-tolu',
+        voice: 'Zubenelgenubi',
+        style: 'Calm, articulate Nigerian systems analyst, dry wit and exact technical clarity.',
+      }
+    } else if (upper.includes('ADRIAN')) {
+      spec = {
+        cacheId: 'casezero-adrian',
+        voice: 'Orus',
+        style: 'Sharp, inquisitive adult investigative journalist, crisp cadence and skeptical edge.',
+      }
+    } else if (upper.includes('KADE')) {
+      spec = {
+        cacheId: 'tape-kade',
+        voice: 'Algieba',
+        style: 'Smooth, confident adult male executive speaking candidly.',
+      }
+    } else if (upper.includes('NOAH')) {
+      spec = {
+        cacheId: 'casezero-noah',
+        voice: 'Sadachbia',
+        style: 'Sharp, articulate young adult male engineer speaking under quiet tension.',
+      }
+    } else if (upper.includes('SYSTEM:')) {
+      spec = {
+        cacheId: 'tape-system',
+        voice: 'Zubenelgenubi',
+        style: 'Calm, clear adult voice reading an automated building alert.',
+      }
+    }
+
+    // Remove timestamps/bracket tags and speaker prefixes so voice acts only the spoken words
+    const strippedBrackets = rawLine.replace(/\[[^\]]+\]/g, ' ').trim()
+    const withoutPrefix = strippedBrackets
+      .replace(/^(RAW ARCHIVE|VOCODER TEST|NOAH|ELIAS\(\?\)|ELIAS|KADE|MARA VOSS|ORIN|DAMILOLA|TOLUWANI|ADRIAN|FEMALE VOICE|SYSTEM|CARRIER)\s*(\([^)]*\))?\s*:\s*/i, '')
+      .replace(/^Note:\s*/i, '')
+      .replace(/^["“]|["”]$/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+
+    return { spokenText: withoutPrefix, spec, gender }
+  }
+
   const startPlayback = () => {
     audioAdapter.stop()
     stopPlayback()
@@ -124,7 +265,7 @@ function AudioForensicsLab({ forensics }: { forensics: AudioForensicsMeta }) {
     setPlaying(true)
     playAudioCue(mode === 'reversed' ? 'alert' : 'static')
 
-    const speakLine = (idx: number) => {
+    const speakLine = async (idx: number) => {
       if (!mountedRef.current || sessionId !== sessionRef.current) return
       if (idx >= lines.length) {
         setPlaying(false)
@@ -133,33 +274,74 @@ function AudioForensicsLab({ forensics }: { forensics: AudioForensicsMeta }) {
       }
       setActiveIndex(idx)
       const line = lines[idx]
-      const clean = line.replace(/\[[^\]]+\]/g, ' ').replace(/\s+/g, ' ').trim()
 
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window && clean) {
-        const utt = new SpeechSynthesisUtterance(clean)
-        const upper = line.toUpperCase()
-        const isFemale =
-          upper.includes('FEMALE VOICE') ||
-          /\b(MARA|SERA|MINA|TESS|ELENA|VESPER|CLAIRE|PRIYA)\b/.test(upper)
-        const isSystem = upper.includes('SYSTEM:') || upper.includes('CARRIER')
-        const voices = window.speechSynthesis.getVoices()
-        const chosen = pickNaturalBrowserVoice(voices, isFemale ? 'female' : 'male')
+      // Note lines and pure carrier/static tags pause visually without forcing spoken metadata
+      if (line.trim().startsWith('Note:')) {
+        timerRef.current = window.setTimeout(() => speakLine(idx + 1), 1200)
+        return
+      }
+
+      const { spokenText, spec, gender } = parseTapeLine(line)
+      if (!spokenText) {
+        timerRef.current = window.setTimeout(() => speakLine(idx + 1), 1100)
+        return
+      }
+
+      const controller = new AbortController()
+      abortRef.current = controller
+      const { objectUrl, allowOfflineFallback } = await audioAdapter.fetchCachedAudioUrl(
+        spokenText,
+        spec,
+        controller.signal,
+      )
+      if (abortRef.current === controller) abortRef.current = null
+      if (!mountedRef.current || sessionId !== sessionRef.current) return
+
+      if (objectUrl && typeof Audio !== 'undefined') {
+        const audio = new Audio(objectUrl)
+        audio.volume = 0.94
+        audio.playbackRate = 1.0
+        audioRef.current = audio
+        audio.onended = () => {
+          if (audioRef.current === audio) audioRef.current = null
+          if (!mountedRef.current || sessionId !== sessionRef.current) return
+          timerRef.current = window.setTimeout(() => speakLine(idx + 1), 280)
+        }
+        audio.onerror = () => {
+          if (audioRef.current === audio) audioRef.current = null
+          if (!mountedRef.current || sessionId !== sessionRef.current) return
+          timerRef.current = window.setTimeout(() => speakLine(idx + 1), 900)
+        }
+        audio.play().catch(() => {
+          if (audioRef.current === audio) audioRef.current = null
+          if (!mountedRef.current || sessionId !== sessionRef.current) return
+          timerRef.current = window.setTimeout(() => speakLine(idx + 1), 900)
+        })
+        return
+      }
+
+      if (allowOfflineFallback && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        const voices = await waitForBrowserVoices()
+        if (!mountedRef.current || sessionId !== sessionRef.current) return
+        const utt = new SpeechSynthesisUtterance(spokenText)
+        const chosen = pickNaturalBrowserVoice(voices, gender, spec.cacheId)
         if (chosen) utt.voice = chosen
-        utt.rate = mode === 'reversed' ? 0.92 : isSystem ? 0.96 : 0.98
-        utt.pitch = mode === 'reversed' ? 0.94 : isFemale ? 1.03 : isSystem ? 0.96 : 0.95
+        utt.rate = 0.98
+        utt.pitch = 1.0
         utt.volume = 0.92
         utt.onend = () => {
           if (!mountedRef.current || sessionId !== sessionRef.current) return
-          timerRef.current = window.setTimeout(() => speakLine(idx + 1), 350)
+          timerRef.current = window.setTimeout(() => speakLine(idx + 1), 320)
         }
         utt.onerror = () => {
           if (!mountedRef.current || sessionId !== sessionRef.current) return
-          timerRef.current = window.setTimeout(() => speakLine(idx + 1), 1600)
+          timerRef.current = window.setTimeout(() => speakLine(idx + 1), 1100)
         }
         window.speechSynthesis.speak(utt)
-      } else {
-        timerRef.current = window.setTimeout(() => speakLine(idx + 1), 2200)
+        return
       }
+
+      timerRef.current = window.setTimeout(() => speakLine(idx + 1), 1500)
     }
 
     speakLine(0)

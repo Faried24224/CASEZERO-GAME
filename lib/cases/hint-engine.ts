@@ -35,7 +35,10 @@ export function loadDailyHintState(): DailyHintRecord {
       date: today,
       used: Boolean(parsed.used),
       hintText: typeof parsed.hintText === 'string' ? parsed.hintText : null,
-      caseKey: parsed.caseKey === 'cz-0001' || parsed.caseKey === 'cz-0002' ? parsed.caseKey : null,
+      caseKey:
+        parsed.caseKey === 'cz-0001' || parsed.caseKey === 'cz-0002' || parsed.caseKey === 'cz-0003'
+          ? parsed.caseKey
+          : null,
     }
   } catch {
     return { date: today, used: false, hintText: null, caseKey: null }
@@ -75,12 +78,19 @@ export function computeInspectorHint(params: {
     alibis,
   } = params
 
-  // 1. Check for unexplored locations first
-  const unexploredLoc = bundle.locations.find((l) => !explored.includes(l.id))
-  if (unexploredLoc) {
+  // 1. Check for unexplored locations first (prefer unlocked ones)
+  const unexploredUnlockedLoc = bundle.locations.find((l) => {
+    if (explored.includes(l.id)) return false
+    const req = bundle.locationRequirements?.[l.id]
+    return !req || req.requiredClues.every((cid) => discovered.includes(cid))
+  })
+  if (unexploredUnlockedLoc) {
+    if (bundle.id === 'cz-0003') {
+      return `Rourke taps the transit schematic: "Stop circling Halcyon Central, Detective. Sweep ${unexploredUnlockedLoc.name} next — ${unexploredUnlockedLoc.description.toLowerCase()} Compare telemetry before pressing the suspects again."`
+    }
     return bundle.id === 'cz-0002'
-      ? `Rourke lowers his signal scanner: "You're still missing ground truth, Detective. Get eyes on ${unexploredLoc.name} — ${unexploredLoc.description.toLowerCase()} Don't trust any tape until you've cleared every room."`
-      : `Rourke taps the map on his desk: "Don't stare at the same corkboard all night, rookie. You haven't swept ${unexploredLoc.name} yet. Send a team there and pull every record you can."`
+      ? `Rourke lowers his signal scanner: "You're still missing ground truth, Detective. Get eyes on ${unexploredUnlockedLoc.name} — ${unexploredUnlockedLoc.description.toLowerCase()} Don't trust any tape until you've cleared every room."`
+      : `Rourke taps the map on his desk: "Don't stare at the same corkboard all night, rookie. You haven't swept ${unexploredUnlockedLoc.name} yet. Send a team there and pull every record you can."`
   }
 
   // 2. Check for discovered clues the player hasn't opened/inspected closely (especially audio forensics)
@@ -117,6 +127,9 @@ export function computeInspectorHint(params: {
   }
 
   // 5. All major leads explored — give a sharp closing deduction nudge without naming the culprit
+  if (bundle.id === 'cz-0003') {
+    return `Rourke sets his transit pass down: "You have the full Line 9 record on your board, Detective. Trace three questions: who could order an authority-wide camera blackout, whose deleted archive matches a silver briefcase, and which maintenance technician had hatch access during that two-minute window."`
+  }
   if (bundle.id === 'cz-0002') {
     return `Rourke sets his coffee down: "Every piece is on your board, Detective. Ask yourself two questions: why did nobody hear the 02:17 clip live, and which station key signed both the offline cache and the Relay 4 vocoder patch?"`
   }
@@ -128,6 +141,17 @@ export function getInspectorBriefingIntro(caseKey: CaseKey): {
   briefingLines: string[]
   suspectLeadNote: string
 } {
+  if (caseKey === 'cz-0003') {
+    return {
+      headline: 'Precinct 9 Intake Briefing — Helix Metro Line 9',
+      briefingLines: [
+        'Evening, Detective. Automated Line 9 just pulled into Halcyon Central with an impossible discrepancy inside Carriage 4.',
+        'Three passengers saw a sixth man carrying a silver briefcase, and a corrupted CCTV frame shows his silhouette reflected in the glass. Yet Meridian Transit Authority swears only five passengers ever boarded — zero tickets, zero turnstile logs.',
+        'Even weirder, someone dropped an encrypted message straight onto your Precinct terminal: "You are looking for someone who officially never existed. Stop searching for his name. Search for what he knew." Don’t buy the authority’s glitch excuse until every record and alibi lines up.',
+      ],
+      suspectLeadNote: 'Authority Personnel, Witnesses & Forensic Leads Logged',
+    }
+  }
   if (caseKey === 'cz-0002') {
     return {
       headline: 'Precinct 9 Intake Briefing — Night Signal FM',

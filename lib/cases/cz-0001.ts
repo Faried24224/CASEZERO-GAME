@@ -43,7 +43,7 @@ export const CASE_0001_BUNDLE: GenericCaseBundle = {
               { label: 'Command burst', reading: 'Legacy override header @ 23:46', tone: 'warn' },
               { label: 'Integrity', reading: 'Collateral wipe on Unit-7 buffer', tone: 'neutral' },
             ],
-            disclaimer: 'Uses browser Web Speech synthesis ($0 cost) with live transcript highlighting.',
+            disclaimer: 'Uses Neural Studio voice reconstruction with live transcript highlighting.',
           },
         }
       : c,

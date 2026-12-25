@@ -2,6 +2,7 @@ import type {
   AudioAdapter,
   AudioPlaybackStatus,
   EmotionTag,
+  GeminiVoiceName,
   SpeechInputAdapter,
   SpeechInputStatus,
   VoiceGender,
@@ -28,7 +29,7 @@ type SpeechRecognitionLike = {
 
 type StatusListener = (status: AudioPlaybackStatus) => void
 
-const MAX_AUDIO_CACHE_ENTRIES = 40
+const MAX_AUDIO_CACHE_ENTRIES = 64
 
 const ROBOTIC_VOICE_BLACKLIST = [
   'espeak',
@@ -115,6 +116,9 @@ const MALE_NAME_HINTS = [
   'man',
 ]
 
+// Permanent per-character browser voice lock (used only when offline/unconfigured)
+const lockedBrowserVoiceUris = new Map<string, string>()
+
 function getSpeechRecognitionCtor(): (new () => SpeechRecognitionLike) | null {
   if (typeof window === 'undefined') return null
   const w = window as unknown as Record<string, unknown>
@@ -131,9 +135,31 @@ function hasHintWord(haystack: string, hint: string): boolean {
   return new RegExp(`\\b${escaped}\\b`, 'i').test(haystack)
 }
 
+export function waitForBrowserVoices(timeoutMs = 450): Promise<SpeechSynthesisVoice[]> {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    return Promise.resolve([])
+  }
+  const initial = window.speechSynthesis.getVoices()
+  if (initial.length > 0) return Promise.resolve(initial)
+
+  return new Promise((resolve) => {
+    let settled = false
+    const done = () => {
+      if (settled) return
+      settled = true
+      window.speechSynthesis.removeEventListener('voiceschanged', onVoicesChanged)
+      resolve(window.speechSynthesis.getVoices())
+    }
+    const onVoicesChanged = () => done()
+    window.speechSynthesis.addEventListener('voiceschanged', onVoicesChanged)
+    window.setTimeout(done, timeoutMs)
+  })
+}
+
 export function pickNaturalBrowserVoice(
   voices: SpeechSynthesisVoice[],
   gender: VoiceGender,
+  characterLockKey?: string,
 ): SpeechSynthesisVoice | null {
   if (voices.length === 0) return null
 
@@ -146,16 +172,36 @@ export function pickNaturalBrowserVoice(
   })
   const pool = nonRobotic.length > 0 ? nonRobotic : basePool
 
+  if (characterLockKey) {
+    const lockedUri = lockedBrowserVoiceUris.get(characterLockKey)
+    if (lockedUri) {
+      const existing = pool.find((v) => v.voiceURI === lockedUri)
+      if (existing) return existing
+    }
+  }
+
+  const claimedUris = new Set<string>(
+    Array.from(lockedBrowserVoiceUris.entries())
+      .filter(([k]) => k !== characterLockKey)
+      .map(([, uri]) => uri),
+  )
+
   const scoreVoice = (voice: SpeechSynthesisVoice): number => {
     const lower = voice.name.toLowerCase()
     let score = 0
 
-    // Prefer realistic neural/natural/enhanced voices over bare legacy synth voices
     if (lower.includes('natural') || lower.includes('neural')) score += 60
     if (lower.includes('online')) score += 20
     if (lower.includes('enhanced') || lower.includes('premium')) score += 35
     if (lower.includes('google')) score += 25
-    if (lower.includes('microsoft') && (lower.includes('aria') || lower.includes('jenny') || lower.includes('guy') || lower.includes('ryan') || lower.includes('sonia'))) {
+    if (
+      lower.includes('microsoft') &&
+      (lower.includes('aria') ||
+        lower.includes('jenny') ||
+        lower.includes('guy') ||
+        lower.includes('ryan') ||
+        lower.includes('sonia'))
+    ) {
       score += 30
     }
     if (voice.lang.toLowerCase() === 'en-us') score += 8
@@ -172,57 +218,50 @@ export function pickNaturalBrowserVoice(
       else if (matchesFemale) score -= 80
     }
 
+    // Prefer an unclaimed voice of matching gender so each character stays unique
+    if (characterLockKey && !claimedUris.has(voice.voiceURI)) {
+      score += 18
+    }
+
     return score
   }
 
-  let best = pool[0]
-  let bestScore = scoreVoice(best)
-  for (let i = 1; i < pool.length; i++) {
-    const s = scoreVoice(pool[i])
-    if (s > bestScore) {
-      bestScore = s
-      best = pool[i]
+  const sorted = [...pool].sort((a, b) => scoreVoice(b) - scoreVoice(a))
+  const chosen = sorted[0]
+  if (characterLockKey && chosen) {
+    lockedBrowserVoiceUris.set(characterLockKey, chosen.voiceURI)
+  }
+  return chosen
+}
+
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new DOMException('Aborted', 'AbortError'))
+      return
     }
-  }
-  return best
+    const timer = window.setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort)
+      resolve()
+    }, ms)
+    const onAbort = () => {
+      window.clearTimeout(timer)
+      reject(new DOMException('Aborted', 'AbortError'))
+    }
+    signal?.addEventListener('abort', onAbort, { once: true })
+  })
 }
 
-function emotionPitchOffset(emotion?: EmotionTag): number {
-  switch (emotion) {
-    case 'nervous':
-    case 'sharp':
-      return 0.04
-    case 'cold':
-    case 'grieving':
-    case 'weary':
-      return -0.04
-    case 'defensive':
-      return 0.03
-    case 'cryptic':
-      return -0.03
-    default:
-      return 0
-  }
-}
-
-function emotionRateOffset(emotion?: EmotionTag): number {
-  switch (emotion) {
-    case 'nervous':
-    case 'defensive':
-      return 0.04
-    case 'cold':
-    case 'grieving':
-    case 'weary':
-    case 'analytical':
-      return -0.04
-    default:
-      return 0
-  }
+export type TtsSynthesizeSpec = {
+  cacheId: string
+  voice: GeminiVoiceName
+  style: string
+  emotion?: EmotionTag
 }
 
 /**
- * Studio-grade Gemini Neural TTS audio adapter with in-memory WAV clip caching
- * and automatic upgrade-filtered browser speech fallback when offline or quota-limited.
+ * Studio-grade Gemini Neural TTS audio adapter with permanent per-character
+ * voice identity, WAV caching, and strict voice locking (no sudden robotic fallback mid-dialogue).
  */
 class CaseZeroAudioAdapter implements AudioAdapter {
   readonly providerName = 'gemini-tts'
@@ -290,9 +329,93 @@ class CaseZeroAudioAdapter implements AudioAdapter {
     this.cache.set(key, objectUrl)
   }
 
+  /**
+   * Fetches and caches a WAV ObjectURL for a locked character voice without forcing
+   * robotic browser speech on transient rate limits. Returns `{ objectUrl, allowOfflineFallback }`.
+   */
+  async fetchCachedAudioUrl(
+    spokenText: string,
+    spec: TtsSynthesizeSpec,
+    signal?: AbortSignal,
+  ): Promise<{ objectUrl: string | null; allowOfflineFallback: boolean; busyError?: string }> {
+    const clean = stripStageDirections(spokenText).slice(0, 900)
+    if (!clean) return { objectUrl: null, allowOfflineFallback: false }
+
+    const cacheKey = `${spec.cacheId}|${spec.voice}|${clean}`
+    const cachedUrl = this.cache.get(cacheKey)
+    if (cachedUrl) {
+      this.cache.delete(cacheKey)
+      this.cache.set(cacheKey, cachedUrl)
+      return { objectUrl: cachedUrl, allowOfflineFallback: false }
+    }
+
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return { objectUrl: null, allowOfflineFallback: true }
+    }
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (signal?.aborted) return { objectUrl: null, allowOfflineFallback: false }
+      try {
+        const res = await fetch('/api/tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal,
+          body: JSON.stringify({
+            text: clean,
+            voice: spec.voice,
+            style: spec.style,
+            emotion: spec.emotion ?? 'neutral',
+          }),
+        })
+
+        if (res.ok) {
+          const blob = await res.blob()
+          if (blob.size > 44) {
+            const objectUrl = URL.createObjectURL(blob)
+            this.cacheClip(cacheKey, objectUrl)
+            return { objectUrl, allowOfflineFallback: false }
+          }
+        }
+
+        if (res.status === 503 && res.headers.get('X-TTS-Unconfigured') === '1') {
+          return { objectUrl: null, allowOfflineFallback: true }
+        }
+
+        if ((res.status === 429 || res.status === 503 || res.status === 504) && attempt === 0) {
+          await sleep(1600, signal)
+          continue
+        }
+
+        if (res.status === 429) {
+          return {
+            objectUrl: null,
+            allowOfflineFallback: false,
+            busyError: 'Voice channel is momentarily busy. Wait a couple seconds and tap Play again.',
+          }
+        }
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          return { objectUrl: null, allowOfflineFallback: false }
+        }
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          return { objectUrl: null, allowOfflineFallback: true }
+        }
+        if (attempt === 0) {
+          await sleep(1000, signal).catch(() => {})
+          continue
+        }
+      }
+    }
+
+    return {
+      objectUrl: null,
+      allowOfflineFallback: false,
+      busyError: 'Unable to reach studio voice channel. Tap Play again in a moment.',
+    }
+  }
+
   private async playAudioUrl(
     objectUrl: string,
-    profile: VoiceProfile,
     messageId: string | undefined,
     token: number,
   ): Promise<boolean> {
@@ -302,8 +425,8 @@ class CaseZeroAudioAdapter implements AudioAdapter {
 
     const audio = new Audio(objectUrl)
     audio.volume = 0.96
-    // Keep rate strictly near natural 1.0x so neural timbre stays human
-    audio.playbackRate = Math.max(0.92, Math.min(1.08, profile.rate || 1))
+    // Keep strictly 1.0x so neural timbre stays crisp and human with zero resampling artifacts
+    audio.playbackRate = 1.0
     this.activeAudio = audio
 
     return new Promise<boolean>((resolve) => {
@@ -315,7 +438,12 @@ class CaseZeroAudioAdapter implements AudioAdapter {
       }
 
       audio.ontimeupdate = () => {
-        if (this.activeAudio === audio && token === this.playToken && audio.duration > 0 && Number.isFinite(audio.duration)) {
+        if (
+          this.activeAudio === audio &&
+          token === this.playToken &&
+          audio.duration > 0 &&
+          Number.isFinite(audio.duration)
+        ) {
           this.emit({ progress: Math.min(1, audio.currentTime / audio.duration) })
         }
       }
@@ -345,10 +473,9 @@ class CaseZeroAudioAdapter implements AudioAdapter {
     })
   }
 
-  private speakWithBrowserFallback(
+  private async speakWithLockedOfflineVoice(
     spokenText: string,
     profile: VoiceProfile,
-    emotion: EmotionTag | undefined,
     messageId: string | undefined,
     token: number,
   ) {
@@ -358,25 +485,28 @@ class CaseZeroAudioAdapter implements AudioAdapter {
       return
     }
 
+    const voices = await waitForBrowserVoices()
+    if (token !== this.playToken || this.status.muted) return
+
     window.speechSynthesis.cancel()
 
     const utterance = new SpeechSynthesisUtterance(spokenText)
-    const voices = window.speechSynthesis.getVoices()
-    const chosen = pickNaturalBrowserVoice(voices, profile.gender)
+    const chosen = pickNaturalBrowserVoice(voices, profile.gender, profile.voiceId)
     if (chosen) utterance.voice = chosen
-
-    const resolvedEmotion = emotion ?? profile.defaultEmotion
-    const rate = Math.max(0.86, Math.min(1.16, profile.rate + emotionRateOffset(resolvedEmotion)))
-    const pitch = Math.max(0.88, Math.min(1.14, 1 + profile.pitch + emotionPitchOffset(resolvedEmotion)))
-    utterance.rate = rate
-    utterance.pitch = pitch
+    utterance.rate = 0.98
+    utterance.pitch = 1.0
     utterance.volume = 0.95
 
     this.activeUtterance = utterance
     this.emit({ state: 'playing', messageId: messageId ?? null, progress: 0, error: undefined })
 
     utterance.onboundary = (ev) => {
-      if (this.activeUtterance === utterance && token === this.playToken && spokenText.length > 0 && typeof ev.charIndex === 'number') {
+      if (
+        this.activeUtterance === utterance &&
+        token === this.playToken &&
+        spokenText.length > 0 &&
+        typeof ev.charIndex === 'number'
+      ) {
         this.emit({ progress: Math.min(1, ev.charIndex / spokenText.length) })
       }
     }
@@ -410,63 +540,67 @@ class CaseZeroAudioAdapter implements AudioAdapter {
 
     this.stopCurrentPlayback()
     const token = this.playToken
-    const resolvedEmotion = emotion ?? profile.defaultEmotion
-    const cacheKey = `${profile.voiceId}|${resolvedEmotion}|${spokenText}`
-
-    const cachedUrl = this.cache.get(cacheKey)
-    if (cachedUrl) {
-      // Touch key to keep LRU ordering fresh
-      this.cache.delete(cacheKey)
-      this.cache.set(cacheKey, cachedUrl)
-      const ok = await this.playAudioUrl(cachedUrl, profile, messageId, token)
-      if (ok || token !== this.playToken || this.status.muted) return
-    }
-
     const controller = new AbortController()
     this.abortController = controller
-    const timeoutId = window.setTimeout(() => controller.abort(), 16_000)
+    const hardTimeout = window.setTimeout(() => controller.abort(), 18_000)
 
     this.emit({ state: 'loading', messageId: messageId ?? null, progress: 0, error: undefined })
 
     try {
-      const res = await fetch('/api/tts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify({
-          text: spokenText,
+      const { objectUrl, allowOfflineFallback, busyError } = await this.fetchCachedAudioUrl(
+        spokenText,
+        {
+          cacheId: profile.voiceId,
           voice: profile.geminiVoice,
           style: profile.speechStyle,
-          emotion: resolvedEmotion,
-        }),
+          emotion: emotion ?? profile.defaultEmotion,
+        },
+        controller.signal,
+      )
+
+      window.clearTimeout(hardTimeout)
+      if (this.abortController === controller) {
+        this.abortController = null
+      }
+      if (token !== this.playToken || this.status.muted) return
+
+      if (objectUrl) {
+        const played = await this.playAudioUrl(objectUrl, messageId, token)
+        if (played || token !== this.playToken || this.status.muted) return
+        // Browser autoplay blocked or codec issue
+        this.emit({
+          state: 'error',
+          messageId: messageId ?? null,
+          progress: 0,
+          error: 'Audio playback was interrupted. Tap Play Voice again.',
+        })
+        return
+      }
+
+      if (allowOfflineFallback) {
+        await this.speakWithLockedOfflineVoice(spokenText, profile, messageId, token)
+        return
+      }
+
+      this.emit({
+        state: 'error',
+        messageId: messageId ?? null,
+        progress: 0,
+        error: busyError ?? 'Voice channel is momentarily busy. Tap Play again.',
       })
-
-      window.clearTimeout(timeoutId)
-      if (this.abortController === controller) {
-        this.abortController = null
-      }
-      if (token !== this.playToken || this.status.muted) return
-
-      if (res.ok) {
-        const blob = await res.blob()
-        if (token !== this.playToken || this.status.muted) return
-        if (blob.size > 44) {
-          const objectUrl = URL.createObjectURL(blob)
-          this.cacheClip(cacheKey, objectUrl)
-          const played = await this.playAudioUrl(objectUrl, profile, messageId, token)
-          if (played || token !== this.playToken || this.status.muted) return
-        }
-      }
     } catch {
-      window.clearTimeout(timeoutId)
+      window.clearTimeout(hardTimeout)
       if (this.abortController === controller) {
         this.abortController = null
       }
       if (token !== this.playToken || this.status.muted) return
+      this.emit({
+        state: 'error',
+        messageId: messageId ?? null,
+        progress: 0,
+        error: 'Voice channel interrupted. Tap Play again.',
+      })
     }
-
-    // Fallback to upgraded gender-matched natural Web Speech if neural TTS was unavailable
-    this.speakWithBrowserFallback(spokenText, profile, resolvedEmotion, messageId, token)
   }
 
   pause() {
@@ -509,6 +643,7 @@ class CaseZeroAudioAdapter implements AudioAdapter {
       state: muted ? 'idle' : this.status.state,
       messageId: muted ? null : this.status.messageId,
       progress: muted ? 0 : this.status.progress,
+      error: undefined,
     })
   }
 

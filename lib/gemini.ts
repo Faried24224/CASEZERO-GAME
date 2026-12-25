@@ -2,6 +2,12 @@ import { GoogleGenAI } from '@google/genai'
 
 export const GEMINI_MODEL = 'gemini-3.5-flash-lite'
 export const GEMINI_TTS_MODEL = 'gemini-3.8-flash-lite-tts'
+export const GEMINI_TTS_MODELS = [
+  'gemini-3.8-flash-lite-tts',
+  'gemini-3.8-flash-tts',
+  'gemini-3.1-flash-tts-preview',
+  'gemini-2.5-flash-preview-tts',
+] as const
 export const FREE_INTERROGATION_MODELS = [
   'gemini-3.5-flash-lite',
   'gemini-4-hydrogen',

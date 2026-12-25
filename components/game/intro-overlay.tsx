@@ -272,9 +272,11 @@ export function IntroOverlay() {
 
           <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-1">
             <span className="text-[11px] text-muted-foreground">
-              {selectedCase === 'cz-0002'
-                ? 'Audio forensics, reversed tapes, and signal reconstruction unlocked.'
-                : 'Explore, confront suspects, connect strings, issue the warrant.'}
+              {selectedCase === 'cz-0003'
+                ? '8-stage progression, evidence reliability grading, and secret transit cover-up.'
+                : selectedCase === 'cz-0002'
+                  ? 'Audio forensics, reversed tapes, and signal reconstruction unlocked.'
+                  : 'Explore, confront suspects, connect strings, issue the warrant.'}
             </span>
             <button
               type="submit"

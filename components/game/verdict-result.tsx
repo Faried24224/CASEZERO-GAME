@@ -10,8 +10,10 @@ import { Modal } from './modal'
 
 export type VerdictResponse = {
   solved: boolean
-  checks: { accused: boolean; motive: boolean; method: boolean }
+  endingTier?: 'PERFECT INVESTIGATION' | 'SUCCESSFUL INVESTIGATION' | 'PARTIAL TRUTH' | 'FAILED INVESTIGATION'
+  checks: Record<string, boolean>
   reveal: string | null
+  feedbackSummary?: string
 }
 
 function computeRank(score: number): string {
@@ -46,7 +48,8 @@ export function VerdictResult({
   const currentIdx = CASE_LIST.findIndex((c) => c.id === activeCase.id)
   const nextCase = currentIdx >= 0 && currentIdx + 1 < CASE_LIST.length ? CASE_LIST[currentIdx + 1] : null
   const diffConfig = DIFFICULTY_CONFIG[difficulty]
-  const correct = Object.values(result.checks).filter(Boolean).length
+  const checkEntries = Object.entries(result.checks)
+  const correct = checkEntries.filter(([, ok]) => Boolean(ok)).length
   const recordedRef = useRef(false)
 
   const alibiEvaluations = activeCase.keyAlibiChecks.map((check) => {
@@ -98,25 +101,31 @@ export function VerdictResult({
     })
   }, [result.solved, dispatch, activeCase.id, activeCase.number, activeCase.title, score, rank, difficulty, attempts])
 
-  const title = result.solved
-    ? 'Case Closed — Detective Review'
-    : outOfAttempts
-      ? 'Case Pulled by the DA'
-      : 'Warrant Rejected'
+  const title = result.endingTier
+    ? `${result.endingTier}`
+    : result.solved
+      ? 'Case Closed — Detective Review'
+      : outOfAttempts
+        ? 'Case Pulled by the DA'
+        : 'Warrant Rejected'
 
-  const nextCaseNote =
-    activeCase.id === 'cz-0001'
-      ? 'Click Next Case below to begin Insp. Rourke’s briefing for CZ-0002: The Last Transmission.'
-      : 'Both Precinct 9 active case files are now documented in your career ledger.'
+  const nextCaseNote = nextCase
+    ? `Click Next Case below to begin Insp. Rourke’s briefing for ${nextCase.number}: ${nextCase.title}.`
+    : 'All three Precinct 9 active case files are now documented in your career ledger.'
 
-  const verdictLabelFor = (k: 'accused' | 'motive' | 'method') => activeCase.verdictLabels[k]
+  const verdictLabelFor = (k: string): string => {
+    if (k === 'accused' || k === 'motive' || k === 'method') {
+      return activeCase.verdictLabels[k]
+    }
+    return activeCase.extraVerdictFields?.find((f) => f.name === k)?.label ?? k
+  }
 
   return (
     <Modal title={title} onClose={onClose} wide={result.solved}>
       <p className="font-display text-xs uppercase tracking-[0.25em] text-primary">
         {result.solved
           ? `Solved in ${attempts} ${attempts === 1 ? 'attempt' : 'attempts'} · ${diffConfig.label} Mode`
-          : `${correct} of 3 findings hold up · ${diffConfig.label} Mode`}
+          : `${correct} of ${checkEntries.length} findings hold up · ${diffConfig.label} Mode`}
       </p>
       {playerProfile && (
         <p className="mt-1 text-xs text-muted-foreground">
@@ -126,6 +135,11 @@ export function VerdictResult({
 
       {result.solved ? (
         <div className="mt-4 flex flex-col gap-4">
+          {result.feedbackSummary && (
+            <p className="rounded-sm border border-primary/40 bg-primary/10 px-3 py-2 text-xs text-foreground">
+              {result.feedbackSummary}
+            </p>
+          )}
           <p className="text-pretty text-sm leading-relaxed">{result.reveal}</p>
 
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -208,14 +222,15 @@ export function VerdictResult({
           <p className="mt-4 leading-relaxed text-muted-foreground">
             {outOfAttempts
               ? `You ran out of warrant attempts on ${diffConfig.label} difficulty. The board closed ${activeCase.number} before you could build a case. Restart to try a fresh investigation.`
-              : "The DA tore your theory apart. Something in it doesn't match the evidence. Go back to the board, press the people who are lying, verify their alibis, and try again."}
+              : result.feedbackSummary ??
+                "The DA tore your theory apart. Something in it doesn't match the evidence. Go back to the board, press the people who are lying, verify their alibis, and try again."}
           </p>
           <ul className="mt-4 flex flex-col gap-2 text-sm">
-            {(['accused', 'motive', 'method'] as const).map((k) => (
+            {checkEntries.map(([k, ok]) => (
               <li key={k} className="flex items-center justify-between gap-2 rounded-sm bg-muted px-3 py-2">
                 <span className="font-display text-xs uppercase tracking-widest">{verdictLabelFor(k)}</span>
-                <span className={result.checks[k] ? 'text-primary' : 'text-accent'}>
-                  {result.checks[k] ? 'Holds up' : "Doesn't stick"}
+                <span className={ok ? 'text-primary' : 'text-accent'}>
+                  {ok ? 'Holds up' : "Doesn't stick"}
                 </span>
               </li>
             ))}

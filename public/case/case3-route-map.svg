@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" width="640" height="420">
+  <rect width="640" height="420" fill="#060f17"/>
+  <!-- Grid background -->
+  <path d="M0 70 H640 M0 140 H640 M0 210 H640 M0 280 H640 M0 350 H640 M80 0 V420 M160 0 V420 M240 0 V420 M320 0 V420 M400 0 V420 M480 0 V420 M560 0 V420" stroke="#132a3e" stroke-width="1"/>
+  <!-- Line 9 Route -->
+  <line x1="60" y1="220" x2="580" y2="220" stroke="#22d3ee" stroke-width="4"/>
+  <circle cx="90" cy="220" r="10" fill="#071018" stroke="#22d3ee" stroke-width="3"/>
+  <text x="64" y="252" fill="#94a3b8" font-family="monospace" font-size="11">VERIDIAN BAY</text>
+  <circle cx="240" cy="220" r="10" fill="#071018" stroke="#22d3ee" stroke-width="3"/>
+  <text x="205" y="252" fill="#94a3b8" font-family="monospace" font-size="11">MIDTOWN JUNCTION</text>
+  <!-- Blackout zone + Maintenance Hatch 9B -->
+  <rect x="295" y="196" width="130" height="48" fill="#f43f5e" fill-opacity="0.14" stroke="#f43f5e" stroke-dasharray="5 4" stroke-width="1.5"/>
+  <text x="304" y="186" fill="#f43f5e" font-family="monospace" font-size="11" font-weight="bold">BLACKOUT 22:22-22:25</text>
+  <path d="M360 220 L360 315 L470 315" fill="none" stroke="#f59e0b" stroke-width="3" stroke-dasharray="7 4"/>
+  <circle cx="360" cy="220" r="9" fill="#f59e0b"/>
+  <rect x="470" y="294" width="118" height="42" rx="4" fill="#1b1407" stroke="#f59e0b" stroke-width="1.8"/>
+  <text x="480" y="313" fill="#fbbf24" font-family="monospace" font-size="11" font-weight="bold">HATCH 9B</text>
+  <text x="480" y="328" fill="#d97706" font-family="monospace" font-size="10">EAST CONDUIT EXIT</text>
+  <circle cx="550" cy="220" r="10" fill="#071018" stroke="#22d3ee" stroke-width="3"/>
+  <text x="502" y="252" fill="#67e8f9" font-family="monospace" font-size="11">HALCYON CENTRAL</text>
+  <text x="36" y="42" fill="#67e8f9" font-family="monospace" font-size="13" font-weight="bold">HELIX METRO // LINE 9 MAINTENANCE SCHEMATIC</text>
+  <text x="36" y="64" fill="#94a3b8" font-family="monospace" font-size="11">RESTRICTED BYPASS SPUR — RESTRICTED KEY CARD ACCESS ONLY</text>
+</svg>

@@ -6,7 +6,9 @@ import type {
 } from '@/lib/case-data'
 import type { VoiceProfile } from '@/lib/audio/types'
 
-export type CaseKey = 'cz-0001' | 'cz-0002'
+export type CaseKey = 'cz-0001' | 'cz-0002' | 'cz-0003'
+
+export type EvidenceReliability = 'Unverified' | 'Partially verified' | 'Verified' | 'Disputed'
 
 export type GenericStatement = {
   id: string
@@ -40,11 +42,14 @@ export type GenericAlibi = {
 export type GenericCharacter = {
   id: string
   name: string
+  age?: number
   role: string
   category: CharacterCategory
   image: string
   bio: string
   occupation: string
+  appearance?: string
+  personality?: string
   background: string
   relationshipToVictim: string
   associates: string[]
@@ -86,9 +91,13 @@ export type AudioForensicsMeta = {
 
 export type GenericClue = {
   id: string
+  code?: string
   title: string
   kind: 'Photograph' | 'Audio' | 'Document' | 'Witness Statement' | 'Physical Item' | 'Schematic'
   location: string
+  source?: string
+  reliability?: EvidenceReliability
+  relevance?: string
   image?: string
   caption: string
   body: string[]
@@ -102,6 +111,29 @@ export type GenericLocation = {
   description: string
   image?: string
   clues: string[]
+}
+
+export type LocationRequirement = {
+  requiredClues: string[]
+  lockedReason: string
+}
+
+export type InvestigationStage = {
+  stage: number
+  title: string
+  description: string
+  unlockHint: string
+  requiredClues?: string[]
+  requiredAnyClues?: string[]
+  requiredLocations?: string[]
+  minInterviewed?: number
+  minInspected?: number
+}
+
+export type ConnectionFeedbackRule = {
+  pair: [string, string]
+  verdict: 'corroborates' | 'contradicts' | 'leads_to'
+  message: string
 }
 
 export type TimelineEvidencePin = {
@@ -126,6 +158,13 @@ export type VerdictOption = {
   label: string
 }
 
+export type ExtraVerdictField = {
+  name: string
+  label: string
+  placeholder: string
+  options: VerdictOption[]
+}
+
 export type VerdictFieldLabels = {
   accused: string
   motive: string
@@ -147,6 +186,7 @@ export type GenericCaseBundle = {
   date: string
   tagline: string
   briefing: string
+  anonymousMessage?: string
   victimLabel: string
   victimValue: string
   timeLabel: string
@@ -159,9 +199,13 @@ export type GenericCaseBundle = {
   characters: GenericCharacter[]
   clues: GenericClue[]
   locations: GenericLocation[]
+  locationRequirements?: Record<string, LocationRequirement>
+  stages?: InvestigationStage[]
+  connectionFeedback?: ConnectionFeedbackRule[]
   initialAlibis: GenericAlibi[]
   motives: VerdictOption[]
   methods: VerdictOption[]
+  extraVerdictFields?: ExtraVerdictField[]
   verdictLabels: VerdictFieldLabels
   suggestedLinks: [string, string][]
   defaultPositions: Record<string, { x: number; y: number }>

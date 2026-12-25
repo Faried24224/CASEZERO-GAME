@@ -17,7 +17,18 @@ export function VerdictForm() {
 }
 
 function VerdictFormInner() {
-  const { activeCase, caseKey, difficulty, warrantAttempts, dispatch } = useGame()
+  const {
+    activeCase,
+    caseKey,
+    difficulty,
+    warrantAttempts,
+    discovered,
+    inspectedClues,
+    interviewedCharacters,
+    explored,
+    alibis,
+    dispatch,
+  } = useGame()
   const [result, setResult] = useState<VerdictResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
@@ -31,6 +42,16 @@ function VerdictFormInner() {
     e.preventDefault()
     if (outOfAttempts) return
     const data = new FormData(e.currentTarget)
+    const extraPayload: Record<string, unknown> = {}
+    for (const field of activeCase.extraVerdictFields ?? []) {
+      extraPayload[field.name] = data.get(field.name)
+    }
+
+    const alibisAccurate = activeCase.keyAlibiChecks.filter((check) => {
+      const alibi = alibis.find((a) => a.characterId === check.characterId)
+      return Boolean(alibi && check.expected.includes(alibi.status))
+    }).length
+
     setPending(true)
     setError(null)
     try {
@@ -42,6 +63,11 @@ function VerdictFormInner() {
           accused: data.get('accused'),
           motive: data.get('motive'),
           method: data.get('method'),
+          ...extraPayload,
+          discoveredCount: discovered.length,
+          inspectedCount: inspectedClues.length,
+          alibisAccurate,
+          stageReached: explored.length + interviewedCharacters.length,
         }),
       })
       if (res.ok) {
@@ -75,6 +101,21 @@ function VerdictFormInner() {
       </div>
 
       <form onSubmit={onSubmit} className="flex flex-col gap-2">
+        {(activeCase.extraVerdictFields ?? []).map((field) => (
+          <label key={field.name} className="flex flex-col gap-1 text-xs text-muted-foreground">
+            {field.label}
+            <select name={field.name} required defaultValue="" disabled={outOfAttempts} className={selectClass}>
+              <option value="" disabled>
+                {field.placeholder}
+              </option>
+              {field.options.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
         <label className="flex flex-col gap-1 text-xs text-muted-foreground">
           {labels.accused}
           <select name="accused" required defaultValue="" disabled={outOfAttempts} className={selectClass}>

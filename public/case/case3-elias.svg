@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 480" width="360" height="480">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#09131d"/>
+      <stop offset="60%" stop-color="#0d1c2a"/>
+      <stop offset="100%" stop-color="#060c12"/>
+    </linearGradient>
+    <radialGradient id="rimCyan" cx="72%" cy="32%" r="55%">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#22d3ee" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="rimWarm" cx="20%" cy="48%" r="48%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="360" height="480" fill="url(#bg)"/>
+  <rect width="360" height="480" fill="url(#rimCyan)"/>
+  <rect width="360" height="480" fill="url(#rimWarm)"/>
+  <!-- Subway transit blur streaks -->
+  <rect x="0" y="96" width="360" height="2" fill="#22d3ee" opacity="0.16"/>
+  <rect x="0" y="168" width="360" height="1" fill="#22d3ee" opacity="0.1"/>
+  <rect x="28" y="34" width="6" height="90" fill="#132638" opacity="0.8"/>
+  <rect x="320" y="28" width="5" height="110" fill="#132638" opacity="0.8"/>
+  <!-- Trench coat & shoulders -->
+  <path d="M44 480 L76 346 C86 322 114 308 142 304 L218 304 C248 308 274 324 286 348 L316 480 Z" fill="#111d29" stroke="#22d3ee" stroke-opacity="0.3" stroke-width="1.5"/>
+  <!-- Scarf / Collar -->
+  <path d="M126 306 L152 362 L180 398 L208 362 L234 306 Z" fill="#1a2c3d"/>
+  <path d="M144 316 L180 388 L216 316 Z" fill="#0d1722"/>
+  <!-- Neck -->
+  <rect x="158" y="254" width="44" height="58" rx="14" fill="#9a7c68"/>
+  <!-- Face -->
+  <path d="M132 162 C132 116 228 116 228 162 L226 226 C224 256 202 278 180 278 C158 278 136 256 134 226 Z" fill="#b4917a"/>
+  <!-- Hair -->
+  <path d="M128 172 C124 122 156 96 184 98 C216 100 236 126 232 172 C224 146 206 136 182 138 C158 140 138 150 128 172 Z" fill="#2b2726"/>
+  <!-- Rim light on cheek & glasses -->
+  <path d="M214 166 C220 186 220 226 204 254" fill="none" stroke="#67e8f9" stroke-opacity="0.45" stroke-width="2.5"/>
+  <!-- Thin rectangular auditor glasses -->
+  <rect x="142" y="182" width="32" height="19" rx="3" fill="#0d1b26" fill-opacity="0.42" stroke="#67e8f9" stroke-opacity="0.8" stroke-width="1.8"/>
+  <rect x="186" y="182" width="32" height="19" rx="3" fill="#0d1b26" fill-opacity="0.42" stroke="#67e8f9" stroke-opacity="0.8" stroke-width="1.8"/>
+  <line x1="174" y1="191" x2="186" y2="191" stroke="#67e8f9" stroke-opacity="0.8" stroke-width="1.8"/>
+  <!-- Subtle brow, nose, tense mouth -->
+  <line x1="146" y1="176" x2="170" y2="178" stroke="#2d201a" stroke-width="2.4" stroke-linecap="round"/>
+  <line x1="190" y1="178" x2="214" y2="176" stroke="#2d201a" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M180 192 L176 222 L185 224" fill="none" stroke="#7d5e4c" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M164 244 Q180 241 196 245" fill="none" stroke="#634538" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- Dossier corner reticles -->
+  <path d="M16 32 V16 H32 M328 16 H344 V32 M16 448 V464 H32 M328 464 H344 V448" fill="none" stroke="#22d3ee" stroke-opacity="0.55" stroke-width="1.5"/>
+</svg>
