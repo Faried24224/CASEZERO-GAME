@@ -4,6 +4,7 @@ import type {
   Difficulty,
   InvestigationStatus,
 } from '@/lib/case-data'
+import type { TapeAcousticProfile } from '@/lib/audio/tape-fx'
 import type { VoiceProfile } from '@/lib/audio/types'
 
 export type CaseKey = 'cz-0001' | 'cz-0002' | 'cz-0003'
@@ -70,6 +71,7 @@ export type GenericCharacter = {
 export type AudioForensicsMeta = {
   tapeLabel: string
   durationLabel: string
+  acousticProfile?: TapeAcousticProfile
   normalTranscript: string[]
   /** Optional reversed-audio / backmasking lines uncovered when playing in reverse */
   reversedTranscript?: string[]

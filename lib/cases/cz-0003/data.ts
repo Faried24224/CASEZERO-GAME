@@ -439,6 +439,7 @@ export const CASE_0003_BUNDLE: GenericCaseBundle = {
       audioForensics: {
         tapeLabel: 'Helix Line 9 — Cab & Relay Override Buffer (22:22:10–22:24:05)',
         durationLabel: '01:55 · RELAY CAPTURE',
+        acousticProfile: 'relay',
         normalTranscript: [
           '[22:22:12] SYSTEM: Priority security override packet received — camera bus entering silent hold.',
           '[22:22:19] MARA VOSS: Dispatch, wait — you’re pulling optical feeds and slowing to five knots inside East Spur? Put it on the written log.',

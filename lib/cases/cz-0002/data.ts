@@ -356,6 +356,7 @@ export const CASE_0002_BUNDLE: GenericCaseBundle = {
       audioForensics: {
         tapeLabel: 'KNS-99 Anomaly · 02:17 AM (43s)',
         durationLabel: '00:43 clip',
+        acousticProfile: 'broadcast',
         normalTranscript: [
           '[00:00] ELIAS: "If you\'re hearing this, then something has gone terribly wrong."',
           '[00:11] ELIAS: "Don\'t trust the recording. Don\'t trust the people who come looking for me."',
@@ -423,6 +424,7 @@ export const CASE_0002_BUNDLE: GenericCaseBundle = {
       audioForensics: {
         tapeLabel: 'Day 3 Incoming Transmission · 02:19 AM',
         durationLabel: '00:31 fragmented',
+        acousticProfile: 'broadcast',
         normalTranscript: [
           '[00:00] ELIAS(?): "Please... if anyone at Night Signal hears this, I’m still out here."',
           '[00:09] [CORRUPTED CARRIER BURST]',
@@ -516,6 +518,7 @@ export const CASE_0002_BUNDLE: GenericCaseBundle = {
       audioForensics: {
         tapeLabel: 'Relay 4 Micro-Drive · Test Splice',
         durationLabel: '00:12 bench test',
+        acousticProfile: 'tape',
         normalTranscript: [
           '[00:00] RAW ARCHIVE: "If you\'re hearing this, I\'m still—" [CUT]',
           '[00:04] VOCODER TEST: "—east of the harbor—don\'t tell the police—"',

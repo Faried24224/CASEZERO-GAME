@@ -37,6 +37,7 @@ export const CASE_0001_BUNDLE: GenericCaseBundle = {
           audioForensics: {
             tapeLabel: 'Recovered Audio Tape · 23:31 – 23:46',
             durationLabel: '00:15 clip',
+            acousticProfile: 'tape',
             normalTranscript: c.body,
             authenticitySignals: [
               { label: 'Source node', reading: 'Booth 3 private relay', tone: 'warn' },

@@ -10,6 +10,7 @@ import {
   waitForBrowserVoices,
   type TtsSynthesizeSpec,
 } from '@/lib/audio/adapter'
+import { TapeDeckEngine, getTapeProfileLabel, type TapeAcousticProfile } from '@/lib/audio/tape-fx'
 import type { AudioForensicsMeta } from '@/lib/cases/types'
 import { cn } from '@/lib/utils'
 import { useGame } from './game-provider'
@@ -194,13 +195,16 @@ function AudioForensicsLab({ forensics }: { forensics: AudioForensicsMeta }) {
   const [playing, setPlaying] = useState(false)
   const [activeIndex, setActiveIndex] = useState<number>(-1)
   const [decodedFragments, setDecodedFragments] = useState<string[]>([])
+  const [playbackError, setPlaybackError] = useState<string | null>(null)
   const timerRef = useRef<number | null>(null)
   const mountedRef = useRef(true)
   const sessionRef = useRef(0)
 
+  const deckRef = useRef<TapeDeckEngine | null>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const abortRef = useRef<AbortController | null>(null)
 
+  const acousticProfile: TapeAcousticProfile = forensics.acousticProfile ?? 'tape'
   const hasReversed = Boolean(forensics.reversedTranscript && forensics.reversedTranscript.length > 0)
   const lines = mode === 'reversed' && forensics.reversedTranscript
     ? forensics.reversedTranscript
@@ -212,6 +216,7 @@ function AudioForensicsLab({ forensics }: { forensics: AudioForensicsMeta }) {
       abortRef.current.abort()
       abortRef.current = null
     }
+    deckRef.current?.stopSession()
     if (audioRef.current) {
       audioRef.current.onended = null
       audioRef.current.onerror = null
@@ -237,6 +242,8 @@ function AudioForensicsLab({ forensics }: { forensics: AudioForensicsMeta }) {
     return () => {
       mountedRef.current = false
       stopPlayback()
+      deckRef.current?.dispose()
+      deckRef.current = null
     }
   }, [])
 
@@ -332,12 +339,36 @@ function AudioForensicsLab({ forensics }: { forensics: AudioForensicsMeta }) {
     audioAdapter.stop()
     stopPlayback()
     const sessionId = sessionRef.current
+    setPlaybackError(null)
     setPlaying(true)
-    playAudioCue(mode === 'reversed' ? 'alert' : 'static')
+
+    if (!deckRef.current) {
+      deckRef.current = new TapeDeckEngine()
+    }
+    const deck = deckRef.current
+    deck.startSession(acousticProfile, mode === 'reversed')
+
+    const playNonSpokenCue = async (rawLine: string) => {
+      const upper = rawLine.toUpperCase()
+      if (upper.includes('CARRIER HUM')) {
+        await deck.playFxCue('carrier-hum', 1.15)
+      } else if (upper.includes('CORRUPTED CARRIER') || upper.includes('STATIC')) {
+        await deck.playFxCue('static-burst', 0.9)
+      } else if (upper.includes('DROP-OUT') || upper.includes('SIGNAL CUT') || upper.includes('HARD-MUTE')) {
+        await deck.playFxCue('dropout', 0.7)
+      } else if (upper.includes('CARRIER LOCK')) {
+        await deck.playFxCue('tune', 0.8)
+      } else {
+        await new Promise<void>((r) => {
+          timerRef.current = window.setTimeout(r, 950)
+        })
+      }
+    }
 
     const speakLine = async (idx: number) => {
       if (!mountedRef.current || sessionId !== sessionRef.current) return
       if (idx >= lines.length) {
+        deck.stopSession()
         setPlaying(false)
         setActiveIndex(-1)
         return
@@ -345,21 +376,29 @@ function AudioForensicsLab({ forensics }: { forensics: AudioForensicsMeta }) {
       setActiveIndex(idx)
       const line = lines[idx]
 
-      // Note lines and pure carrier/static tags pause visually without forcing spoken metadata
+      // Note lines pause quietly inside the live tape/radio hiss bed
       if (line.trim().startsWith('Note:')) {
-        timerRef.current = window.setTimeout(() => speakLine(idx + 1), 1200)
+        timerRef.current = window.setTimeout(() => speakLine(idx + 1), 1000)
         return
       }
 
       const { spokenText, spec, gender } = parseTapeLine(line)
       if (!spokenText) {
-        timerRef.current = window.setTimeout(() => speakLine(idx + 1), 1100)
+        await playNonSpokenCue(line)
+        if (!mountedRef.current || sessionId !== sessionRef.current) return
+        timerRef.current = window.setTimeout(() => speakLine(idx + 1), 220)
         return
+      }
+
+      // Brief relay squelch chirp between speakers on transit intercoms
+      if (acousticProfile === 'relay' && idx > 0) {
+        await deck.playFxCue('squelch', 0.14)
+        if (!mountedRef.current || sessionId !== sessionRef.current) return
       }
 
       const controller = new AbortController()
       abortRef.current = controller
-      const { objectUrl, allowOfflineFallback } = await audioAdapter.fetchCachedAudioUrl(
+      const { objectUrl, allowOfflineFallback, busyError } = await audioAdapter.fetchCachedAudioUrl(
         spokenText,
         spec,
         controller.signal,
@@ -367,27 +406,41 @@ function AudioForensicsLab({ forensics }: { forensics: AudioForensicsMeta }) {
       if (abortRef.current === controller) abortRef.current = null
       if (!mountedRef.current || sessionId !== sessionRef.current) return
 
-      if (objectUrl && typeof Audio !== 'undefined') {
-        const audio = new Audio(objectUrl)
-        audio.volume = 0.94
-        audio.playbackRate = 1.0
-        audioRef.current = audio
-        audio.onended = () => {
-          if (audioRef.current === audio) audioRef.current = null
-          if (!mountedRef.current || sessionId !== sessionRef.current) return
-          timerRef.current = window.setTimeout(() => speakLine(idx + 1), 280)
+      if (objectUrl) {
+        const playedController = new AbortController()
+        abortRef.current = playedController
+        const ok = await deck.playProcessedUrl(objectUrl, playedController.signal)
+        if (abortRef.current === playedController) abortRef.current = null
+        if (!mountedRef.current || sessionId !== sessionRef.current) return
+
+        if (ok) {
+          timerRef.current = window.setTimeout(() => speakLine(idx + 1), acousticProfile === 'broadcast' ? 380 : 280)
+          return
         }
-        audio.onerror = () => {
-          if (audioRef.current === audio) audioRef.current = null
-          if (!mountedRef.current || sessionId !== sessionRef.current) return
-          timerRef.current = window.setTimeout(() => speakLine(idx + 1), 900)
+
+        // Safe quieter HTMLAudio fallback if Web Audio decode ever fails on a clip
+        if (typeof Audio !== 'undefined') {
+          const audio = new Audio(objectUrl)
+          audio.volume = 0.62
+          audio.playbackRate = acousticProfile === 'tape' ? 0.992 : 1.0
+          audioRef.current = audio
+          audio.onended = () => {
+            if (audioRef.current === audio) audioRef.current = null
+            if (!mountedRef.current || sessionId !== sessionRef.current) return
+            timerRef.current = window.setTimeout(() => speakLine(idx + 1), 320)
+          }
+          audio.onerror = () => {
+            if (audioRef.current === audio) audioRef.current = null
+            if (!mountedRef.current || sessionId !== sessionRef.current) return
+            timerRef.current = window.setTimeout(() => speakLine(idx + 1), 850)
+          }
+          audio.play().catch(() => {
+            if (audioRef.current === audio) audioRef.current = null
+            if (!mountedRef.current || sessionId !== sessionRef.current) return
+            timerRef.current = window.setTimeout(() => speakLine(idx + 1), 850)
+          })
+          return
         }
-        audio.play().catch(() => {
-          if (audioRef.current === audio) audioRef.current = null
-          if (!mountedRef.current || sessionId !== sessionRef.current) return
-          timerRef.current = window.setTimeout(() => speakLine(idx + 1), 900)
-        })
-        return
       }
 
       if (allowOfflineFallback && typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -396,12 +449,12 @@ function AudioForensicsLab({ forensics }: { forensics: AudioForensicsMeta }) {
         const utt = new SpeechSynthesisUtterance(spokenText)
         const chosen = pickNaturalBrowserVoice(voices, gender, spec.cacheId)
         if (chosen) utt.voice = chosen
-        utt.rate = 0.98
-        utt.pitch = 1.0
-        utt.volume = 0.92
+        utt.rate = 0.95
+        utt.pitch = 0.98
+        utt.volume = 0.62
         utt.onend = () => {
           if (!mountedRef.current || sessionId !== sessionRef.current) return
-          timerRef.current = window.setTimeout(() => speakLine(idx + 1), 320)
+          timerRef.current = window.setTimeout(() => speakLine(idx + 1), 360)
         }
         utt.onerror = () => {
           if (!mountedRef.current || sessionId !== sessionRef.current) return
@@ -411,10 +464,17 @@ function AudioForensicsLab({ forensics }: { forensics: AudioForensicsMeta }) {
         return
       }
 
-      timerRef.current = window.setTimeout(() => speakLine(idx + 1), 1500)
+      if (busyError && mountedRef.current) {
+        setPlaybackError(busyError)
+      }
+      timerRef.current = window.setTimeout(() => speakLine(idx + 1), 1300)
     }
 
-    speakLine(0)
+    // Let the opening tuning sweep / click breathe briefly before the first spoken word
+    timerRef.current = window.setTimeout(
+      () => speakLine(0),
+      acousticProfile === 'broadcast' ? 320 : 140,
+    )
   }
 
   const toggleFragment = (id: string) => {
@@ -431,7 +491,9 @@ function AudioForensicsLab({ forensics }: { forensics: AudioForensicsMeta }) {
             <span className="block font-display text-[11px] font-semibold uppercase tracking-widest text-primary">
               {forensics.tapeLabel}
             </span>
-            <span className="block font-mono text-[10px] text-muted-foreground">{forensics.durationLabel}</span>
+            <span className="block font-mono text-[10px] text-muted-foreground">
+              {forensics.durationLabel} · {getTapeProfileLabel(acousticProfile, mode === 'reversed')}
+            </span>
           </div>
         </div>
 
@@ -464,17 +526,33 @@ function AudioForensicsLab({ forensics }: { forensics: AudioForensicsMeta }) {
             {playing ? (
               <>
                 <Square className="size-3" aria-hidden="true" />
-                Stop Tape
+                {acousticProfile === 'broadcast'
+                  ? 'Stop Broadcast'
+                  : acousticProfile === 'relay'
+                    ? 'Stop Relay'
+                    : 'Stop Tape'}
               </>
             ) : (
               <>
                 <Play className="size-3" aria-hidden="true" />
-                {mode === 'reversed' ? 'Decode Reverse' : 'Play Audio Log'}
+                {mode === 'reversed'
+                  ? 'Decode Reverse'
+                  : acousticProfile === 'broadcast'
+                    ? 'Play Broadcast'
+                    : acousticProfile === 'relay'
+                      ? 'Play Relay'
+                      : 'Play Tape'}
               </>
             )}
           </button>
         </div>
       </div>
+
+      {playbackError && (
+        <p role="alert" className="rounded-sm border border-accent/40 bg-accent/10 px-2.5 py-1.5 text-[11px] text-accent">
+          {playbackError}
+        </p>
+      )}
 
       {/* Waveform display */}
       <div className="flex h-7 items-end gap-1" aria-hidden="true">
