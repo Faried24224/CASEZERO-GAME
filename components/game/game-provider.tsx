@@ -1091,7 +1091,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         dispatch({ type: 'hydrateProfile', profile: resolvedProfile })
       }
 
-      const keys: CaseKey[] = ['cz-0001', 'cz-0002', 'cz-0003', 'cz-0004', 'cz-0005']
+      const keys: CaseKey[] = ['cz-0001', 'cz-0002', 'cz-0003', 'cz-0004', 'cz-0005', 'cz-0006']
       for (const k of keys) {
         const cloudSave = cloud.saves[k]
         if (!cloudSave) continue

@@ -40,7 +40,8 @@ export function loadDailyHintState(): DailyHintRecord {
         parsed.caseKey === 'cz-0002' ||
         parsed.caseKey === 'cz-0003' ||
         parsed.caseKey === 'cz-0004' ||
-        parsed.caseKey === 'cz-0005'
+        parsed.caseKey === 'cz-0005' ||
+        parsed.caseKey === 'cz-0006'
           ? parsed.caseKey
           : null,
     }
@@ -89,6 +90,9 @@ export function computeInspectorHint(params: {
     return !req || req.requiredClues.every((cid) => discovered.includes(cid))
   })
   if (unexploredUnlockedLoc) {
+    if (bundle.id === 'cz-0006') {
+      return `Rourke taps the Echelon Tower floorplan: "Keep checking the clocks, Detective. Sweep ${unexploredUnlockedLoc.name} next — ${unexploredUnlockedLoc.description.toLowerCase()} Remember: looking guilty and causing a death aren't the same thing."`
+    }
     if (bundle.id === 'cz-0005') {
       return `Rourke taps the Hollow Circle dossier map: "Keep digging, Detective. Sweep ${unexploredUnlockedLoc.name} next — ${unexploredUnlockedLoc.description.toLowerCase()} Remember: don't confuse association with criminal orders."`
     }
@@ -137,6 +141,9 @@ export function computeInspectorHint(params: {
   }
 
   // 5. All major leads explored — give a sharp closing deduction nudge without naming the culprit
+  if (bundle.id === 'cz-0006') {
+    return `Rourke sets down the Room 909 folder: "Every floor is cleared, Detective. Compare the 19:30–20:15 forensic clock against Victor's 21:08 return, then separate unrelated cover-ups from what actually happened inside Suite 909."`
+  }
   if (bundle.id === 'cz-0005') {
     return `Rourke leans over the network chart: "Every room is cleared, Detective. Separate three facts before filing: which layer actually authorized Richard's silencing, whether the former member vanished alive or worse, and who genuinely believed the charitable front."`
   }
@@ -157,6 +164,17 @@ export function getInspectorBriefingIntro(caseKey: CaseKey): {
   briefingLines: string[]
   suspectLeadNote: string
 } {
+  if (caseKey === 'cz-0006') {
+    return {
+      headline: 'Precinct 9 Intake Briefing — Room 909',
+      briefingLines: [
+        'Evening, Detective. Technology investor Adrian Cross was found dead inside Suite 909 at Echelon Tower Hotel — locked door, no forced entry, and no confirmed unauthorized access.',
+        'Debt collector Victor Hale threatened Adrian earlier that day and returned later that evening, then kept quiet about his visit. That looks ugly on paper, so patrol flagged this as a suspected homicide.',
+        'Don’t jump from panic to murder. Pin down the exact time of death, inspect the corridor recording gap, and separate unrelated secrets from what actually happened in Room 909.',
+      ],
+      suspectLeadNote: 'Primary Suspect, Hotel Staff, Witness & Family Logged',
+    }
+  }
   if (caseKey === 'cz-0005') {
     return {
       headline: 'Precinct 9 Taskforce Briefing — The Hollow Circle',

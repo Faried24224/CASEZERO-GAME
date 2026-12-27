@@ -5,6 +5,7 @@ import { buildCase2SystemPrompt, CASE_2_SOLUTION } from './cz-0002/secrets'
 import { buildCase3SystemPrompt, CASE_3_SOLUTION } from './cz-0003/secrets'
 import { buildCase4SystemPrompt, CASE_4_SOLUTION } from './cz-0004/secrets'
 import { buildCase5SystemPrompt, CASE_5_SOLUTION } from './cz-0005/secrets'
+import { buildCase6SystemPrompt, CASE_6_SOLUTION } from './cz-0006/secrets'
 import type { CaseKey, DiscoveryMemoryPayload } from './types'
 
 export function buildCaseSystemPrompt(
@@ -12,6 +13,9 @@ export function buildCaseSystemPrompt(
   characterId: string,
   memory: DiscoveryMemoryPayload,
 ): string {
+  if (caseKey === 'cz-0006') {
+    return buildCase6SystemPrompt(characterId, memory)
+  }
   if (caseKey === 'cz-0005') {
     return buildCase5SystemPrompt(characterId, memory)
   }
@@ -28,6 +32,9 @@ export function buildCaseSystemPrompt(
 }
 
 export function getCaseSolution(caseKey: CaseKey) {
+  if (caseKey === 'cz-0006') {
+    return CASE_6_SOLUTION
+  }
   if (caseKey === 'cz-0005') {
     return CASE_5_SOLUTION
   }

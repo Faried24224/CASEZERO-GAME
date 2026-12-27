@@ -20,7 +20,13 @@ import {
   VolumeX,
   X,
 } from 'lucide-react'
-import { audioAdapter, playAudioCue, speechInputAdapter } from '@/lib/audio/adapter'
+import {
+  audioAdapter,
+  playAudioCue,
+  setAutoSpeakEnabled,
+  speechInputAdapter,
+  subscribeAutoSpeak,
+} from '@/lib/audio/adapter'
 import type { AudioPlaybackStatus, VoiceProfile } from '@/lib/audio/types'
 import type { GenericClue } from '@/lib/cases/types'
 import { cn } from '@/lib/utils'
@@ -101,9 +107,12 @@ function ChatWindow({ characterId }: { characterId: string }) {
   const busy = status === 'submitted' || status === 'streaming'
 
   useEffect(() => {
-    const unsub = audioAdapter.subscribe(setAudioStatus)
+    audioAdapter.hydrateVoicePrefs()
+    const unsubAudio = audioAdapter.subscribe(setAudioStatus)
+    const unsubAutoSpeak = subscribeAutoSpeak(setAutoSpeak)
     return () => {
-      unsub()
+      unsubAudio()
+      unsubAutoSpeak()
       audioAdapter.stop()
       speechInputAdapter.stopListening().catch(() => {})
     }
@@ -356,7 +365,11 @@ function ChatWindow({ characterId }: { characterId: string }) {
             .join('')
           if (!text) return null
           const mine = m.role === 'user'
-          const isEvidenceCard = mine && text.startsWith('[Presents Evidence:')
+          const evidenceMatch = mine ? text.match(/^\[Presents Evidence:\s*([^\]]+)\]\s*(.*)$/s) : null
+          const isEvidenceCard = Boolean(evidenceMatch)
+          const presentedClue = evidenceMatch
+            ? activeCase.clues.find((c) => c.title.toLowerCase() === evidenceMatch[1].trim().toLowerCase())
+            : undefined
           const saved = savedMsgId === m.id
           const isSpeaking = audioStatus.state === 'playing' && audioStatus.messageId === m.id
           const isVoiceLoading = audioStatus.state === 'loading' && audioStatus.messageId === m.id
@@ -374,7 +387,47 @@ function ChatWindow({ characterId }: { characterId: string }) {
                 isSpeaking && 'ring-1 ring-primary',
               )}
             >
-              <p className={isEvidenceCard ? 'font-mono text-xs' : undefined}>{text}</p>
+              {isEvidenceCard && presentedClue ? (
+                <div className="flex flex-col gap-2">
+                  <button
+                    type="button"
+                    onClick={() => dispatch({ type: 'openClue', id: presentedClue.id })}
+                    className="group overflow-hidden rounded-sm border border-border/80 bg-paper text-left text-paper-foreground shadow-sm transition-transform hover:scale-[1.01] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  >
+                    {presentedClue.image?.trim() ? (
+                      <div className="relative aspect-[16/10] w-full min-w-[200px] overflow-hidden bg-black">
+                        <Image
+                          src={presentedClue.image}
+                          alt={presentedClue.title}
+                          fill
+                          sizes="280px"
+                          className="object-cover transition-transform duration-200 group-hover:scale-105"
+                        />
+                      </div>
+                    ) : (
+                      <div className="flex min-w-[200px] items-center gap-2 border-b border-paper-foreground/20 bg-paper-foreground/5 px-2.5 py-2">
+                        <FileSearch className="size-4 shrink-0 text-accent" aria-hidden="true" />
+                        <span className="line-clamp-2 font-mono text-[10px] leading-snug text-paper-foreground/80">
+                          {presentedClue.body[0] ?? presentedClue.caption}
+                        </span>
+                      </div>
+                    )}
+                    <div className="px-2.5 py-1.5">
+                      <p className="font-display text-[9px] font-semibold uppercase tracking-[0.16em] text-accent">
+                        Presented Evidence · {presentedClue.kind}
+                      </p>
+                      <p className="font-display text-xs font-bold uppercase leading-tight text-paper-foreground">
+                        {presentedClue.title}
+                      </p>
+                    </div>
+                  </button>
+                  <p className="text-xs leading-relaxed text-foreground/90">
+                    {evidenceMatch?.[2]?.trim() || presentedClue.caption}
+                  </p>
+                </div>
+              ) : (
+                <p className={isEvidenceCard ? 'font-mono text-xs' : undefined}>{text}</p>
+              )}
               {!mine && (
                 <div className="mt-1.5 flex flex-wrap items-center justify-end gap-2">
                   {ttsSupported && (
@@ -483,12 +536,27 @@ function ChatWindow({ characterId }: { characterId: string }) {
                 type="button"
                 disabled={busy}
                 onClick={() => presentEvidence(clue)}
-                className="flex flex-col rounded-sm border border-border bg-card p-1.5 text-left transition-colors hover:border-accent hover:bg-accent/10 disabled:opacity-40"
+                className="flex items-center gap-2 rounded-sm border border-border bg-card p-1.5 text-left transition-colors hover:border-accent hover:bg-accent/10 disabled:opacity-40"
               >
-                <span className="truncate font-display text-[10px] font-bold uppercase text-foreground">
-                  {clue.title}
+                <span className="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-[2px] border border-border/80 bg-black">
+                  {clue.image?.trim() ? (
+                    <Image
+                      src={clue.image}
+                      alt=""
+                      fill
+                      sizes="36px"
+                      className="object-cover"
+                    />
+                  ) : (
+                    <FileSearch className="size-4 text-accent/80" aria-hidden="true" />
+                  )}
                 </span>
-                <span className="truncate text-[9px] text-muted-foreground">{clue.kind}</span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate font-display text-[10px] font-bold uppercase text-foreground">
+                    {clue.title}
+                  </span>
+                  <span className="truncate text-[9px] text-muted-foreground">{clue.kind}</span>
+                </span>
               </button>
             ))}
           </div>
@@ -543,7 +611,7 @@ function ChatWindow({ characterId }: { characterId: string }) {
                   <input
                     type="checkbox"
                     checked={autoSpeak}
-                    onChange={(e) => setAutoSpeak(e.target.checked)}
+                    onChange={(e) => setAutoSpeakEnabled(e.target.checked)}
                     className="accent-primary"
                   />
                   <span>Auto-play</span>

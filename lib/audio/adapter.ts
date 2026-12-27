@@ -9,6 +9,48 @@ import type {
   VoiceGender,
   VoiceProfile,
 } from './types'
+import { isUiSfxEnabled } from './ui-clicks'
+
+const VOICE_MUTED_KEY = 'casezero:voice-muted:v1'
+const AUTO_SPEAK_KEY = 'casezero:auto-speak:v1'
+const autoSpeakListeners = new Set<(enabled: boolean) => void>()
+
+export function isVoiceMutedSaved(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    return window.localStorage.getItem(VOICE_MUTED_KEY) === 'on'
+  } catch {
+    return false
+  }
+}
+
+export function isAutoSpeakEnabled(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    return window.localStorage.getItem(AUTO_SPEAK_KEY) === 'on'
+  } catch {
+    return false
+  }
+}
+
+export function setAutoSpeakEnabled(enabled: boolean): void {
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(AUTO_SPEAK_KEY, enabled ? 'on' : 'off')
+    } catch {
+      // ignore storage errors
+    }
+  }
+  for (const listener of autoSpeakListeners) listener(enabled)
+}
+
+export function subscribeAutoSpeak(listener: (enabled: boolean) => void): () => void {
+  autoSpeakListeners.add(listener)
+  listener(isAutoSpeakEnabled())
+  return () => {
+    autoSpeakListeners.delete(listener)
+  }
+}
 
 type SpeechRecognitionResultEventLike = {
   results: ArrayLike<{
@@ -834,7 +876,28 @@ class CaseZeroAudioAdapter implements AudioAdapter {
     this.emit({ state: 'idle', messageId: null, progress: 0, error: undefined })
   }
 
+  hydrateVoicePrefs() {
+    const savedMuted = isVoiceMutedSaved()
+    if (savedMuted !== this.status.muted) {
+      if (savedMuted) this.stopCurrentPlayback()
+      this.emit({
+        muted: savedMuted,
+        state: savedMuted ? 'idle' : this.status.state,
+        messageId: savedMuted ? null : this.status.messageId,
+        progress: savedMuted ? 0 : this.status.progress,
+        error: undefined,
+      })
+    }
+  }
+
   setMuted(muted: boolean) {
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(VOICE_MUTED_KEY, muted ? 'on' : 'off')
+      } catch {
+        // ignore storage errors
+      }
+    }
     if (muted) {
       this.stopCurrentPlayback()
     }
@@ -973,7 +1036,7 @@ export const audioAdapter = new CaseZeroAudioAdapter()
 export const speechInputAdapter = new WebSpeechInputAdapter()
 
 export function playAudioCue(kind: 'evidence' | 'pin' | 'alert' | 'static') {
-  if (typeof window === 'undefined') return
+  if (typeof window === 'undefined' || !isUiSfxEnabled()) return
   try {
     const AudioCtx =
       window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext

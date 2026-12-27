@@ -1,27 +1,29 @@
 'use client'
 
 import Image from 'next/image'
-import { useEffect, useState } from 'react'
-import { ArrowRight, BookOpen, SkipForward, Zap, ZapOff } from 'lucide-react'
-import { ambientNoir, type AmbientSnapshot } from '@/lib/audio/ambient'
-import { cn } from '@/lib/utils'
+import { useState } from 'react'
+import { ArrowRight, BookOpen, CheckCircle2, Info, Lock, Play, Settings, Sparkles } from 'lucide-react'
+import { PwaInstallButton } from '@/components/pwa/pwa-support'
+import { CASE_REGISTRY, careerRankFromTotal, isCaseUnlocked } from '@/lib/cases/registry'
 import { CityBackdrop } from './city-backdrop'
+import { CREDIT_ROLES } from './end-credits-overlay'
 import { useGame } from './game-provider'
+import { Modal } from './modal'
+import { SettingsModal } from './settings-modal'
 
 /**
  * Full-viewport animated cyber-noir landing screen built over the shared
  * Precinct 9 animated city backdrop.
  */
 export function TitleScreen() {
-  const { showTitle, creditsOpen, accepted, dispatch } = useGame()
-  const [ambientState, setAmbientState] = useState<AmbientSnapshot>(() => ambientNoir.snapshot)
-  const ambientOn = ambientState.playing
-
-  useEffect(() => {
-    return ambientNoir.subscribeState(setAmbientState)
-  }, [])
+  const { showTitle, creditsOpen, accepted, career, dispatch } = useGame()
+  const [aboutOpen, setAboutOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   if (!showTitle || creditsOpen) return null
+
+  const overallRank = careerRankFromTotal(career.totalSolved, career.bestScore)
+  const allSolved = career.totalSolved >= CASE_REGISTRY.length
 
   return (
     <div
@@ -32,7 +34,7 @@ export function TitleScreen() {
       <CityBackdrop active={showTitle && !creditsOpen} />
 
       {/* Top minimal chrome */}
-      <header className="relative z-10 flex items-center justify-between gap-6 px-6 py-5 sm:px-10">
+      <header className="relative z-10 flex items-center justify-between gap-4 px-5 py-4 sm:px-10 sm:py-5">
         <div className="flex shrink-0 items-center gap-2.5 whitespace-nowrap">
           <span className="relative size-8 shrink-0 overflow-hidden rounded-sm border border-primary/60 bg-black shadow-[0_0_16px_oklch(0.78_0.14_205_/_28%)]">
             <Image
@@ -48,155 +50,309 @@ export function TitleScreen() {
             Precinct 9
           </span>
         </div>
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => ambientNoir.toggle()}
-            aria-pressed={ambientOn}
-            title={
-              ambientOn
-                ? `${ambientState.trackTitle} (${ambientState.trackSubtitle}) — auto-switches every 90s`
-                : 'Play evolving cyber-noir neon synth music (changes every 90s)'
-            }
-            className={cn(
-              'flex items-center gap-2 whitespace-nowrap rounded-sm border px-3 py-1.5 font-display text-xs font-medium tracking-wider transition-colors',
-              ambientOn
-                ? 'border-primary bg-primary/20 text-primary'
-                : 'border-border/80 bg-background/60 text-foreground/90 backdrop-blur-sm hover:border-primary/60 hover:text-primary',
-            )}
-          >
-            {ambientOn ? <Zap className="size-3.5" aria-hidden="true" /> : <ZapOff className="size-3.5" aria-hidden="true" />}
-            <span>{ambientOn ? `Neon · ${ambientState.trackTitle}` : 'Play Neon Music'}</span>
-          </button>
-          {ambientOn && (
-            <button
-              type="button"
-              onClick={() => ambientNoir.nextTrack()}
-              title="Switch to next neon track"
-              aria-label="Next neon track"
-              className="rounded-sm border border-primary/50 bg-background/60 p-1.5 text-primary backdrop-blur-sm transition-colors hover:bg-primary/20"
-            >
-              <SkipForward className="size-3.5" aria-hidden="true" />
-            </button>
-          )}
+
+        <div className="flex items-center gap-2">
+          <PwaInstallButton />
         </div>
       </header>
 
-      {/* Main focal title & actions positioned in the upper-right negative space */}
-      <main className="relative z-10 flex flex-1 items-center justify-center px-6 py-8 sm:px-12 lg:justify-end lg:pr-20">
-        <div className="flex w-full max-w-md flex-col items-start gap-5 rounded-sm border border-primary/25 bg-background/55 p-7 backdrop-blur-md sm:p-9">
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-3.5">
-              <div className="relative size-14 shrink-0 overflow-hidden rounded-sm border border-primary/50 bg-black shadow-[0_0_24px_oklch(0.78_0.14_205_/_24%)] sm:size-16">
+      {/* Top-right title lockup with vertical action stack nudged down near the bottom and slightly left */}
+      <main className="relative z-10 flex flex-1 items-stretch justify-end px-5 pb-3 pt-4 sm:px-10 sm:pb-4 sm:pt-6 lg:pr-14 lg:pt-8">
+        <div className="flex flex-col items-end gap-4 text-right">
+          <div className="flex flex-row-reverse items-center gap-3.5">
+            <div className="relative size-14 shrink-0 overflow-hidden rounded-sm border border-primary/50 bg-black shadow-[0_0_24px_oklch(0.78_0.14_205_/_26%)] sm:size-16">
+              <Image
+                src="/assets/aistudio/mm_87e4f97e.jpeg"
+                alt="Case Zero emblem"
+                fill
+                sizes="64px"
+                className="object-cover"
+                priority
+              />
+              {/* Occasional eyelid blink strictly over the eye region (leaves CZ intact below) */}
+              <span
+                aria-hidden="true"
+                className="emblem-lid-top pointer-events-none absolute inset-x-[6%] top-[18%] h-[26%] bg-black"
+              />
+              <span
+                aria-hidden="true"
+                className="emblem-lid-bottom pointer-events-none absolute inset-x-[6%] top-[43%] h-[26%] bg-black"
+              />
+              <span
+                aria-hidden="true"
+                className="emblem-blink-seam pointer-events-none absolute inset-x-[15%] top-[43%] h-[1.5px] bg-primary shadow-[0_0_6px_var(--primary)]"
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <p className="font-display text-[11px] font-medium uppercase tracking-[0.24em] text-primary drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
+                Cyber-Noir Anthology · 2087
+              </p>
+              <h1 className="font-display text-4xl font-bold leading-[1.02] tracking-tight text-foreground drop-shadow-[0_4px_20px_rgba(0,0,0,0.85)] sm:text-5xl lg:text-6xl">
+                Case Zero
+              </h1>
+            </div>
+          </div>
+
+          <nav
+            aria-label="Title screen actions"
+            className="mb-1 mr-4 mt-auto flex w-44 flex-col gap-2 sm:mb-2 sm:mr-10 lg:mr-14"
+          >
+            {accepted && (
+              <button
+                type="button"
+                onClick={() => dispatch({ type: 'resumeFromTitle' })}
+                className="group cyber-btn-start-glow relative w-full cursor-pointer transition-[filter,transform] duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                <span className="cyber-cut-bar block bg-gradient-to-br from-primary via-primary/70 to-[oklch(0.62_0.15_215)] p-[1.5px]">
+                  <span className="cyber-cut-bar relative flex h-9 items-center justify-center gap-1.5 overflow-hidden bg-[oklch(0.18_0.035_235_/_90%)] px-3.5 font-display text-[11px] font-semibold uppercase tracking-[0.16em] text-primary backdrop-blur-sm transition-colors group-hover:bg-[oklch(0.24_0.055_225_/_92%)]">
+                    <span aria-hidden="true" className="pointer-events-none absolute inset-x-3 top-[2px] h-px bg-primary/45" />
+                    <span aria-hidden="true" className="cyber-sheen cyber-sheen-active" />
+                    <Play className="relative size-3.5 shrink-0" aria-hidden="true" />
+                    <span className="relative">Resume</span>
+                  </span>
+                </span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => dispatch({ type: 'startFromTitle' })}
+              className="group cyber-btn-start-glow relative w-full cursor-pointer transition-[filter,transform] duration-150 hover:brightness-110 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              <span className="cyber-cut-bar block bg-gradient-to-br from-[oklch(0.96_0.07_200)] via-primary to-[oklch(0.58_0.15_215)] p-[1.5px]">
+                <span className="cyber-cut-bar relative flex h-9 items-center justify-center gap-1.5 overflow-hidden bg-gradient-to-r from-[oklch(0.76_0.13_208)] via-[oklch(0.84_0.13_200)] to-[oklch(0.74_0.14_212)] px-4 font-display text-[11px] font-bold uppercase tracking-[0.18em] text-primary-foreground">
+                  <span aria-hidden="true" className="pointer-events-none absolute inset-x-3 top-[2px] h-px bg-[oklch(0.98_0.03_200_/_55%)]" />
+                  <span aria-hidden="true" className="pointer-events-none absolute bottom-[2px] right-3 h-px w-6 bg-[oklch(0.16_0.02_245_/_35%)]" />
+                  <span aria-hidden="true" className="cyber-sheen cyber-sheen-active" />
+                  <span className="relative">Start</span>
+                  <ArrowRight
+                    className="relative size-3.5 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
+                </span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              className="group relative w-full cursor-pointer transition-[filter,transform] duration-150 hover:drop-shadow-[0_0_12px_oklch(0.8_0.13_205_/_28%)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              <span className="cyber-cut-bar-alt block bg-gradient-to-br from-primary/55 via-border to-primary/25 p-[1.5px] transition-colors group-hover:from-primary/85 group-hover:to-primary/50">
+                <span className="cyber-cut-bar-alt relative flex h-9 items-center justify-center gap-1.5 overflow-hidden bg-[oklch(0.16_0.02_245_/_82%)] px-3.5 font-display text-[11px] font-semibold uppercase tracking-[0.16em] text-foreground backdrop-blur-sm transition-colors group-hover:bg-[oklch(0.21_0.035_235_/_88%)] group-hover:text-primary">
+                  <span aria-hidden="true" className="pointer-events-none absolute inset-x-3 top-[2px] h-px bg-primary/25" />
+                  <span aria-hidden="true" className="cyber-sheen cyber-sheen-active" />
+                  <Settings className="relative size-3.5 shrink-0 text-primary" aria-hidden="true" />
+                  <span className="relative">Settings</span>
+                </span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => dispatch({ type: 'setHelpOpen', open: true })}
+              className="group cyber-btn-help-glow relative w-full cursor-pointer transition-[filter,transform] duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <span className="cyber-cut-bar block bg-gradient-to-br from-accent/80 via-accent/45 to-primary/35 p-[1.5px] transition-colors group-hover:from-accent group-hover:to-accent/70">
+                <span className="cyber-cut-bar relative flex h-9 items-center justify-center gap-1.5 overflow-hidden bg-[oklch(0.16_0.02_245_/_82%)] px-3.5 font-display text-[11px] font-semibold uppercase tracking-[0.16em] text-foreground backdrop-blur-sm transition-colors group-hover:bg-[oklch(0.21_0.035_325_/_86%)] group-hover:text-accent">
+                  <span aria-hidden="true" className="pointer-events-none absolute inset-x-3 top-[2px] h-px bg-accent/30" />
+                  <span aria-hidden="true" className="cyber-sheen-subtle" />
+                  <BookOpen className="relative size-3.5 shrink-0 text-accent" aria-hidden="true" />
+                  <span className="relative">Help</span>
+                </span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setAboutOpen(true)}
+              className="group relative w-full cursor-pointer transition-[filter,transform] duration-150 hover:drop-shadow-[0_0_12px_oklch(0.8_0.13_205_/_32%)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              <span className="cyber-cut-bar-alt block bg-gradient-to-br from-primary/70 via-primary/35 to-[oklch(0.55_0.12_225_/_55%)] p-[1.5px] transition-colors group-hover:from-primary group-hover:to-primary/65">
+                <span className="cyber-cut-bar-alt relative flex h-9 items-center justify-center gap-1.5 overflow-hidden bg-[oklch(0.16_0.02_245_/_82%)] px-3.5 font-display text-[11px] font-semibold uppercase tracking-[0.16em] text-foreground backdrop-blur-sm transition-colors group-hover:bg-[oklch(0.21_0.038_230_/_88%)] group-hover:text-primary">
+                  <span aria-hidden="true" className="pointer-events-none absolute inset-x-3 top-[2px] h-px bg-primary/35" />
+                  <span aria-hidden="true" className="cyber-sheen cyber-sheen-active" />
+                  <Info className="relative size-3.5 shrink-0 text-primary" aria-hidden="true" />
+                  <span className="relative">About</span>
+                </span>
+              </span>
+            </button>
+          </nav>
+        </div>
+      </main>
+
+      {aboutOpen && (
+        <Modal title="About Case Zero" onClose={() => setAboutOpen(false)}>
+          <div className="flex flex-col gap-5">
+            <div className="flex items-center gap-3.5 border-b border-border pb-3.5">
+              <div className="relative size-12 shrink-0 overflow-hidden rounded-sm border border-primary/50 bg-black">
                 <Image
                   src="/assets/aistudio/mm_87e4f97e.jpeg"
                   alt="Case Zero emblem"
                   fill
-                  sizes="64px"
+                  sizes="48px"
                   className="object-cover"
-                  priority
                 />
               </div>
-              <div className="flex flex-col gap-1">
-                <p className="font-display text-[11px] font-medium tracking-[0.24em] text-primary">
+              <div>
+                <p className="font-display text-[10px] font-semibold uppercase tracking-[0.22em] text-primary">
                   Cyber-Noir Detective Anthology · 2087
                 </p>
-                <h1 className="font-display text-4xl font-bold leading-[1.05] tracking-tight text-foreground text-balance sm:text-5xl">
-                  Case Zero
-                </h1>
+                <h3 className="font-display text-lg font-bold uppercase tracking-wide text-foreground">
+                  Case Zero — Precinct 9
+                </h3>
               </div>
             </div>
-            <p className="max-w-sm text-sm leading-relaxed text-foreground/85 sm:text-base">
+
+            <p className="text-sm leading-relaxed text-foreground/90">
               Step into Precinct 9 and take on unsolved crimes across a neon-soaked city. Gather evidence, connect clues on the board, test alibis, and interrogate suspects who remember every discovery you make.
             </p>
+
+            <div className="grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2">
+              <div className="rounded-sm border border-border bg-background/60 p-3">
+                <p className="font-display text-[10px] font-semibold uppercase tracking-widest text-primary">
+                  Six Active Investigations
+                </p>
+                <p className="mt-1 leading-relaxed text-muted-foreground">
+                  Solve Cases 001–006 across interconnected dossiers, locked locations, and evolving plots.
+                </p>
+              </div>
+              <div className="rounded-sm border border-border bg-background/60 p-3">
+                <p className="font-display text-[10px] font-semibold uppercase tracking-widest text-primary">
+                  Dynamic Interrogations
+                </p>
+                <p className="mt-1 leading-relaxed text-muted-foreground">
+                  Confront suspects directly with evidence, log contradictions, and track every testimony.
+                </p>
+              </div>
+              <div className="rounded-sm border border-border bg-background/60 p-3">
+                <p className="font-display text-[10px] font-semibold uppercase tracking-widest text-primary">
+                  Three Difficulty Levels
+                </p>
+                <p className="mt-1 leading-relaxed text-muted-foreground">
+                  Choose Rookie, Detective, or Hardboiled to match your preferred pace and challenge.
+                </p>
+              </div>
+              <div className="rounded-sm border border-border bg-background/60 p-3">
+                <p className="font-display text-[10px] font-semibold uppercase tracking-widest text-primary">
+                  Daily Inspector Hint
+                </p>
+                <p className="mt-1 leading-relaxed text-muted-foreground">
+                  One free spoiler-free hint from Inspector Hale Rourke resets every day.
+                </p>
+              </div>
+            </div>
+
+            {/* End Credits section embedded directly under About */}
+            <section className="flex flex-col gap-4 border-t border-border pt-5">
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center gap-1.5 font-display text-[10px] font-semibold uppercase tracking-[0.22em] text-primary">
+                  <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
+                  <span>{allSolved ? 'Volume I Complete' : 'End Credits · Precinct 9 Archive'}</span>
+                </div>
+                <h4 className="font-display text-lg font-bold uppercase tracking-wide text-foreground">
+                  More Cases Coming Soon
+                </h4>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  {allSolved
+                    ? 'Every active case file in Precinct 9 has been closed. Thank you for uncovering the truth behind the Hollow Circle — new investigations are already on the horizon.'
+                    : 'Finish any remaining files anytime while we prepare the next chapter of Precinct 9.'}
+                </p>
+              </div>
+
+              {/* Career ledger stats */}
+              <div className="grid grid-cols-3 gap-2">
+                <div className="rounded-sm border border-border/80 bg-background/60 p-2.5">
+                  <p className="font-display text-[9px] uppercase tracking-widest text-muted-foreground">Solved</p>
+                  <p className="mt-0.5 font-display text-base font-bold text-primary">
+                    {career.totalSolved}/{CASE_REGISTRY.length}
+                  </p>
+                </div>
+                <div className="rounded-sm border border-border/80 bg-background/60 p-2.5">
+                  <p className="font-display text-[9px] uppercase tracking-widest text-muted-foreground">Best</p>
+                  <p className="mt-0.5 font-display text-base font-bold text-foreground">
+                    {career.bestScore > 0 ? `${career.bestScore}` : '—'}
+                  </p>
+                </div>
+                <div className="rounded-sm border border-border/80 bg-background/60 p-2.5">
+                  <p className="font-display text-[9px] uppercase tracking-widest text-muted-foreground">Rank</p>
+                  <p className="mt-0.5 truncate font-display text-[11px] font-bold text-foreground" title={overallRank}>
+                    {overallRank}
+                  </p>
+                </div>
+              </div>
+
+              {/* Volume I case archive recap */}
+              <ul className="flex flex-col gap-1.5">
+                {CASE_REGISTRY.map((entry) => {
+                  const solvedRec = career.solvedCases[entry.id]
+                  const unlocked = isCaseUnlocked(entry.id, career)
+                  return (
+                    <li
+                      key={entry.id}
+                      className="flex items-center justify-between gap-2 rounded-sm border border-border/60 bg-background/50 px-2.5 py-1.5 text-xs"
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        {solvedRec ? (
+                          <CheckCircle2 className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+                        ) : unlocked ? (
+                          <span className="size-2 shrink-0 rounded-full bg-primary/40" aria-hidden="true" />
+                        ) : (
+                          <Lock className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+                        )}
+                        <span className="truncate text-foreground/90">
+                          <span className="font-mono text-[10px] text-primary">{entry.number}</span> · {entry.title}
+                        </span>
+                      </div>
+                      <span className="shrink-0 font-display text-[10px] uppercase tracking-wider text-muted-foreground">
+                        {solvedRec ? `${solvedRec.score}/100` : unlocked ? 'Open' : 'Locked'}
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+
+              {/* Single-creator credits list */}
+              <div className="flex flex-col items-center gap-3 rounded-sm border border-border/70 bg-background/45 px-4 py-5 text-center">
+                <p className="font-display text-[10px] font-semibold uppercase tracking-[0.28em] text-accent">
+                  Credits
+                </p>
+                <div className="flex w-full flex-col gap-3">
+                  {CREDIT_ROLES.map((item) => (
+                    <div key={item.role} className="flex flex-col items-center gap-0.5">
+                      <span className="font-display text-[10px] uppercase tracking-[0.2em] text-primary/90">
+                        {item.role}
+                      </span>
+                      <span className="font-display text-sm font-bold tracking-[0.08em] text-foreground">
+                        {item.name}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <div className="my-1 h-px w-16 bg-border" aria-hidden="true" />
+                <p className="max-w-xs text-[11px] leading-relaxed text-muted-foreground">
+                  Thank you for playing, Detective. Precinct 9 keeps its lights on for the next case.
+                </p>
+                <p className="font-display text-[10px] uppercase tracking-[0.2em] text-foreground/80">
+                  A Game Created Entirely by Farid Suleiman
+                </p>
+              </div>
+            </section>
+
+            <div className="flex justify-end border-t border-border pt-3">
+              <button
+                type="button"
+                onClick={() => setAboutOpen(false)}
+                className="rounded-sm bg-primary px-4 py-2 font-display text-xs font-bold uppercase tracking-wider text-primary-foreground transition-opacity hover:opacity-90"
+              >
+                Close
+              </button>
+            </div>
           </div>
+        </Modal>
+      )}
 
-          <div className="flex w-full flex-col gap-3.5 pt-2 sm:flex-row sm:items-stretch">
-            {/* Primary: Chamfered cyan neon Start button */}
-            <button
-              type="button"
-              onClick={() => dispatch({ type: 'startFromTitle' })}
-              className="group cyber-btn-start-glow relative flex-1 cursor-pointer transition-[filter,transform] duration-200 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary sm:flex-[1.35]"
-            >
-              <span className="cyber-cut-start block bg-gradient-to-br from-[oklch(0.95_0.08_200)] via-primary to-[oklch(0.62_0.15_215)] p-[1.5px]">
-                <span className="cyber-cut-start relative flex min-h-[50px] items-center justify-center gap-2.5 overflow-hidden bg-gradient-to-r from-[oklch(0.76_0.13_208)] via-[oklch(0.84_0.13_200)] to-[oklch(0.74_0.14_212)] px-6 py-3 font-display text-sm font-bold uppercase tracking-[0.2em] text-primary-foreground">
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-4 top-[3px] h-px bg-[oklch(0.98_0.03_200_/_55%)]"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute bottom-[3px] right-4 h-px w-8 bg-[oklch(0.16_0.02_245_/_35%)]"
-                  />
-                  <span aria-hidden="true" className="cyber-sheen cyber-sheen-active" />
-                  <span className="relative whitespace-nowrap">Start</span>
-                  <ArrowRight
-                    className="relative size-4 shrink-0 transition-transform duration-200 ease-out group-hover:translate-x-1"
-                    aria-hidden="true"
-                  />
-                </span>
-              </span>
-            </button>
-
-            {/* Secondary: Mirrored chamfered noir Help button */}
-            <button
-              type="button"
-              onClick={() => dispatch({ type: 'setHelpOpen', open: true })}
-              className="group cyber-btn-help-glow relative flex-1 cursor-pointer transition-[filter,transform] duration-200 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
-            >
-              <span className="cyber-cut-help block bg-gradient-to-br from-primary/80 via-[oklch(0.65_0.14_290_/_65%)] to-accent/85 p-[1.5px] transition-colors duration-200 group-hover:from-primary group-hover:to-accent">
-                <span className="cyber-cut-help relative flex min-h-[50px] items-center justify-center gap-2.5 overflow-hidden bg-gradient-to-br from-[oklch(0.17_0.03_245_/_94%)] via-[oklch(0.19_0.035_258_/_92%)] to-[oklch(0.22_0.045_325_/_90%)] px-6 py-3 font-display text-sm font-semibold uppercase tracking-[0.18em] text-foreground transition-colors duration-200 group-hover:from-[oklch(0.2_0.04_225_/_92%)] group-hover:to-[oklch(0.26_0.07_340_/_90%)]">
-                  <span
-                    aria-hidden="true"
-                    className="scanlines pointer-events-none absolute inset-0 opacity-30"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-4 top-[3px] h-px bg-primary/35 transition-colors duration-200 group-hover:bg-primary/70"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute bottom-[3px] left-4 h-px w-8 bg-accent/55 transition-colors duration-200 group-hover:bg-accent"
-                  />
-                  <span aria-hidden="true" className="cyber-sheen-subtle" />
-                  <BookOpen
-                    className="relative size-4 shrink-0 text-primary transition-colors duration-200 group-hover:text-accent"
-                    aria-hidden="true"
-                  />
-                  <span className="relative whitespace-nowrap transition-colors duration-200 group-hover:text-[oklch(0.97_0.01_230)]">
-                    Help
-                  </span>
-                </span>
-              </span>
-            </button>
-          </div>
-
-          {accepted && (
-            <button
-              type="button"
-              onClick={() => dispatch({ type: 'resumeFromTitle' })}
-              className="text-xs font-medium text-primary underline-offset-4 hover:underline"
-            >
-              Resume active investigation
-            </button>
-          )}
-        </div>
-      </main>
-
-      {/* Quiet bottom attribution */}
-      <footer className="relative z-10 flex items-center justify-between gap-4 px-6 py-4 text-xs text-foreground/75 sm:px-10">
-        <span>Five active investigations · Cases 001–005</span>
-        <div className="flex items-center gap-4">
-          <span className="hidden sm:inline">Daily free Inspector hint included</span>
-          <button
-            type="button"
-            onClick={() => dispatch({ type: 'setCreditsOpen', open: true })}
-            className="rounded-sm border border-primary/40 bg-background/60 px-3 py-1.5 font-display text-[11px] font-semibold uppercase tracking-[0.18em] text-primary backdrop-blur-sm transition-colors hover:border-primary hover:bg-primary/15"
-          >
-            End Credits
-          </button>
-        </div>
-      </footer>
+      {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
     </div>
   )
 }

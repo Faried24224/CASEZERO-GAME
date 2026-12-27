@@ -1,6 +1,6 @@
 import { CASE_DATE, CASE_FILE, type Difficulty } from '@/lib/case-data'
 
-export type CaseId = 'cz-0001' | 'cz-0002' | 'cz-0003' | 'cz-0004' | 'cz-0005'
+export type CaseId = 'cz-0001' | 'cz-0002' | 'cz-0003' | 'cz-0004' | 'cz-0005' | 'cz-0006'
 
 export type CaseRegistryEntry = {
   id: CaseId
@@ -59,6 +59,15 @@ export const CASE_REGISTRY: CaseRegistryEntry[] = [
     status: 'active',
     thumbnail: '/case/case5-cover.jpg',
     requiresSolved: 'cz-0004',
+  },
+  {
+    id: 'cz-0006',
+    number: 'CZ-0006',
+    title: 'Room 909',
+    date: '2087-12-28',
+    tagline: 'The room was locked. He threatened him. He went back. That still doesn’t make him a killer.',
+    status: 'active',
+    thumbnail: '/case/case6-cover.jpg',
   },
 ]
 
@@ -141,6 +150,7 @@ export function isCaseUnlocked(caseId: CaseId, career: CareerRecord): boolean {
 }
 
 export function careerRankFromTotal(totalSolved: number, bestScore: number): string {
+  if (totalSolved >= 6 && bestScore >= 90) return 'Legend of Precinct 9'
   if (totalSolved >= 5 && bestScore >= 90) return 'Director of Precinct 9'
   if (totalSolved >= 4 && bestScore >= 90) return 'Deputy Commissioner'
   if (totalSolved >= 3 && bestScore >= 90) return 'Commissioner of Precinct 9'

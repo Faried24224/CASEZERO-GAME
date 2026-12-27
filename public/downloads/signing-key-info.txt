@@ -1,0 +1,10 @@
+Keep this file and signing.keystore in a safe place. You'll need these files if you want to upload future versions of your PWA to the Google Play Store.
+
+Key store file: signing.keystore
+Key store password: QgkMcPkCGBlQ
+Key alias: casezero
+Key password: QgkMcPkCGBlQ
+Signer's full name: Case Zero Detective
+Signer's organization: Case Zero
+Signer's organizational unit: Game Studio
+Signer's country code: US

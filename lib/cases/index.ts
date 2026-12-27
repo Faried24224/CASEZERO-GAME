@@ -3,6 +3,7 @@ import { CASE_0002_BUNDLE } from './cz-0002/data'
 import { CASE_0003_BUNDLE } from './cz-0003/data'
 import { CASE_0004_BUNDLE } from './cz-0004/data'
 import { CASE_0005_BUNDLE } from './cz-0005/data'
+import { CASE_0006_BUNDLE } from './cz-0006/data'
 import type { CaseKey, GenericCaseBundle, InvestigationStage } from './types'
 
 export const CASE_BUNDLES: Record<CaseKey, GenericCaseBundle> = {
@@ -11,6 +12,7 @@ export const CASE_BUNDLES: Record<CaseKey, GenericCaseBundle> = {
   'cz-0003': CASE_0003_BUNDLE,
   'cz-0004': CASE_0004_BUNDLE,
   'cz-0005': CASE_0005_BUNDLE,
+  'cz-0006': CASE_0006_BUNDLE,
 }
 
 export const CASE_LIST: GenericCaseBundle[] = [
@@ -19,6 +21,7 @@ export const CASE_LIST: GenericCaseBundle[] = [
   CASE_0003_BUNDLE,
   CASE_0004_BUNDLE,
   CASE_0005_BUNDLE,
+  CASE_0006_BUNDLE,
 ]
 
 export function isValidCaseKey(value: unknown): value is CaseKey {
@@ -27,7 +30,8 @@ export function isValidCaseKey(value: unknown): value is CaseKey {
     value === 'cz-0002' ||
     value === 'cz-0003' ||
     value === 'cz-0004' ||
-    value === 'cz-0005'
+    value === 'cz-0005' ||
+    value === 'cz-0006'
   )
 }
 

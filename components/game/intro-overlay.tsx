@@ -297,7 +297,9 @@ export function IntroOverlay() {
 
           <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-1">
             <span className="text-[11px] text-muted-foreground">
-              {selectedCase === 'cz-0005'
+              {selectedCase === 'cz-0006'
+                ? 'Psychological thriller, authoritative forensic timeline, and 6-point responsibility review.'
+                : selectedCase === 'cz-0005'
                 ? '9-stage conspiracy map, layered knowledge boundaries, and network responsibility analysis.'
                 : selectedCase === 'cz-0004'
                   ? 'False confession review, 9-stage progression, and unlocks Case 05 upon solving.'

@@ -138,11 +138,11 @@ export const INVESTIGATION_STATUS_LABELS: Record<InvestigationStatus, string> = 
 }
 
 export const ALIBI_STATUS_LABELS: Record<AlibiStatus, string> = {
-  unverified: 'Unverified',
-  partially_confirmed: 'Partially Confirmed',
-  confirmed: 'Confirmed',
-  contradicted: 'Contradicted',
-  fabricated: 'Fabricated',
+  unverified: 'Not Checked',
+  partially_confirmed: 'Partly True',
+  confirmed: 'True',
+  contradicted: 'False / Clash',
+  fabricated: 'Proven Lie',
 }
 
 export type Difficulty = 'rookie' | 'detective' | 'hardboiled'

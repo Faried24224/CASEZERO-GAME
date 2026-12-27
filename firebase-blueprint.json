@@ -29,12 +29,12 @@
         },
         "activeCaseKey": {
           "type": "string",
-          "enum": ["cz-0001", "cz-0002", "cz-0003"],
+          "enum": ["cz-0001", "cz-0002", "cz-0003", "cz-0004", "cz-0005"],
           "description": "Last active Precinct 9 case file."
         },
         "totalSolved": {
           "type": "integer",
-          "description": "Number of solved cases across Case 001 to Case 003."
+          "description": "Number of solved cases across Case 001 to Case 005."
         },
         "bestScore": {
           "type": "integer",
@@ -77,7 +77,7 @@
         },
         "caseKey": {
           "type": "string",
-          "enum": ["cz-0001", "cz-0002", "cz-0003"],
+          "enum": ["cz-0001", "cz-0002", "cz-0003", "cz-0004", "cz-0005"],
           "description": "Canonical case identifier."
         },
         "accepted": {

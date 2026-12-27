@@ -158,29 +158,29 @@ const HELP_SECTIONS: Array<{
     id: 'alibis',
     label: 'Alibis',
     icon: Clock,
-    heading: 'Alibis & Timeline Reconstruction',
+    heading: 'Checking Suspect Alibis',
     intro:
-      'Unverified alibis are not automatically false. The Alibis board helps you test every claimed time window against independent logs and witness testimony.',
+      'An alibi is a suspect’s story about where they were. Use the Alibis board to check each story against witnesses and hard evidence in three quick steps.',
     items: [
       {
-        title: 'Interactive Timeline Chart',
+        title: '1. Compare the Story & Timeline',
         detail:
-          'Every discovered timestamp clue drops onto the Verified Logs track. Compare suspect claim bars directly against those evidence pins to spot impossible overlaps or gaps.',
+          'Each card shows where a suspect claims they were and when. Open the Timeline view at the top to see if their claimed time overlaps with any Hard Evidence you have found.',
       },
       {
-        title: 'Cross-Check Evidence Chips',
+        title: '2. Check Witnesses & Clues',
         detail:
-          'Click clue chips inside an alibi card to cycle them between Neutral, Supporting (✓), and Contradicting (✕).',
+          'Click any named witness to jump straight into their interview. Below that, click clue chips to mark whether each clue Supports (✓) or Clashes with (✕) their story.',
       },
       {
-        title: 'Named Witness References',
+        title: '3. Pick Your Verdict',
         detail:
-          'Click unlocked witness buttons on any alibi card to jump straight into their interrogation and verify whether they really saw the suspect where claimed.',
+          'Tap one verdict button on each card: Not Checked, Partly True, True, False / Clash (evidence disagrees), or Proven Lie (you caught them lying on purpose).',
       },
       {
-        title: 'Fabricated vs. Contradicted',
+        title: 'Remembered in Interrogations',
         detail:
-          'A claim contradicted by a log may still be a mistake. To mark an alibi Fabricated, you must first check Deliberate Deception Established once you have proof the suspect lied on purpose.',
+          'Every suspect knows what you have marked on their alibi. Updating alibis accurately also contributes to your final case score.',
       },
     ],
   },

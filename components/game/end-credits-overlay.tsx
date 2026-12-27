@@ -21,7 +21,7 @@ import { cn } from '@/lib/utils'
 import { CityBackdrop } from './city-backdrop'
 import { useGame } from './game-provider'
 
-const CREDIT_ROLES: Array<{ role: string; name: string }> = [
+export const CREDIT_ROLES: Array<{ role: string; name: string }> = [
   { role: 'Created, Directed & Written By', name: 'Farid Suleiman' },
   { role: 'Story, Lore & Mystery Design', name: 'Farid Suleiman' },
   { role: 'Case Architecture (CZ-0001 – CZ-0005)', name: 'Farid Suleiman' },
@@ -483,7 +483,7 @@ function EndCreditsContent() {
 
       {/* Quiet bottom attribution */}
       <footer className="relative z-10 flex items-center justify-between gap-4 px-6 py-3.5 text-xs text-foreground/75 sm:px-10">
-        <span>Precinct 9 · Cases 001–005</span>
+        <span>Precinct 9 · Cases 001–006</span>
         <span>A game by Farid Suleiman</span>
       </footer>
     </div>

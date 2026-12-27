@@ -146,6 +146,9 @@ export function computeRookieGuide(input: RookieGuideInput): RookieGuideState {
   } else if (caseKey === 'cz-0005') {
     step3Instruction =
       'Once you unlock Nina Morales’s residence, listen to her encrypted micro-cassette statement carefully.'
+  } else if (caseKey === 'cz-0006') {
+    step3Instruction =
+      'Inspect the corridor CCTV audio diagnostic log to verify what happened during the recording interruption.'
   }
 
   const step3: RookieTask = {
@@ -237,7 +240,9 @@ export function computeRookieGuide(input: RookieGuideInput): RookieGuideState {
     step: 8,
     title: 'File your Final Verdict',
     instruction:
-      caseKey === 'cz-0005'
+      caseKey === 'cz-0006'
+        ? 'Once you compare the forensic time of death against every visit and hotel record, submit the six Room 909 determinations on the right. Rookie mode gives unlimited attempts.'
+        : caseKey === 'cz-0005'
         ? 'Once your network map and leadership records line up, complete the six exposure conclusions on the right. Rookie mode gives unlimited attempts.'
         : caseKey === 'cz-0004'
           ? 'Once you test the confession against the forensic clock and access records, fill out the Final Verdict on the right. Rookie mode gives unlimited attempts.'
