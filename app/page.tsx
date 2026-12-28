@@ -13,6 +13,7 @@ import { DiscoveryToast } from '@/components/game/discovery-toast'
 import { InspectorBriefing } from '@/components/game/inspector-briefing'
 import { HintModal } from '@/components/game/hint-modal'
 import { TitleScreen } from '@/components/game/title-screen'
+import { LaunchSplash } from '@/components/game/launch-splash'
 import { HelpModal } from '@/components/game/help-modal'
 import { EndCreditsOverlay } from '@/components/game/end-credits-overlay'
 
@@ -41,6 +42,7 @@ export default function Page() {
       <HintModal />
       <DiscoveryToast />
       <TitleScreen />
+      <LaunchSplash />
       <IntroOverlay />
       <InspectorBriefing />
       <HelpModal />

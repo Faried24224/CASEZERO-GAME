@@ -3,8 +3,22 @@ export type OrientationPref = 'auto' | 'landscape' | 'portrait'
 export const ORIENTATION_STORAGE_KEY = 'casezero:orientation:v1'
 
 type ScreenOrientationWithLock = ScreenOrientation & {
-  lock?: (orientation: 'any' | 'natural' | 'landscape' | 'portrait') => Promise<void>
+  lock?: (
+    orientation:
+      | 'any'
+      | 'natural'
+      | 'landscape'
+      | 'portrait'
+      | 'landscape-primary'
+      | 'portrait-primary',
+  ) => Promise<void>
   unlock?: () => void
+}
+
+type CaseZeroNativeWindow = Window & {
+  CaseZeroNative?: {
+    setOrientation?: (pref: OrientationPref) => void
+  }
 }
 
 export function loadOrientationPref(): OrientationPref {
@@ -29,50 +43,68 @@ export function saveOrientationPref(pref: OrientationPref): void {
   }
 }
 
-export async function applyOrientationPref(
-  pref: OrientationPref,
-): Promise<{ applied: boolean; note?: string }> {
+export async function applyOrientationPref(pref: OrientationPref): Promise<boolean> {
   saveOrientationPref(pref)
-  if (typeof window === 'undefined' || !window.screen?.orientation) {
-    return {
-      applied: false,
-      note: 'Rotation lock isn’t supported by this browser — rotate your phone directly.',
+  if (typeof window === 'undefined') return false
+
+  let locked = false
+
+  // 1. Native Android Capacitor bridge if present on MainActivity
+  try {
+    const nativeBridge = (window as CaseZeroNativeWindow).CaseZeroNative
+    if (nativeBridge && typeof nativeBridge.setOrientation === 'function') {
+      nativeBridge.setOrientation(pref)
+      locked = true
     }
+  } catch {
+    // continue to Web Screen Orientation API
   }
 
-  const orientation = window.screen.orientation as ScreenOrientationWithLock
+  // 2. Standard Web Screen Orientation API
+  const orientation = window.screen?.orientation as ScreenOrientationWithLock | undefined
+  if (!orientation) return locked
+
   try {
     if (pref === 'auto') {
       if (typeof orientation.unlock === 'function') {
         orientation.unlock()
-        return { applied: true }
       }
-      return { applied: false }
+      return true
     }
 
     if (typeof orientation.lock === 'function') {
-      // On many Android browsers/WebViews, orientation lock works best when fullscreen is active.
-      if (document.fullscreenElement === null && document.documentElement.requestFullscreen) {
+      const targets: Array<'landscape' | 'landscape-primary' | 'portrait' | 'portrait-primary'> =
+        pref === 'landscape' ? ['landscape', 'landscape-primary'] : ['portrait', 'portrait-primary']
+
+      for (const target of targets) {
         try {
-          await document.documentElement.requestFullscreen()
+          await orientation.lock(target)
+          return true
         } catch {
-          // Continue and try orientation lock anyway
+          // Try requesting fullscreen once and retrying if browser requires fullscreen for orientation lock
+          if (document.fullscreenElement === null && document.documentElement.requestFullscreen) {
+            try {
+              await document.documentElement.requestFullscreen()
+              await orientation.lock(target)
+              return true
+            } catch {
+              // continue trying fallback
+            }
+          }
         }
       }
-      await orientation.lock(pref)
-      return { applied: true }
     }
   } catch {
-    return {
-      applied: false,
-      note:
-        'Preference saved. If the screen doesn’t rotate, allow auto-rotate in your phone settings (or set screenOrientation to "fullSensor" in AndroidManifest.xml).',
-    }
+    // ignore unsupported WebView lock rejections
   }
 
-  return {
-    applied: false,
-    note: 'Preference saved — rotate your device to switch views.',
+  return locked
+}
+
+export function syncSavedOrientation(): void {
+  const pref = loadOrientationPref()
+  if (pref !== 'auto') {
+    void applyOrientationPref(pref)
   }
 }
 

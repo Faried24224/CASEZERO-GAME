@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Download, X } from 'lucide-react'
+import { syncSavedOrientation } from '@/lib/orientation'
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>
@@ -10,6 +11,7 @@ interface BeforeInstallPromptEvent extends Event {
 
 export function PwaLifecycle() {
   useEffect(() => {
+    syncSavedOrientation()
     if (
       process.env.NODE_ENV === 'production' &&
       typeof window !== 'undefined' &&

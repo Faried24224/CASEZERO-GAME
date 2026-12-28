@@ -8,6 +8,7 @@ import {
   Minimize2,
   Music,
   RotateCw,
+  SkipBack,
   SkipForward,
   Smartphone,
   Volume2,
@@ -97,7 +98,6 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   const [voiceMuted, setVoiceMuted] = useState<boolean>(() => audioAdapter.getStatus().muted)
   const [autoSpeak, setAutoSpeak] = useState<boolean>(false)
   const [orientationPref, setOrientationPref] = useState<OrientationPref>(() => loadOrientationPref())
-  const [orientationNote, setOrientationNote] = useState<string | null>(null)
   const fullscreenSupported = useSyncExternalStore(
     () => () => {},
     () => isFullscreenSupported(),
@@ -126,10 +126,8 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
 
   const selectOrientation = async (next: OrientationPref) => {
     setOrientationPref(next)
-    setOrientationNote(null)
     if (sfxEnabled) playUiClick('section')
-    const res = await applyOrientationPref(next)
-    if (res.note) setOrientationNote(res.note)
+    await applyOrientationPref(next)
   }
 
   const musicOn = ambientState.playing
@@ -146,30 +144,63 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
         <div className="flex flex-col gap-2">
           <SettingToggleRow
             icon={<Music className="size-4" aria-hidden="true" />}
-            title="Music"
-            description="Evolving cyber-noir ambient synth soundtrack (auto-switches every 90s)."
+            title="Neon Synth Music"
+            description="8 original cyber-noir synthwave tracks (auto-switches every 90s)."
             checked={musicOn}
             onToggle={() => ambientNoir.toggle()}
           />
           {musicOn && (
-            <div className="flex items-center justify-between gap-3 rounded-sm border border-primary/30 bg-primary/5 px-3 py-2">
-              <div className="min-w-0">
-                <p className="truncate font-display text-[10px] font-semibold uppercase tracking-widest text-primary">
-                  Now Playing
-                </p>
-                <p className="truncate text-xs text-foreground">
-                  {ambientState.trackTitle}{' '}
-                  <span className="text-muted-foreground">· {ambientState.trackSubtitle}</span>
-                </p>
+            <div className="flex flex-col gap-2 rounded-sm border border-primary/30 bg-primary/5 px-3 py-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="truncate font-display text-[10px] font-semibold uppercase tracking-widest text-primary">
+                    Now Playing · Track {ambientState.trackIndex + 1}/{ambientState.totalTracks}
+                  </p>
+                  <p className="truncate text-xs text-foreground">
+                    {ambientState.trackTitle}{' '}
+                    <span className="text-muted-foreground">· {ambientState.trackSubtitle}</span>
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => ambientNoir.prevTrack()}
+                    aria-label="Previous Neon track"
+                    className="flex items-center gap-1 rounded-sm border border-primary/50 bg-background/70 px-2 py-1 font-display text-[10px] font-semibold uppercase tracking-wider text-primary transition-colors hover:bg-primary/15"
+                  >
+                    <SkipBack className="size-3" aria-hidden="true" />
+                    Prev
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => ambientNoir.nextTrack()}
+                    aria-label="Next Neon track"
+                    className="flex items-center gap-1 rounded-sm border border-primary/50 bg-background/70 px-2 py-1 font-display text-[10px] font-semibold uppercase tracking-wider text-primary transition-colors hover:bg-primary/15"
+                  >
+                    Next
+                    <SkipForward className="size-3" aria-hidden="true" />
+                  </button>
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={() => ambientNoir.nextTrack()}
-                className="flex shrink-0 items-center gap-1 rounded-sm border border-primary/50 bg-background/70 px-2.5 py-1 font-display text-[10px] font-semibold uppercase tracking-wider text-primary transition-colors hover:bg-primary/15"
-              >
-                <SkipForward className="size-3" aria-hidden="true" />
-                Next
-              </button>
+
+              <div className="grid grid-cols-2 gap-1 sm:grid-cols-4">
+                {ambientState.tracks.map((tr) => (
+                  <button
+                    key={tr.id}
+                    type="button"
+                    onClick={() => ambientNoir.selectTrack(tr.index)}
+                    className={cn(
+                      'truncate rounded-sm border px-2 py-1 text-left font-display text-[9px] uppercase tracking-wider transition-colors',
+                      ambientState.trackIndex === tr.index
+                        ? 'border-primary bg-primary/20 text-primary'
+                        : 'border-border/80 bg-background/50 text-muted-foreground hover:border-primary/40 hover:text-foreground',
+                    )}
+                    title={`${tr.title} — ${tr.subtitle}`}
+                  >
+                    {tr.index + 1}. {tr.title}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
         </div>
@@ -252,12 +283,6 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
               </button>
             ))}
           </div>
-
-          {orientationNote && (
-            <p className="text-[10px] leading-relaxed text-muted-foreground">
-              {orientationNote}
-            </p>
-          )}
 
           {fullscreenSupported && (
             <button
