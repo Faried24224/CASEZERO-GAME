@@ -106,9 +106,9 @@ export function InspectorBriefing() {
             </div>
 
             {isSpeaking && (
-              <div className="h-0.5 w-full overflow-hidden rounded-full bg-muted">
+              <div className="cyber-progress-track h-1.5 w-full">
                 <div
-                  className="h-full bg-primary transition-all duration-150"
+                  className="cyber-progress-fill transition-all duration-150"
                   style={{ width: `${Math.max(4, Math.round(audioStatus.progress * 100))}%` }}
                 />
               </div>
@@ -156,14 +156,14 @@ export function InspectorBriefing() {
         </section>
 
         {/* Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+        <div className="cyber-bar-edge-top flex flex-wrap items-center justify-between gap-3 pt-3">
           <button
             type="button"
             onClick={() => {
               audioAdapter.stop()
               dispatch({ type: 'openCaseSelector' })
             }}
-            className="rounded-sm border border-border px-4 py-2 font-display text-xs font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:border-foreground/50 hover:text-foreground"
+            className="cyber-cut-sm border border-border bg-background/60 px-4 py-2 font-display text-xs font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:border-foreground/50 hover:text-foreground"
           >
             Back to Case Select
           </button>
@@ -173,7 +173,7 @@ export function InspectorBriefing() {
               audioAdapter.stop()
               dispatch({ type: 'setBriefingOpen', open: false })
             }}
-            className="flex items-center gap-2 rounded-sm bg-primary px-6 py-2.5 font-display text-sm font-bold uppercase tracking-[0.22em] text-primary-foreground transition-opacity hover:opacity-90"
+            className="cyber-cut-bar cyber-btn-start-glow flex items-center gap-2 bg-gradient-to-r from-[oklch(0.76_0.13_208)] via-[oklch(0.84_0.13_200)] to-[oklch(0.74_0.14_212)] px-6 py-2.5 font-display text-sm font-bold uppercase tracking-[0.22em] text-primary-foreground transition-all hover:brightness-110"
           >
             Begin Investigation
             <ArrowRight className="size-4" aria-hidden="true" />

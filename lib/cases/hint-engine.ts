@@ -1,3 +1,4 @@
+import { isValidCaseKey } from './index'
 import type { CaseKey, GenericAlibi, GenericCaseBundle } from './types'
 
 export const DAILY_HINT_STORAGE_KEY = 'casezero:daily-hint:v1'
@@ -35,15 +36,7 @@ export function loadDailyHintState(): DailyHintRecord {
       date: today,
       used: Boolean(parsed.used),
       hintText: typeof parsed.hintText === 'string' ? parsed.hintText : null,
-      caseKey:
-        parsed.caseKey === 'cz-0001' ||
-        parsed.caseKey === 'cz-0002' ||
-        parsed.caseKey === 'cz-0003' ||
-        parsed.caseKey === 'cz-0004' ||
-        parsed.caseKey === 'cz-0005' ||
-        parsed.caseKey === 'cz-0006'
-          ? parsed.caseKey
-          : null,
+      caseKey: isValidCaseKey(parsed.caseKey) ? parsed.caseKey : null,
     }
   } catch {
     return { date: today, used: false, hintText: null, caseKey: null }
@@ -90,6 +83,48 @@ export function computeInspectorHint(params: {
     return !req || req.requiredClues.every((cid) => discovered.includes(cid))
   })
   if (unexploredUnlockedLoc) {
+    if (bundle.id === 'cz-0020') {
+      return `Rourke lowers his Precinct cipher pad: "Check every clearance badge below Grade 1, Detective. Sweep ${unexploredUnlockedLoc.name} next — ${unexploredUnlockedLoc.description.toLowerCase()}"`
+    }
+    if (bundle.id === 'cz-0019') {
+      return `Rourke glances toward the amber doorway: "Follow the gas trap out to the street, Detective. Sweep ${unexploredUnlockedLoc.name} next — ${unexploredUnlockedLoc.description.toLowerCase()}"`
+    }
+    if (bundle.id === 'cz-0018') {
+      return `Rourke points to the VTOL tarmac strip: "Storm ice didn’t write hex code, Detective. Sweep ${unexploredUnlockedLoc.name} next — ${unexploredUnlockedLoc.description.toLowerCase()}"`
+    }
+    if (bundle.id === 'cz-0017') {
+      return `Rourke taps the brass docket cart: "Zero steel at Gate B just rules out steel, Detective. Sweep ${unexploredUnlockedLoc.name} next — ${unexploredUnlockedLoc.description.toLowerCase()}"`
+    }
+    if (bundle.id === 'cz-0016') {
+      return `Rourke points at the depth chart: "Match the diver’s bell timestamp against surface valve commands. Sweep ${unexploredUnlockedLoc.name} next — ${unexploredUnlockedLoc.description.toLowerCase()}"`
+    }
+    if (bundle.id === 'cz-0015') {
+      return `Rourke points at the arena floor cables: "Watch the stage floor under Pod #2, Detective. Sweep ${unexploredUnlockedLoc.name} next — ${unexploredUnlockedLoc.description.toLowerCase()}"`
+    }
+    if (bundle.id === 'cz-0014') {
+      return `Rourke taps the automated crane log: "No ghost swung that steel billet, Detective. Sweep ${unexploredUnlockedLoc.name} next — ${unexploredUnlockedLoc.description.toLowerCase()}"`
+    }
+    if (bundle.id === 'cz-0013') {
+      return `Rourke checks the ward breaker chart: "Follow the 40-second brownout, Detective. Sweep ${unexploredUnlockedLoc.name} next — ${unexploredUnlockedLoc.description.toLowerCase()}"`
+    }
+    if (bundle.id === 'cz-0012') {
+      return `Rourke peers past the glass dome: "Check who handled that rescue puffer before the gavel fell. Sweep ${unexploredUnlockedLoc.name} next — ${unexploredUnlockedLoc.description.toLowerCase()}"`
+    }
+    if (bundle.id === 'cz-0011') {
+      return `Rourke taps the Frostbridge viaduct map: "Side doors stayed welded—look below the train frame. Sweep ${unexploredUnlockedLoc.name} next — ${unexploredUnlockedLoc.description.toLowerCase()}"`
+    }
+    if (bundle.id === 'cz-0010') {
+      return `Rourke checks his pocket watch: "Gideon is still alive somewhere inside the clocktower, Detective. Sweep ${unexploredUnlockedLoc.name} next — ${unexploredUnlockedLoc.description.toLowerCase()}"`
+    }
+    if (bundle.id === 'cz-0009') {
+      return `Rourke gestures toward the charred blueprint: "Don't stare at the flames, Detective. Sweep ${unexploredUnlockedLoc.name} next — ${unexploredUnlockedLoc.description.toLowerCase()}"`
+    }
+    if (bundle.id === 'cz-0008') {
+      return `Rourke points to the rig deck plan: "Clean water bottles don't lie, Detective. Sweep ${unexploredUnlockedLoc.name} next — ${unexploredUnlockedLoc.description.toLowerCase()}"`
+    }
+    if (bundle.id === 'cz-0007') {
+      return `Rourke taps the frozen conservatory blueprint: "No outer lock broke, Detective. Sweep ${unexploredUnlockedLoc.name} next — ${unexploredUnlockedLoc.description.toLowerCase()}"`
+    }
     if (bundle.id === 'cz-0006') {
       return `Rourke taps the Echelon Tower floorplan: "Keep checking the clocks, Detective. Sweep ${unexploredUnlockedLoc.name} next — ${unexploredUnlockedLoc.description.toLowerCase()} Remember: looking guilty and causing a death aren't the same thing."`
     }
@@ -141,6 +176,48 @@ export function computeInspectorHint(params: {
   }
 
   // 5. All major leads explored — give a sharp closing deduction nudge without naming the culprit
+  if (bundle.id === 'cz-0020') {
+    return `Rourke locks the sub-basement file: "Every room is cleared, Detective. Clear Maya’s 01:12 East Pier telemetry, match the 01:09 IA Chief override chip against Sgt. Cole’s bodycam audio, and unmask ARCHITECT."`
+  }
+  if (bundle.id === 'cz-0019') {
+    return `Rourke taps the darkroom contact strip: "Every room is cleared, Detective. Pair Ezra’s 22:03 press voicemail with the camel coat fibers on the locked exterior damper, then link the surviving 1998 Dock 11 proof."`
+  }
+  if (bundle.id === 'cz-0018') {
+    return `Rourke sets the blackbox tablet down: "Every hangar is cleared, Detective. Connect Bay 2’s 20:52 USB access to the signed 0m altitude hex dump and the $18M Zurich warning text."`
+  }
+  if (bundle.id === 'cz-0017') {
+    return `Rourke points to the carved leather spine: "Every room is cleared, Detective. Link the zirconia shards in Exhibit Vol. IX to Gate B’s clerk cart bypass and the bench dictation loop."`
+  }
+  if (bundle.id === 'cz-0016') {
+    return `Rourke closes the subsea ledger: "Every bulkhead is cleared, Detective. Compare Dive Bell #2’s 23:12 arrival against Valve 3C’s 23:08 activation from Surface Cabin #2 and Omar’s core canister."`
+  }
+  if (bundle.id === 'cz-0015') {
+    return `Rourke taps the finals match spectrogram: "Every booth is cleared, Detective. Pair Pod #2’s cut ground pin with the 160 BPM DMX strobe bridge and Viktor’s offshore debt."`
+  }
+  if (bundle.id === 'cz-0014') {
+    return `Rourke closes the foundry log: "Every catwalk is cleared, Detective. Track whose keycard entered Sub-Panel 4B at 02:11, check Crane #4’s magnet drop, and trace the slag disposal audit."`
+  }
+  if (bundle.id === 'cz-0013') {
+    return `Rourke shuts the surgical chart: "Every ward is cleared, Detective. Match the 40-second stairwell brownout to who swapped Room 4B’s IV bag and harvested Kael’s optic drive."`
+  }
+  if (bundle.id === 'cz-0012') {
+    return `Rourke sets the orchid bell jar down: "Every greenhouse wing is cleared, Detective. Trace the swapped bronchodilator cartridge back to the auction greenhouse mist bay."`
+  }
+  if (bundle.id === 'cz-0011') {
+    return `Rourke rolls up the Frostbridge map: "Every relay is cleared, Detective. Connect Car #3’s belly-hatch scoring to the Span 7 cargo drone radar and Desk #1’s manual CO2 override."`
+  }
+  if (bundle.id === 'cz-0010') {
+    return `Rourke points toward the clockface: "Every room is cleared, Detective. Filter the Belfry Chime Audio for SOS pipe taps, check who rode Streetcar #12 at 19:53, and dispatch rescue to the Cistern before 23:45."`
+  }
+  if (bundle.id === 'cz-0009') {
+    return `Rourke closes the arson folder: "Every room is cleared, Detective. Put three facts together: why Sterling's lungs had zero soot, who held RF Keyfob DM-01 42 minutes after Samira clocked out, and whose tuxedo left fibers on the shut sprinkler wheel."`
+  }
+  if (bundle.id === 'cz-0008') {
+    return `Rourke sets the chilled specimen bag down: "Every deck is cleared, Detective. Compare the clean bottled water test against Freezer Tray #4's lipid ice spheres, then follow the 14:20 saxitoxin draw."`
+  }
+  if (bundle.id === 'cz-0007') {
+    return `Rourke taps the conservatory manifest: "Every floor is cleared, Detective. Compare Freight Crate #19-B's 92 kg weight against the 18:22 Vault Intercom Buffer and trace the remote purge trigger."`
+  }
   if (bundle.id === 'cz-0006') {
     return `Rourke sets down the Room 909 folder: "Every floor is cleared, Detective. Compare the 19:30–20:15 forensic clock against Victor's 21:08 return, then separate unrelated cover-ups from what actually happened inside Suite 909."`
   }
@@ -164,6 +241,160 @@ export function getInspectorBriefingIntro(caseKey: CaseKey): {
   briefingLines: string[]
   suspectLeadNote: string
 } {
+  if (caseKey === 'cz-0020') {
+    return {
+      headline: 'Precinct 9 Season Finale — Sub-Basement Evidence Cage #7',
+      briefingLines: [
+        'This hits home, Detective. At 01:12 a military thermite charge gutted Evidence Cage #7 right below our boots, killing Sgt. Thomas Cole and destroying the original syndicate mole drives.',
+        'Internal Affairs sealed the floor within minutes because Patrol Officer Maya Lin’s melted precinct badge turned up in the ash—yet Maya swears she was 12 km away at East Pier.',
+        'Clear Maya’s cruiser telemetry, pull the air-gapped vault door chip that IA missed, and trace who inside Precinct 9 is hiding under codename ARCHITECT.',
+      ],
+      suspectLeadNote: 'IA Brass, Partner, Custodian & Special Counsel Logged',
+    }
+  }
+  if (caseKey === 'cz-0019') {
+    return {
+      headline: 'Precinct 9 Hazmat Inquiry — Silvergrain Analog Darkroom',
+      briefingLines: [
+        'Watch your footing around the wash sinks, Detective. Photojournalist Ezra Novak died of acute sulfur gas inside his light-trap darkroom behind a jammed revolving cylinder.',
+        'Early notes blamed an accidental chemical mix—yet printer’s lead wedged the door shut from the hallway, bleach doesn’t belong in film baths, and a 1998 glass plate vanished into ash.',
+        'Check who slipped out of Rotary Hall early, trace coat fibers on the exterior exhaust damper, and listen to Ezra’s final press voicemail.',
+      ],
+      suspectLeadNote: 'Councilman, Darkroom Niece, Supplier & Metro Reporter Logged',
+    }
+  }
+  if (caseKey === 'cz-0018') {
+    return {
+      headline: 'Precinct 9 High-Altitude Brief — Apex Zenith Sky-Port',
+      briefingLines: [
+        'Keep your eyes on the software, Detective. Aerospace founder Sasha Vermeer died of hypoxia at 9,000 meters aboard her autonomous VTOL while cockpit gauges falsely read ground level.',
+        'Flight regulators jumped straight to high-altitude pitot icing, yet Tower logs caught an unscheduled manual USB hookup inside Bay 2 twenty minutes before liftoff.',
+        'Match who unlocked Bay 2’s port against the signed altitude hex dump and trace the $18M Zurich blueprint escrow warning.',
+      ],
+      suspectLeadNote: 'Avionics Chief, Operations Pilot, Rival CEO & Telemetry Analyst Logged',
+    }
+  }
+  if (caseKey === 'cz-0017') {
+    return {
+      headline: 'Precinct 9 Judicial Briefing — Meridian Supreme Hall of Justice',
+      briefingLines: [
+        'Strange mechanics inside Chambers 3, Detective. Judge Harriet Sterling took a single fatal round fifteen minutes before an antitrust ruling—yet every courthouse metal gate scanned zero steel.',
+        'Bailiff Frank Marlow carries an unlogged .38 revolver and slipped down the hall for coffee, making him an obvious target if you ignore ballistics.',
+        'Look closer at the non-metallic barrel shards, audit how Exhibit Vol. IX rode inside the clerk cart past Gate B, and check who faced criminal perjury at eight.',
+      ],
+      suspectLeadNote: 'Defense Litigator, Bailiff, Law Clerk & Special Prosecutor Logged',
+    }
+  }
+  if (caseKey === 'cz-0016') {
+    return {
+      headline: 'Precinct 9 Subsea Dispatch — Harbor Bulkhead Sector 9',
+      briefingLines: [
+        'Seventy meters under harbor chop, Detective. Surveyor Nora Lindqvist drowned inside caisson Chamber C after an automated flood valve slammed shut over her seawall cores.',
+        'Trainee diver Sam Kowalski caught the blame when his transponder pinged outside her viewport—yet timestamps matter under pressure.',
+        'Check when Dive Bell #2 actually left the surface versus when Valve 3C locked from the control barge, and recover Nora’s pneumatic sample tube.',
+      ],
+      suspectLeadNote: 'Contractor, Trainee Diver, PLC Engineer & Pier Watchman Logged',
+    }
+  }
+  if (caseKey === 'cz-0015') {
+    return {
+      headline: 'Precinct 9 Cyber-Crime Brief — Valiant Cyber-Arena',
+      briefingLines: [
+        'Ten thousand fans watched it happen live, Detective. Pro captain Jin Park collapsed mid-match inside soundproof Pod #2 from a lethal electrical shock.',
+        'Pod #2 looks grounded on paper, yet someone clipped its chassis ground strap and rode 160-BPM strobe surges straight through his headset.',
+        'Follow the match replay waveform, check Team Coach Viktor’s betting ledger, and stop pinning glitches on rival teammates.',
+      ],
+      suspectLeadNote: 'Coach, Rival Prodigy, Stage Tech & League Caster Logged',
+    }
+  }
+  if (caseKey === 'cz-0014') {
+    return {
+      headline: 'Precinct 9 Industrial Homicide — Ironworks Foundry Line 4',
+      briefingLines: [
+        'No ghosts in a steel mill, Detective. Union safety rep Caleb Mercer was crushed under a seven-ton steel billet after automated Overhead Crane #4 dropped load off schedule at 02:14.',
+        'Remote sensors say Crane #4 operated fully unmanned—yet Sub-Panel 4B shows a physical manual override bypass three minutes prior.',
+        'Trace whose maintenance badge actually entered Bay 4, inspect the crane telemetry box, and uncover what slag dumping audit Caleb held.',
+      ],
+      suspectLeadNote: 'Mill Manager, Crane Programmer, Foreman & Accountant Logged',
+    }
+  }
+  if (caseKey === 'cz-0013') {
+    return {
+      headline: 'Precinct 9 ICU Inquiry — St. Jude Neuro-Trauma Wing',
+      briefingLines: [
+        'A forty-second dark corridor, Detective. Protected federal witness Kael Sorin coded from fatal potassium arrest inside ICU Room 4B during an unscheduled floor brownout—missing an encrypted retinal optic chip.',
+        'Nurse Dev Kapoor ran routine triage nearby, yet somebody triggered the floor breaker deliberately to mask the bed swap.',
+        'Compare ward breaker resets against the pharmacy IV dispense stamp and check who paid off Wing Director Helena’s surgical debts.',
+      ],
+      suspectLeadNote: 'Wing Director, Ward Nurse, Chief Surgeon & Federal Marshal Logged',
+    }
+  }
+  if (caseKey === 'cz-0012') {
+    return {
+      headline: 'Precinct 9 Botanical Brief — Conservatory Bio-Dome',
+      briefingLines: [
+        'Humid air hides clean evidence, Detective. Botanical collector Evelyn Ward collapsed from acute asphyxiation during the midnight Midnight-Orchid bidding inside the sealed bio-dome.',
+        'Her emergency rescue inhaler sat right in her clutch—only someone swapped her pressurized capsule for neuro-paralytic mist.',
+        'Trace who had private greenhouse lab clearance, audit the auction escrow rivalry, and match the swapped propellant batch.',
+      ],
+      suspectLeadNote: 'Curator, Bidder Rival, Greenhouse Bot & Chemist Logged',
+    }
+  }
+  if (caseKey === 'cz-0011') {
+    return {
+      headline: 'Precinct 9 Rail Heist Briefing — Frostbridge Mag-Lev Convoy',
+      briefingLines: [
+        'Impossible on paper, Detective. Sixty million in bearer notes vanished out of Car #3 aboard an automated mag-lev train moving 180 km/h—killing Guard Caleb Ward via vestibule CO2 purge.',
+        'Every side door and inter-car seal remained pressure-locked from departure to terminus.',
+        'Look underneath Car #3 over Span 7, pull Dispatch Relay Alpha’s manual override buffer, and clear petty caboose secrets from homicide.',
+      ],
+      suspectLeadNote: 'Route Dispatcher, Lead Courier, Caboose Guard & Rail Engineer Logged',
+    }
+  }
+  if (caseKey === 'cz-0010') {
+    return {
+      headline: 'Precinct 9 Urgent Dispatch — Chronos Clocktower',
+      briefingLines: [
+        'No time to burn, Detective. Master Horologist Gideon Vance vanished from the bolted 12th-floor Belfry Workshop at 20:00, leaving behind a shattered watch stopped at 20:14.',
+        'Seconds after he vanished, the tower chimes started ringing an irregular melody across the district. Listen underneath those bells—someone may be tapping for air.',
+        'Arthur Kensington yelled at Gideon at 19:45, yet check every transit stamp and audio pipe trace before jumping at the loudest suspect.',
+      ],
+      suspectLeadNote: 'Guild Personnel, Conservator, Apprentice & Night Guard Logged',
+    }
+  }
+  if (caseKey === 'cz-0009') {
+    return {
+      headline: 'Precinct 9 Arson-Homicide Briefing — Velvet Rotunda',
+      briefingLines: [
+        'Step carefully through the ash, Detective. Tonight’s 23:12 flash fire inside Velvet Rotunda Opera Theater looked like a rehearsal pyro mishap—until dental charts identified the corpse as CPA Owen Sterling.',
+        'Sterling wore Lead Pyrotechnician Samira Kouri’s missing jacket, and basement sprinklers stayed bone-dry. Yet Samira badged out forty-two minutes before Cue #44 ever fired.',
+        'Verify whether Sterling died before the flames, trace the $14M missing reconstruction escrow, and check who really skipped the donor gala.',
+      ],
+      suspectLeadNote: 'Producer, Pyrotechnician, Co-Owner & Fire Marshal Logged',
+    }
+  }
+  if (caseKey === 'cz-0008') {
+    return {
+      headline: 'Precinct 9 Maritime Briefing — Aegis Rig-7',
+      briefingLines: [
+        'Storm chop cut off Aegis Rig-7 fourteen miles offshore, Detective. At 19:05, Chief Toxicologist Dr. Kenji Takahashi collapsed from fatal saxitoxin shock at the mess table.',
+        'Every crew member drank from the exact same sealed batch of bottled mineral water—so how did poison hit only one man without touching the rest?',
+        'Skipper Jonas Briggs shouted at Kenji before dinner, yet loud threats aren’t chemistry. Check Freezer Tray #4 and Kenji’s 06:00 Coast Guard draft.',
+      ],
+      suspectLeadNote: 'Rig Crew, Lab Chemist, Skipper, Medic & Comms Tech Logged',
+    }
+  }
+  if (caseKey === 'cz-0007') {
+    return {
+      headline: 'Precinct 9 Vault Briefing — Meridian Conservatory',
+      briefingLines: [
+        'Bundle up, Detective. During tonight’s Category-5 ice blackout, Chief Curator Dr. Henrik Solis froze to death inside Cryo-Archive Vault 4 alongside an opened seed canister and a wet-varnish painted forgery.',
+        'Vault 4’s outer titanium lock never cycled from outside after 17:45—so somebody moved inside a sealed freezer.',
+        'Check Freight Crate #19-B’s dock weight, test how slowly alkyd varnish dries at minus eighteen, and trace who remotely slammed the nitrogen purge.',
+      ],
+      suspectLeadNote: 'Director, Art Restorer, Cryo-Engineer & Freight Courier Logged',
+    }
+  }
   if (caseKey === 'cz-0006') {
     return {
       headline: 'Precinct 9 Intake Briefing — Room 909',

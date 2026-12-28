@@ -114,7 +114,7 @@ export function VerdictResult({
     ? result.unlocksCase === nextCase.id
       ? `${nextCase.number}: ${nextCase.title} is now UNLOCKED. Click Next Case below to follow the encrypted archive.`
       : `Click Next Case below to begin Insp. Rourke’s briefing for ${nextCase.number}: ${nextCase.title}.`
-    : 'All six Precinct 9 active case files are complete. More cases are coming soon — view the end credits below.'
+    : 'All twenty Precinct 9 active case files are complete. View your career rank and end credits below.'
 
   const verdictLabelFor = (k: string): string => {
     if (k === 'accused' || k === 'motive' || k === 'method') {

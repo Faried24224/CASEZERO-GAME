@@ -1,7 +1,9 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { Download, X } from 'lucide-react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { Download, RefreshCw, WifiOff, X } from 'lucide-react'
+import { audioAdapter } from '@/lib/audio/adapter'
+import { ambientNoir } from '@/lib/audio/ambient'
 import { syncSavedOrientation } from '@/lib/orientation'
 
 interface BeforeInstallPromptEvent extends Event {
@@ -9,9 +11,29 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>
 }
 
+function subscribeOnlineStatus(cb: () => void): () => void {
+  window.addEventListener('online', cb)
+  window.addEventListener('offline', cb)
+  return () => {
+    window.removeEventListener('online', cb)
+    window.removeEventListener('offline', cb)
+  }
+}
+
 export function PwaLifecycle() {
+  const [dismissedOffline, setDismissedOffline] = useState(false)
+  const isOnline = useSyncExternalStore(
+    subscribeOnlineStatus,
+    () => (typeof navigator === 'undefined' ? true : navigator.onLine),
+    () => true,
+  )
+
   useEffect(() => {
     syncSavedOrientation()
+    const unsubDucking = audioAdapter.subscribe((status) => {
+      ambientNoir.setDucked(status.state === 'playing' || status.state === 'loading')
+    })
+
     if (
       process.env.NODE_ENV === 'production' &&
       typeof window !== 'undefined' &&
@@ -19,9 +41,54 @@ export function PwaLifecycle() {
     ) {
       navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {})
     }
+
+    return () => {
+      unsubDucking()
+      ambientNoir.setDucked(false)
+    }
   }, [])
 
-  return null
+  if (isOnline || dismissedOffline) return null
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="cyber-cut-panel fixed inset-x-3 bottom-3 z-[80] mx-auto max-w-md bg-gradient-to-r from-accent/80 via-accent/45 to-primary/50 p-[1.5px] shadow-[0_0_24px_oklch(0.68_0.2_350_/_25%)]"
+    >
+      <div className="cyber-cut-panel flex items-center justify-between gap-3 bg-card/95 px-3.5 py-2.5 backdrop-blur-md">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <WifiOff className="size-4 shrink-0 text-accent" aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="font-display text-[10px] font-bold uppercase tracking-widest text-accent">
+              No Internet Connection
+            </p>
+            <p className="truncate text-[11px] text-muted-foreground">
+              Suspect interrogations and cloud sync require network access.
+            </p>
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="cyber-cut-sm flex items-center gap-1 border border-primary/60 bg-primary/15 px-2.5 py-1 font-display text-[10px] font-semibold uppercase tracking-wider text-primary hover:bg-primary hover:text-primary-foreground"
+          >
+            <RefreshCw className="size-3" aria-hidden="true" />
+            Retry
+          </button>
+          <button
+            type="button"
+            onClick={() => setDismissedOffline(true)}
+            aria-label="Dismiss offline notice"
+            className="cyber-cut-sm border border-border p-1 text-muted-foreground hover:text-foreground"
+          >
+            <X className="size-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    </div>
+  )
 }
 
 export function PwaInstallButton() {
@@ -70,7 +137,7 @@ export function PwaInstallButton() {
             setDeferredPrompt(null)
           }
         }}
-        className="flex items-center gap-1.5 rounded-sm border border-primary/50 bg-background/60 px-3 py-1.5 font-display text-[11px] font-semibold uppercase tracking-[0.16em] text-foreground transition-colors hover:border-primary hover:text-primary"
+        className="cyber-cut-sm flex items-center gap-1.5 border border-primary/50 bg-background/60 px-3 py-1.5 font-display text-[11px] font-semibold uppercase tracking-[0.16em] text-foreground transition-colors hover:border-primary hover:text-primary"
       >
         <Download className="size-3.5 text-primary" aria-hidden="true" />
         Install App
@@ -84,15 +151,15 @@ export function PwaInstallButton() {
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className="flex items-center gap-1.5 rounded-sm border border-primary/50 bg-background/60 px-3 py-1.5 font-display text-[11px] font-semibold uppercase tracking-[0.16em] text-foreground transition-colors hover:border-primary hover:text-primary"
+          className="cyber-cut-sm flex items-center gap-1.5 border border-primary/50 bg-background/60 px-3 py-1.5 font-display text-[11px] font-semibold uppercase tracking-[0.16em] text-foreground transition-colors hover:border-primary hover:text-primary"
         >
           <Download className="size-3.5 text-primary" aria-hidden="true" />
           Install App
         </button>
         {showIOSGuide && (
           <div className="fixed inset-0 z-[70] flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm">
-            <div className="w-full max-w-sm rounded-sm border border-primary/60 bg-card p-5 text-left shadow-2xl">
-              <div className="flex items-center justify-between border-b border-border pb-2.5">
+            <div className="cyber-cut-panel w-full max-w-sm border border-primary/60 bg-card p-5 text-left shadow-2xl">
+              <div className="cyber-bar-edge -mx-5 -mt-5 flex items-center justify-between px-5 py-3">
                 <h3 className="font-display text-sm font-bold uppercase tracking-wider text-foreground">
                   Install Case Zero
                 </h3>

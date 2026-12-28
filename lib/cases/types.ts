@@ -7,7 +7,27 @@ import type {
 import type { TapeAcousticProfile } from '@/lib/audio/tape-fx'
 import type { VoiceProfile } from '@/lib/audio/types'
 
-export type CaseKey = 'cz-0001' | 'cz-0002' | 'cz-0003' | 'cz-0004' | 'cz-0005' | 'cz-0006'
+export type CaseKey =
+  | 'cz-0001'
+  | 'cz-0002'
+  | 'cz-0003'
+  | 'cz-0004'
+  | 'cz-0005'
+  | 'cz-0006'
+  | 'cz-0007'
+  | 'cz-0008'
+  | 'cz-0009'
+  | 'cz-0010'
+  | 'cz-0011'
+  | 'cz-0012'
+  | 'cz-0013'
+  | 'cz-0014'
+  | 'cz-0015'
+  | 'cz-0016'
+  | 'cz-0017'
+  | 'cz-0018'
+  | 'cz-0019'
+  | 'cz-0020'
 
 export type EvidenceReliability = 'Unverified' | 'Partially verified' | 'Verified' | 'Corroborated' | 'Disputed'
 

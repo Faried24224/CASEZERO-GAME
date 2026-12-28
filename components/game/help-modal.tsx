@@ -243,7 +243,7 @@ const HELP_SECTIONS: Array<{
           'Restart Case wipes only the currently active case file so you can replay fresh. Cases lets you switch freely between available investigations while keeping your Detective Career Record intact.',
       },
     ],
-    tip: 'Your Neon ambient music button toggles a 4-track cyber-noir synthwave soundtrack that automatically shifts every 90 seconds—or click Skip right beside it to jump to the next movement anytime.',
+    tip: 'Your Neon ambient music button toggles an 8-track cyber-noir synthwave soundtrack that automatically shifts every 90 seconds—or click Skip right beside it to jump to the next movement anytime.',
   },
 ]
 
@@ -278,10 +278,10 @@ export function HelpModal() {
                 onClick={() => setActiveId(item.id)}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'flex shrink-0 items-center gap-2 whitespace-nowrap rounded-sm border px-3 py-2 text-left text-xs font-medium transition-colors',
+                  'cyber-cut-sm flex shrink-0 items-center gap-2 whitespace-nowrap border px-3 py-2 text-left text-xs font-medium transition-colors',
                   active
                     ? 'border-primary bg-primary/15 text-primary'
-                    : 'border-transparent text-muted-foreground hover:border-border hover:bg-muted/40 hover:text-foreground',
+                    : 'border-transparent text-muted-foreground hover:border-primary/35 hover:bg-muted/40 hover:text-foreground',
                 )}
               >
                 <Icon className="size-3.5 shrink-0" aria-hidden="true" />

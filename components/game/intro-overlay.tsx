@@ -297,17 +297,28 @@ export function IntroOverlay() {
 
           <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-1">
             <span className="text-[11px] text-muted-foreground">
-              {selectedCase === 'cz-0006'
-                ? 'Psychological thriller, authoritative forensic timeline, and 6-point responsibility review.'
-                : selectedCase === 'cz-0005'
-                ? '9-stage conspiracy map, layered knowledge boundaries, and network responsibility analysis.'
-                : selectedCase === 'cz-0004'
-                  ? 'False confession review, 9-stage progression, and unlocks Case 05 upon solving.'
-                  : selectedCase === 'cz-0003'
-                    ? '8-stage progression, evidence reliability grading, and secret transit cover-up.'
-                    : selectedCase === 'cz-0002'
-                      ? 'Audio forensics, reversed tapes, and signal reconstruction unlocked.'
-                      : 'Explore, confront suspects, connect strings, issue the warrant.'}
+              {({
+                'cz-0020': 'Season Finale: IA internal betrayal, cloned badge audit, and thermite vault breach.',
+                'cz-0019': 'Analog darkroom asphyxiation, jammed light-trap door, and 1998 glass proof negative.',
+                'cz-0018': '9,000m cabin depressurization, spoofed 0m pitot firmware, and blueprint escrow leak.',
+                'cz-0017': 'Zero-metal ceramic zip weapon smuggled through exempted courthouse book carts.',
+                'cz-0016': '70m subsea bulkhead flood, PLC Cabin #2 override, and pneumatic core fraud.',
+                'cz-0015': 'Esports grand finals pod 340V ground-fault surge clocked to 160-BPM lighting cues.',
+                'cz-0014': 'Automated foundry crane magnet murder and forged slag disposal compliance audit.',
+                'cz-0013': '40-second hospital brownout, federal witness optic-chip extraction, and potassium IV.',
+                'cz-0012': 'Bio-dome botanical auction puffer swap, paralytic fog mist, and bidding war.',
+                'cz-0011': '180 km/h mag-lev underbody drone extraction, Dispatch Desk #1 override, and CO2 purge.',
+                'cz-0010': 'Live hostage rescue, acoustic chime cipher, and off-tempo mechanical puzzle.',
+                'cz-0009': 'Theater arson cover-up, pre-fire trauma forensics, and wireless DMX cue audit.',
+                'cz-0008': 'Storm-locked offshore poisoning puzzle, lipid capsule forensics, and reef fraud.',
+                'cz-0007': 'Sealed cryo-vault heist, slow-cure UV varnish physics, and remote purge trace.',
+                'cz-0006': 'Psychological thriller, authoritative forensic timeline, and 6-point responsibility review.',
+                'cz-0005': '9-stage conspiracy map, layered knowledge boundaries, and network responsibility analysis.',
+                'cz-0004': 'False confession review, 9-stage progression, and unlocks Case 05 upon solving.',
+                'cz-0003': '8-stage progression, evidence reliability grading, and secret transit cover-up.',
+                'cz-0002': 'Audio forensics, reversed tapes, and signal reconstruction unlocked.',
+              } as Record<string, string>)[selectedCase] ??
+                'Explore, confront suspects, connect strings, issue the warrant.'}
             </span>
             <button
               type="submit"

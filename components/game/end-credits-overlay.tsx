@@ -24,7 +24,7 @@ import { useGame } from './game-provider'
 export const CREDIT_ROLES: Array<{ role: string; name: string }> = [
   { role: 'Created, Directed & Written By', name: 'Farid Suleiman' },
   { role: 'Story, Lore & Mystery Design', name: 'Farid Suleiman' },
-  { role: 'Case Architecture (CZ-0001 – CZ-0005)', name: 'Farid Suleiman' },
+  { role: 'Case Architecture (CZ-0001 – CZ-0020)', name: 'Farid Suleiman' },
   { role: 'Investigation Systems & Murder Board', name: 'Farid Suleiman' },
   { role: 'Alibi Verification & Audio Forensics', name: 'Farid Suleiman' },
   { role: 'Audio Direction & Voice Casting', name: 'Farid Suleiman' },
@@ -133,7 +133,7 @@ function EndCreditsContent() {
               caseId: entry.id,
               caseNumber: entry.number,
               title: entry.title,
-              score: [94, 92, 95, 93, 96][idx] ?? 95,
+              score: [94, 92, 95, 93, 96, 95, 94, 95, 96, 98, 95, 94, 96, 93, 95, 94, 96, 95, 97, 99][idx] ?? 95,
               rank: 'Lead Inspector',
               difficulty: 'detective' as const,
               attempts: 1,
@@ -238,8 +238,8 @@ function EndCreditsContent() {
             </h2>
             <p className="text-sm leading-relaxed text-foreground/80">
               {allSolved
-                ? 'Every active case file in Precinct 9 has been closed. Thank you for uncovering the truth behind the Hollow Circle — new investigations are already on the horizon.'
-                : 'You’ve reached the end of the current five-case archive. Finish any remaining files anytime while we prepare the next chapter of Precinct 9.'}
+                ? 'Every active case file in Precinct 9 has been closed. Thank you for mastering all twenty investigations across Meridian City.'
+                : 'You’ve reached the end of the current twenty-case archive. Finish any remaining files anytime while we prepare the next chapter of Precinct 9.'}
             </p>
 
             {/* Compact career ledger stats */}
@@ -365,7 +365,7 @@ function EndCreditsContent() {
                   Cyber-Noir Detective Anthology · 2087
                 </p>
                 <h1 className="font-display text-4xl font-bold tracking-[0.14em] text-foreground sm:text-5xl">
-                  CASE ZERO
+                  Case Zero
                 </h1>
                 <p className="mt-1 font-display text-xs uppercase tracking-[0.26em] text-muted-foreground">
                   End Credits
@@ -443,7 +443,7 @@ function EndCreditsContent() {
                     : 'border-border text-muted-foreground hover:border-primary hover:text-primary',
                 )}
               >
-                {previewComplete ? 'Showing 5/5' : 'Preview 5/5'}
+                {previewComplete ? 'Showing 20/20' : 'Preview 20/20'}
               </button>
               <button
                 type="button"
@@ -483,7 +483,7 @@ function EndCreditsContent() {
 
       {/* Quiet bottom attribution */}
       <footer className="relative z-10 flex items-center justify-between gap-4 px-6 py-3.5 text-xs text-foreground/75 sm:px-10">
-        <span>Precinct 9 · Cases 001–006</span>
+        <span>Precinct 9 · Cases 001–020</span>
         <span>A game by Farid Suleiman</span>
       </footer>
     </div>

@@ -48,7 +48,7 @@ export function GameHeader() {
   const noteBadge = presentedEvidence.length + flaggedCount
 
   return (
-    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-sidebar px-4 py-3">
+    <header className="cyber-bar-edge flex flex-wrap items-center justify-between gap-3 bg-sidebar px-4 py-3">
       <div className="flex items-center gap-6">
         <button
           type="button"
@@ -56,7 +56,7 @@ export function GameHeader() {
           title="Return to title screen"
           className="flex items-center gap-2 rounded-sm transition-opacity hover:opacity-85"
         >
-          <span className="relative size-8 shrink-0 overflow-hidden rounded-sm border border-primary/60 bg-black">
+          <span className="cyber-cut-sm relative size-8 shrink-0 overflow-hidden border border-primary/60 bg-black shadow-[0_0_12px_oklch(0.8_0.13_205_/_25%)]">
             <Image
               src="/assets/aistudio/mm_87e4f97e.jpeg"
               alt=""
@@ -68,7 +68,7 @@ export function GameHeader() {
           </span>
           <span className="font-display text-lg font-bold uppercase tracking-wider">Case Zero</span>
         </button>
-        <div className="hidden flex-col border-l border-border pl-6 md:flex">
+        <div className="hidden flex-col border-l border-primary/35 pl-6 md:flex">
           <span className="font-display text-[11px] uppercase tracking-[0.2em] text-primary">
             Active Investigation · {activeCase.number}
           </span>
@@ -80,10 +80,10 @@ export function GameHeader() {
         {playerProfile && (
           <span
             className={cn(
-              'hidden rounded-sm border px-2 py-0.5 font-display text-[10px] uppercase tracking-wider sm:inline',
+              'cyber-cut-sm hidden border px-2.5 py-0.5 font-display text-[10px] uppercase tracking-wider sm:inline',
               difficulty === 'hardboiled'
-                ? 'border-accent/60 text-accent'
-                : 'border-primary/40 text-primary',
+                ? 'border-accent/60 bg-accent/10 text-accent'
+                : 'border-primary/40 bg-primary/10 text-primary',
             )}
             title={`Detective ${playerProfile.name}, Age ${playerProfile.age} · ${diffConfig.label}`}
           >
@@ -98,7 +98,7 @@ export function GameHeader() {
           type="button"
           onClick={() => dispatch({ type: 'openCaseSelector' })}
           title="Browse and switch Precinct 9 case files"
-          className="flex items-center gap-1 rounded-sm border border-border px-2.5 py-1.5 font-display text-xs font-semibold uppercase tracking-wider text-foreground transition-colors hover:border-primary/60 hover:text-primary"
+          className="cyber-cut-sm flex items-center gap-1 border border-border bg-background/50 px-2.5 py-1.5 font-display text-xs font-semibold uppercase tracking-wider text-foreground transition-colors hover:border-primary/60 hover:text-primary"
         >
           <Layers className="size-3.5" aria-hidden="true" />
           Cases
@@ -116,10 +116,10 @@ export function GameHeader() {
             }
             aria-label={ambientOn ? 'Mute ambient neon music' : 'Play ambient neon music'}
             className={cn(
-              'flex items-center gap-1 rounded-sm border px-2 py-1.5 font-display text-xs font-semibold uppercase tracking-wider transition-colors',
+              'cyber-cut-sm-alt flex items-center gap-1 border px-2.5 py-1.5 font-display text-xs font-semibold uppercase tracking-wider transition-colors',
               ambientOn
-                ? 'border-primary bg-primary/15 text-primary'
-                : 'border-border text-muted-foreground hover:border-primary/60 hover:text-foreground',
+                ? 'border-primary bg-primary/15 text-primary shadow-[0_0_12px_oklch(0.8_0.13_205_/_25%)]'
+                : 'border-border bg-background/50 text-muted-foreground hover:border-primary/60 hover:text-foreground',
             )}
           >
             {ambientOn ? <Zap className="size-3.5" aria-hidden="true" /> : <ZapOff className="size-3.5" aria-hidden="true" />}
@@ -131,7 +131,7 @@ export function GameHeader() {
               onClick={() => ambientNoir.nextTrack()}
               title={`Now playing: ${ambientState.trackTitle}. Skip to next neon track`}
               aria-label="Next neon track"
-              className="rounded-sm border border-primary/40 p-1.5 text-primary transition-colors hover:bg-primary/15"
+              className="cyber-cut-sm border border-primary/40 bg-background/50 p-1.5 text-primary transition-colors hover:bg-primary/15"
             >
               <SkipForward className="size-3.5" aria-hidden="true" />
             </button>
@@ -147,10 +147,10 @@ export function GameHeader() {
               : 'Consult Lead Inspector for 1 free daily hint'
           }
           className={cn(
-            'flex items-center gap-1 rounded-sm border px-2.5 py-1.5 font-display text-xs font-semibold uppercase tracking-wider transition-colors',
+            'cyber-cut-sm flex items-center gap-1 border px-2.5 py-1.5 font-display text-xs font-semibold uppercase tracking-wider transition-colors',
             dailyHint.used
-              ? 'border-border text-muted-foreground hover:border-primary/50 hover:text-foreground'
-              : 'border-primary/70 bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground',
+              ? 'border-border bg-background/50 text-muted-foreground hover:border-primary/50 hover:text-foreground'
+              : 'border-primary/70 bg-primary/15 text-primary hover:bg-primary hover:text-primary-foreground',
           )}
         >
           <Lightbulb className="size-3.5" aria-hidden="true" />
@@ -162,7 +162,7 @@ export function GameHeader() {
           onClick={() => setSettingsOpen(true)}
           title="Settings — orientation, fullscreen, music & voices"
           aria-label="Open Settings"
-          className="flex items-center gap-1 rounded-sm border border-border px-2 py-1.5 font-display text-xs font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:border-primary/60 hover:text-primary"
+          className="cyber-cut-sm-alt flex items-center gap-1 border border-border bg-background/50 px-2.5 py-1.5 font-display text-xs font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:border-primary/60 hover:text-primary"
         >
           <Settings className="size-3.5" aria-hidden="true" />
           <span className="hidden sm:inline">Settings</span>
@@ -173,7 +173,7 @@ export function GameHeader() {
           onClick={() => dispatch({ type: 'setHelpOpen', open: true })}
           title="Open player guide & field manual"
           aria-label="Open Help guide"
-          className="flex items-center gap-1 rounded-sm border border-border px-2 py-1.5 font-display text-xs font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:border-primary/60 hover:text-primary"
+          className="cyber-cut-sm flex items-center gap-1 border border-border bg-background/50 px-2.5 py-1.5 font-display text-xs font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:border-primary/60 hover:text-primary"
         >
           <HelpCircle className="size-3.5" aria-hidden="true" />
           <span className="hidden sm:inline">Help</span>
@@ -182,7 +182,7 @@ export function GameHeader() {
         <button
           type="button"
           onClick={() => dispatch({ type: 'setNotebookOpen', open: true })}
-          className="flex items-center gap-1.5 rounded-sm border border-primary/50 px-3 py-1.5 font-display text-xs font-semibold uppercase tracking-wider text-primary transition-colors hover:bg-primary/10"
+          className="cyber-cut-sm-alt flex items-center gap-1.5 border border-primary/55 bg-primary/10 px-3 py-1.5 font-display text-xs font-semibold uppercase tracking-wider text-primary transition-colors hover:bg-primary/20"
         >
           <BookOpen className="size-3.5" aria-hidden="true" />
           Notebook{noteBadge > 0 ? ` (${noteBadge})` : ''}
@@ -191,14 +191,14 @@ export function GameHeader() {
         <button
           type="button"
           onClick={() => dispatch({ type: 'openDossier' })}
-          className="rounded-sm border border-border px-3 py-1.5 font-display text-xs font-semibold uppercase tracking-wider text-foreground transition-colors hover:border-primary/60"
+          className="cyber-cut-sm border border-border bg-background/50 px-3 py-1.5 font-display text-xs font-semibold uppercase tracking-wider text-foreground transition-colors hover:border-primary/60 hover:text-primary"
         >
           Database
         </button>
         <button
           type="button"
           onClick={() => dispatch({ type: 'setAlibiBoardOpen', open: true })}
-          className="rounded-sm border border-accent/60 px-3 py-1.5 font-display text-xs font-semibold uppercase tracking-wider text-accent transition-colors hover:bg-accent hover:text-accent-foreground"
+          className="cyber-cut-sm-alt border border-accent/60 bg-accent/10 px-3 py-1.5 font-display text-xs font-semibold uppercase tracking-wider text-accent transition-colors hover:bg-accent hover:text-accent-foreground"
         >
           Alibis
         </button>
@@ -208,14 +208,14 @@ export function GameHeader() {
             resetChats(caseKey)
             dispatch({ type: 'newCase' })
           }}
-          className="rounded-sm border border-primary/70 px-3 py-1.5 font-display text-xs font-semibold uppercase tracking-wider text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
+          className="cyber-cut-sm border border-primary/70 bg-background/50 px-3 py-1.5 font-display text-xs font-semibold uppercase tracking-wider text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
         >
           Restart Case
         </button>
         <button
           type="button"
           onClick={() => dispatch({ type: 'resetView' })}
-          className="rounded-sm border border-border px-3 py-1.5 font-display text-xs font-semibold uppercase tracking-wider text-foreground transition-colors hover:border-primary/60"
+          className="cyber-cut-sm-alt border border-border bg-background/50 px-3 py-1.5 font-display text-xs font-semibold uppercase tracking-wider text-foreground transition-colors hover:border-primary/60 hover:text-primary"
         >
           Reset View
         </button>
@@ -232,7 +232,7 @@ export function GameHeader() {
                   : `Signed in as ${user.email ?? 'Detective'}${lastSyncedAt ? ` · Synced ${lastSyncedAt}` : ''}. Click to sync now.`
               }
               className={cn(
-                'flex items-center gap-1 rounded-sm border px-2 py-1.5 font-display text-xs font-semibold uppercase tracking-wider transition-colors disabled:opacity-60',
+                'cyber-cut-sm flex items-center gap-1 border px-2.5 py-1.5 font-display text-xs font-semibold uppercase tracking-wider transition-colors disabled:opacity-60',
                 syncError
                   ? 'border-accent/60 bg-accent/10 text-accent'
                   : 'border-emerald-400/50 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20',
@@ -250,7 +250,7 @@ export function GameHeader() {
               onClick={() => void signOut()}
               title={`Sign out (${user.email ?? 'Cloud Sync'})`}
               aria-label="Sign out of cloud saves"
-              className="rounded-sm border border-border p-1.5 text-muted-foreground transition-colors hover:border-accent/60 hover:text-accent"
+              className="cyber-cut-sm-alt border border-border bg-background/50 p-1.5 text-muted-foreground transition-colors hover:border-accent/60 hover:text-accent"
             >
               <LogOut className="size-3.5" aria-hidden="true" />
             </button>
@@ -261,7 +261,7 @@ export function GameHeader() {
             onClick={() => void signIn()}
             disabled={signingIn}
             title={syncError ?? 'Sign in with Google for optional cross-device Cloud Saves'}
-            className="flex items-center gap-1 rounded-sm border border-border px-2.5 py-1.5 font-display text-xs font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:border-primary/60 hover:text-primary disabled:opacity-60"
+            className="cyber-cut-sm flex items-center gap-1 border border-border bg-background/50 px-2.5 py-1.5 font-display text-xs font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:border-primary/60 hover:text-primary disabled:opacity-60"
           >
             {signingIn ? (
               <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />

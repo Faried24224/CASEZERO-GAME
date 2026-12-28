@@ -169,7 +169,7 @@ function VerdictFormInner() {
               resetChats(caseKey)
               dispatch({ type: 'newCase' })
             }}
-            className="mt-2 rounded-sm border border-accent bg-accent/15 py-3 font-display text-xs font-bold uppercase tracking-[0.2em] text-accent transition-colors hover:bg-accent hover:text-accent-foreground"
+            className="cyber-cut-bar mt-2 border border-accent bg-accent/15 py-3 font-display text-xs font-bold uppercase tracking-[0.2em] text-accent transition-colors hover:bg-accent hover:text-accent-foreground"
           >
             DA Pulled Case — Restart
           </button>
@@ -177,7 +177,7 @@ function VerdictFormInner() {
           <button
             type="submit"
             disabled={pending}
-            className="mt-2 rounded-sm bg-primary py-3 font-display text-sm font-bold uppercase tracking-[0.25em] text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="cyber-cut-bar cyber-btn-start-glow mt-2 bg-gradient-to-r from-[oklch(0.76_0.13_208)] via-[oklch(0.84_0.13_200)] to-[oklch(0.74_0.14_212)] py-3 font-display text-sm font-bold uppercase tracking-[0.25em] text-primary-foreground transition-all hover:brightness-110 disabled:opacity-50"
           >
             {pending ? 'Filing…' : 'Issue Warrant'}
           </button>

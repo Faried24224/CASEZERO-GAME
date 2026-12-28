@@ -19,8 +19,11 @@ export function MurderBoard() {
 
   return (
     <section aria-label="Murder board" className="flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
-        <h2 className="mr-2 font-display text-xs font-semibold uppercase tracking-[0.2em]">Murder Board</h2>
+      <div className="cyber-bar-edge flex flex-wrap items-center gap-2 px-4 py-2">
+        <div className="mr-2 flex items-center gap-2">
+          <span aria-hidden="true" className="h-3.5 w-1 bg-gradient-to-b from-primary to-accent" />
+          <h2 className="font-display text-xs font-semibold uppercase tracking-[0.2em]">Murder Board</h2>
+        </div>
         <ToolbarButton active={linkMode} onClick={() => dispatch({ type: 'toggleLinkMode' })}>
           {linkMode ? 'Linking…' : 'Draw String'}
         </ToolbarButton>
@@ -37,7 +40,7 @@ export function MurderBoard() {
         <button
           type="button"
           onClick={() => dispatch({ type: 'clearLinks' })}
-          className="rounded-sm border border-accent/60 px-2 py-1 font-display text-[11px] font-semibold uppercase tracking-wider text-accent transition-colors hover:bg-accent hover:text-accent-foreground"
+          className="cyber-cut-sm-alt border border-accent/60 bg-accent/10 px-2.5 py-1 font-display text-[11px] font-semibold uppercase tracking-wider text-accent transition-colors hover:bg-accent hover:text-accent-foreground"
         >
           Clear Strings
         </button>
@@ -114,10 +117,10 @@ function ToolbarButton({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        'rounded-sm border px-2 py-1 font-display text-[11px] font-semibold uppercase tracking-wider transition-colors disabled:cursor-not-allowed disabled:opacity-40',
+        'cyber-cut-sm border px-2.5 py-1 font-display text-[11px] font-semibold uppercase tracking-wider transition-colors disabled:cursor-not-allowed disabled:opacity-40',
         active
           ? 'border-primary bg-primary text-primary-foreground'
-          : 'border-primary/50 text-primary hover:bg-primary/10',
+          : 'border-primary/50 bg-background/50 text-primary hover:bg-primary/15',
       )}
     >
       {children}

@@ -149,6 +149,48 @@ export function computeRookieGuide(input: RookieGuideInput): RookieGuideState {
   } else if (caseKey === 'cz-0006') {
     step3Instruction =
       'Inspect the corridor CCTV audio diagnostic log to verify what happened during the recording interruption.'
+  } else if (caseKey === 'cz-0007') {
+    step3Instruction =
+      'Run the Vault 4 Emergency Intercom Buffer in the Cryo Chiller Plant to hear what happened inside the locked vault.'
+  } else if (caseKey === 'cz-0008') {
+    step3Instruction =
+      'Inspect the VHF Bridge & Galley Mic Buffer to separate Briggs’s yelling from the quiet 18:04 galley sound.'
+  } else if (caseKey === 'cz-0009') {
+    step3Instruction =
+      'Play the Wireless DMX Cue #44 audio buffer to hear what fired 42 minutes after Samira exited.'
+  } else if (caseKey === 'cz-0010') {
+    step3Instruction =
+      'Inspect the Belfry Chime & Pneumatic Pipe Audio carefully to isolate Gideon’s faint SOS taps.'
+  } else if (caseKey === 'cz-0011') {
+    step3Instruction =
+      'Play Car #3’s Intercom & Dispatch Audio to hear Guard Caleb Ward right before manual CO2 fired.'
+  } else if (caseKey === 'cz-0012') {
+    step3Instruction =
+      'Listen to the Bio-Dome Auction Gavel & Distress Audio to pinpoint when Evelyn’s inhaler failed.'
+  } else if (caseKey === 'cz-0013') {
+    step3Instruction =
+      'Play the ICU Telemetry & Brownout Dispatch Audio to time the 40-second stairwell blackout.'
+  } else if (caseKey === 'cz-0014') {
+    step3Instruction =
+      'Inspect Line 4 Crane & Catwalk Audio to separate automated relays from manual lever overrides.'
+  } else if (caseKey === 'cz-0015') {
+    step3Instruction =
+      'Run the Pod #2 Arena Audio & DMX Sync capture to spot the 160-BPM ground surge.'
+  } else if (caseKey === 'cz-0016') {
+    step3Instruction =
+      'Listen to Chamber C’s Subsea Hydrophone Loop to catch Nora’s final core report before Valve 3C locked.'
+  } else if (caseKey === 'cz-0017') {
+    step3Instruction =
+      'Play Chambers 3’s Bench Dictation Buffer to hear Judge Sterling confronting the killer before the shot.'
+  } else if (caseKey === 'cz-0018') {
+    step3Instruction =
+      'Inspect Tail #N9X’s 9,000m Blackbox Audio to verify how spoofed cabin readings hid hypoxia.'
+  } else if (caseKey === 'cz-0019') {
+    step3Instruction =
+      'Play Ezra’s 22:03 Reporter Voicemail to catch who entered Silvergrain through the back alley.'
+  } else if (caseKey === 'cz-0020') {
+    step3Instruction =
+      'Listen to Sgt. Cole’s Sub-Basement Bodycam Buffer carefully—it catches the IA commander inside Cage #7.'
   }
 
   const step3: RookieTask = {
@@ -234,21 +276,35 @@ export function computeRookieGuide(input: RookieGuideInput): RookieGuideState {
     action: { label: 'Auto Link', kind: 'autoLink' },
   }
 
+  const customVerdictInstructions: Partial<Record<CaseKey, string>> = {
+    'cz-0020': 'Once Maya’s East Pier telemetry, the 01:09 IA chip, and Sgt. Cole’s mirrored ARCHITECT ledger align, file the Final Warrant on the right.',
+    'cz-0019': 'Once Ezra’s 22:03 voicemail, alley damper fibers, and the 1998 Dock 11 contact strip line up, submit the six darkroom determinations.',
+    'cz-0018': 'Once Bay 2’s USB log, the signed 0m hex dump, and the Zurich $18M warning match, complete the six Orbit Drop conclusions.',
+    'cz-0017': 'Once Exhibit Vol. IX’s zirconia dust, Gate B’s clerk cart log, and the dictation loop lock together, file the six Chambers 3 findings.',
+    'cz-0016': 'Once Dive Bell #2 timestamps, Cabin #2 Valve 3C commands, and Omar’s core canister match, file the six Sector 9 conclusions.',
+    'cz-0015': 'Once Pod #2’s cut ground pin, the 160-BPM strobe bridge, and Viktor’s match-fixing debt align, submit the six Arena findings.',
+    'cz-0014': 'Once Sub-Panel 4B’s manual bypass, Crane #4 telemetry, and the slag audit line up, complete the six Foundry determinations.',
+    'cz-0013': 'Once the 40-second stairwell brownout, potassium IV swap, and optic-chip trail align, submit the six ICU determinations.',
+    'cz-0012': 'Once the swapped rescue inhaler batch, mist greenhouse logs, and auction rivalry lock together, file the six Bio-Dome findings.',
+    'cz-0011': 'Once Car #3’s belly hatch, Span 7 cargo drone radar, and Desk #1’s CO2 purge lock together, file the six Convoy conclusions.',
+    'cz-0010': 'Once the pneumatic SOS taps pinpoint where Gideon is trapped and who hijacked the chimes, file the six rescue conclusions on the right.',
+    'cz-0009': 'Once pre-fire trauma, Cue #44 origin, and the $14M bond trail lock together, submit the six arson determinations on the right.',
+    'cz-0008': 'Once Freezer Tray #4, the 14:20 vial draw, and the reef fraud draft align, file the six offshore conclusions on the right.',
+    'cz-0007': 'Once Crate #19-B’s weight, the varnish cure clock, and the remote purge trace align, complete the six Vault 4 findings on the right.',
+    'cz-0006': 'Once you compare the forensic time of death against every visit and hotel record, submit the six Room 909 determinations on the right. Rookie mode gives unlimited attempts.',
+    'cz-0005': 'Once your network map and leadership records line up, complete the six exposure conclusions on the right. Rookie mode gives unlimited attempts.',
+    'cz-0004': 'Once you test the confession against the forensic clock and access records, fill out the Final Verdict on the right. Rookie mode gives unlimited attempts.',
+    'cz-0003': 'Once your board and alibis align, fill out the Final Verdict on the right. Rookie mode gives unlimited attempts.',
+  }
+
   // Step 8: Issue Final Verdict when ready
   const step8: RookieTask = {
     id: 'issue-verdict',
     step: 8,
     title: 'File your Final Verdict',
     instruction:
-      caseKey === 'cz-0006'
-        ? 'Once you compare the forensic time of death against every visit and hotel record, submit the six Room 909 determinations on the right. Rookie mode gives unlimited attempts.'
-        : caseKey === 'cz-0005'
-        ? 'Once your network map and leadership records line up, complete the six exposure conclusions on the right. Rookie mode gives unlimited attempts.'
-        : caseKey === 'cz-0004'
-          ? 'Once you test the confession against the forensic clock and access records, fill out the Final Verdict on the right. Rookie mode gives unlimited attempts.'
-          : caseKey === 'cz-0003'
-            ? 'Once your board and alibis align, fill out the Final Verdict on the right. Rookie mode gives unlimited attempts.'
-            : 'Once your evidence and alibis point clearly to what happened, submit the Final Verdict on the right. Rookie mode gives unlimited attempts.',
+      customVerdictInstructions[caseKey] ??
+      'Once your evidence and alibis point clearly to what happened, submit the Final Verdict on the right. Rookie mode gives unlimited attempts.',
     completed: solved,
     action: { label: 'Go to Verdict', kind: 'focusVerdict' },
   }

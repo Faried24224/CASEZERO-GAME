@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import {
   audioAdapter,
+  getSavedVoiceVolume,
   setAutoSpeakEnabled,
   subscribeAutoSpeak,
 } from '@/lib/audio/adapter'
@@ -92,10 +93,50 @@ function SettingToggleRow({
   )
 }
 
+function VolumeSliderBar({
+  label,
+  valuePct,
+  disabled,
+  onChangePct,
+}: {
+  label: string
+  valuePct: number
+  disabled?: boolean
+  onChangePct: (nextPct: number) => void
+}) {
+  return (
+    <div className={cn('flex items-center gap-3 px-1 pt-0.5', disabled && 'opacity-45')}>
+      <span className="w-24 shrink-0 font-display text-[10px] uppercase tracking-wider text-muted-foreground">
+        {label}
+      </span>
+      <div className="relative flex flex-1 items-center">
+        <div className="cyber-progress-track h-2.5 w-full">
+          <div className="cyber-progress-fill" style={{ width: `${valuePct}%` }} />
+        </div>
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={1}
+          value={valuePct}
+          disabled={disabled}
+          aria-label={label}
+          onChange={(e) => onChangePct(Number(e.target.value))}
+          className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+        />
+      </div>
+      <span className="w-9 shrink-0 text-right font-mono text-[10px] tabular-nums text-primary">
+        {valuePct}%
+      </span>
+    </div>
+  )
+}
+
 export function SettingsModal({ onClose }: { onClose: () => void }) {
   const [ambientState, setAmbientState] = useState<AmbientSnapshot>(() => ambientNoir.snapshot)
   const [sfxEnabled, setSfxEnabled] = useState<boolean>(() => isUiSfxEnabled())
   const [voiceMuted, setVoiceMuted] = useState<boolean>(() => audioAdapter.getStatus().muted)
+  const [voiceVolPct, setVoiceVolPct] = useState<number>(() => Math.round(getSavedVoiceVolume() * 100))
   const [autoSpeak, setAutoSpeak] = useState<boolean>(false)
   const [orientationPref, setOrientationPref] = useState<OrientationPref>(() => loadOrientationPref())
   const fullscreenSupported = useSyncExternalStore(
@@ -145,12 +186,12 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           <SettingToggleRow
             icon={<Music className="size-4" aria-hidden="true" />}
             title="Neon Synth Music"
-            description="8 original cyber-noir synthwave tracks (auto-switches every 90s)."
+            description="8 original cyber-noir synthwave tracks (ducks automatically during voices)."
             checked={musicOn}
             onToggle={() => ambientNoir.toggle()}
           />
           {musicOn && (
-            <div className="flex flex-col gap-2 rounded-sm border border-primary/30 bg-primary/5 px-3 py-2.5">
+            <div className="cyber-cut-sm flex flex-col gap-2.5 border border-primary/35 bg-primary/5 px-3 py-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <p className="truncate font-display text-[10px] font-semibold uppercase tracking-widest text-primary">
@@ -166,7 +207,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                     type="button"
                     onClick={() => ambientNoir.prevTrack()}
                     aria-label="Previous Neon track"
-                    className="flex items-center gap-1 rounded-sm border border-primary/50 bg-background/70 px-2 py-1 font-display text-[10px] font-semibold uppercase tracking-wider text-primary transition-colors hover:bg-primary/15"
+                    className="cyber-cut-sm flex items-center gap-1 border border-primary/50 bg-background/70 px-2 py-1 font-display text-[10px] font-semibold uppercase tracking-wider text-primary transition-colors hover:bg-primary/15"
                   >
                     <SkipBack className="size-3" aria-hidden="true" />
                     Prev
@@ -175,13 +216,19 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                     type="button"
                     onClick={() => ambientNoir.nextTrack()}
                     aria-label="Next Neon track"
-                    className="flex items-center gap-1 rounded-sm border border-primary/50 bg-background/70 px-2 py-1 font-display text-[10px] font-semibold uppercase tracking-wider text-primary transition-colors hover:bg-primary/15"
+                    className="cyber-cut-sm-alt flex items-center gap-1 border border-primary/50 bg-background/70 px-2 py-1 font-display text-[10px] font-semibold uppercase tracking-wider text-primary transition-colors hover:bg-primary/15"
                   >
                     Next
                     <SkipForward className="size-3" aria-hidden="true" />
                   </button>
                 </div>
               </div>
+
+              <VolumeSliderBar
+                label="Music Volume"
+                valuePct={Math.round(ambientState.volume * 100)}
+                onChangePct={(pct) => ambientNoir.setVolume(pct / 100)}
+              />
 
               <div className="grid grid-cols-2 gap-1 sm:grid-cols-4">
                 {ambientState.tracks.map((tr) => (
@@ -190,7 +237,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                     type="button"
                     onClick={() => ambientNoir.selectTrack(tr.index)}
                     className={cn(
-                      'truncate rounded-sm border px-2 py-1 text-left font-display text-[9px] uppercase tracking-wider transition-colors',
+                      'cyber-cut-sm truncate border px-2 py-1 text-left font-display text-[9px] uppercase tracking-wider transition-colors',
                       ambientState.trackIndex === tr.index
                         ? 'border-primary bg-primary/20 text-primary'
                         : 'border-border/80 bg-background/50 text-muted-foreground hover:border-primary/40 hover:text-foreground',
@@ -220,13 +267,27 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
         />
 
         {/* Character Voices */}
-        <SettingToggleRow
-          icon={<Mic className="size-4" aria-hidden="true" />}
-          title="Character Voices"
-          description="Allow spoken dialogue for suspects, witnesses, and Inspector Rourke."
-          checked={voicesOn}
-          onToggle={() => audioAdapter.setMuted(voicesOn)}
-        />
+        <div className="flex flex-col gap-2">
+          <SettingToggleRow
+            icon={<Mic className="size-4" aria-hidden="true" />}
+            title="Character Voices"
+            description="Allow spoken dialogue for suspects, witnesses, and Inspector Rourke."
+            checked={voicesOn}
+            onToggle={() => audioAdapter.setMuted(voicesOn)}
+          />
+          {voicesOn && (
+            <div className="cyber-cut-sm border border-border/80 bg-background/45 px-3 py-2">
+              <VolumeSliderBar
+                label="Voice Volume"
+                valuePct={voiceVolPct}
+                onChangePct={(pct) => {
+                  setVoiceVolPct(pct)
+                  audioAdapter.setVoiceVolume(pct / 100)
+                }}
+              />
+            </div>
+          )}
+        </div>
 
         {/* Auto-play Dialogue */}
         <SettingToggleRow
@@ -288,7 +349,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             <button
               type="button"
               onClick={() => void toggleFullscreen()}
-              className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-sm border border-primary/40 bg-background/70 px-3 py-1.5 font-display text-[10px] font-semibold uppercase tracking-wider text-primary transition-colors hover:bg-primary/15"
+              className="cyber-cut-sm mt-1 flex w-full items-center justify-center gap-1.5 border border-primary/40 bg-background/70 px-3 py-1.5 font-display text-[10px] font-semibold uppercase tracking-wider text-primary transition-colors hover:bg-primary/15"
             >
               {fullscreenOn ? (
                 <>
@@ -305,11 +366,11 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           )}
         </div>
 
-        <div className="mt-1 flex justify-end border-t border-border pt-3">
+        <div className="cyber-bar-edge-top mt-1 flex justify-end pt-3">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-sm bg-primary px-4 py-2 font-display text-xs font-bold uppercase tracking-wider text-primary-foreground transition-opacity hover:opacity-90"
+            className="cyber-cut-bar bg-primary px-5 py-2 font-display text-xs font-bold uppercase tracking-wider text-primary-foreground transition-opacity hover:opacity-90"
           >
             Done
           </button>

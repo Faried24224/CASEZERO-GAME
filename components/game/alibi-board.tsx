@@ -143,18 +143,18 @@ export function AlibiBoard() {
     <Modal title="Alibi Checker" onClose={() => dispatch({ type: 'setAlibiBoardOpen', open: false })} wide>
       <div className="flex max-h-[80dvh] flex-col gap-3.5">
         {/* Top summary + actions */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+        <div className="cyber-bar-edge flex flex-wrap items-center justify-between gap-2 rounded-t-sm px-3 py-2.5">
           <div className="flex flex-wrap items-center gap-2 text-[11px]">
-            <span className="rounded-sm border border-primary/40 bg-primary/10 px-2 py-0.5 font-display font-semibold uppercase tracking-wider text-primary">
+            <span className="cyber-cut-sm border border-primary/40 bg-primary/10 px-2.5 py-0.5 font-display font-semibold uppercase tracking-wider text-primary">
               Checked {checkedCount}/{alibis.length}
             </span>
             {counts.confirmed > 0 && (
-              <span className="rounded-sm border border-primary/35 px-2 py-0.5 text-primary">
+              <span className="cyber-cut-sm border border-primary/35 px-2 py-0.5 text-primary">
                 True: {counts.confirmed}
               </span>
             )}
             {counts.contradicted + counts.fabricated > 0 && (
-              <span className="rounded-sm border border-accent/45 px-2 py-0.5 text-accent">
+              <span className="cyber-cut-sm border border-accent/45 px-2 py-0.5 text-accent">
                 False / Lie: {counts.contradicted + counts.fabricated}
               </span>
             )}
@@ -164,7 +164,7 @@ export function AlibiBoard() {
             <button
               type="button"
               onClick={() => setShowTimeline((v) => !v)}
-              className="flex items-center gap-1 rounded-sm border border-border px-2.5 py-1 font-display text-[10px] font-semibold uppercase tracking-wider text-foreground hover:border-primary/60 hover:text-primary"
+              className="cyber-cut-sm flex items-center gap-1 border border-border bg-background/60 px-2.5 py-1 font-display text-[10px] font-semibold uppercase tracking-wider text-foreground hover:border-primary/60 hover:text-primary"
             >
               <Clock className="size-3" aria-hidden="true" />
               {showTimeline ? 'Hide Timeline' : 'Show Timeline'}
@@ -172,7 +172,7 @@ export function AlibiBoard() {
             <button
               type="button"
               onClick={() => setShowAdd((v) => !v)}
-              className="flex items-center gap-1 rounded-sm border border-primary/60 px-2.5 py-1 font-display text-[10px] font-semibold uppercase tracking-wider text-primary hover:bg-primary/10"
+              className="cyber-cut-sm-alt flex items-center gap-1 border border-primary/60 bg-primary/10 px-2.5 py-1 font-display text-[10px] font-semibold uppercase tracking-wider text-primary hover:bg-primary/20"
             >
               <Plus className="size-3" aria-hidden="true" />
               Add Alibi
@@ -247,7 +247,7 @@ export function AlibiBoard() {
                   <span className="truncate font-display text-[10px] uppercase tracking-wider text-primary">
                     Hard Evidence
                   </span>
-                  <div className="relative h-7 rounded-sm bg-muted/40">
+                  <div className="cyber-progress-track relative h-7">
                     {visiblePins.map((pin) => {
                       const startPct = ((pin.startMin - tlStartMin) / tlTotalMin) * 100
                       const widthPct = Math.max(2.5, ((pin.endMin - pin.startMin) / tlTotalMin) * 100)
@@ -258,10 +258,10 @@ export function AlibiBoard() {
                           onClick={() => dispatch({ type: 'openClue', id: pin.clueId })}
                           title={`${pin.time} — ${pin.label} (click to open clue)`}
                           className={cn(
-                            'absolute top-1 h-5 rounded-sm border text-[9px] transition-opacity hover:opacity-100',
+                            'cyber-cut-sm absolute top-1 h-5 border text-[9px] transition-opacity hover:opacity-100',
                             pin.accent
-                              ? 'border-accent bg-accent/70 text-accent-foreground opacity-90'
-                              : 'border-primary bg-primary/60 text-primary-foreground opacity-85',
+                              ? 'border-accent bg-accent/75 text-accent-foreground opacity-90'
+                              : 'border-primary bg-primary/65 text-primary-foreground opacity-85',
                           )}
                           style={{ left: `${startPct}%`, width: `${widthPct}%` }}
                         />
@@ -296,13 +296,13 @@ export function AlibiBoard() {
                           {ch.name.split(' ')[0]}
                           {hasOverlap ? ' ⚠' : ''}
                         </button>
-                        <div className="relative h-6 rounded-sm bg-muted/30">
+                        <div className="cyber-progress-track relative h-6">
                           <div
                             title={`${ch.name}: ${alibi.claimedLocation} (${alibi.timeWindow}) — ${ALIBI_STATUS_LABELS[alibi.status]}${
                               hasOverlap ? ` · Clashes with ${overlappingEvidence.map((o) => o.label).join(', ')}` : ''
                             }`}
                             className={cn(
-                              'absolute top-0.5 flex h-5 items-center overflow-hidden rounded-sm border px-1.5 text-[9px] font-mono whitespace-nowrap',
+                              'cyber-cut-sm absolute top-0.5 flex h-5 items-center overflow-hidden border px-1.5 text-[9px] font-mono whitespace-nowrap',
                               alibi.status === 'confirmed'
                                 ? 'border-primary bg-primary/25 text-primary'
                                 : alibi.status === 'contradicted' || alibi.status === 'fabricated' || hasOverlap

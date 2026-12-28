@@ -211,10 +211,10 @@ export function TitleScreen() {
             <div className="grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2">
               <div className="rounded-sm border border-border bg-background/60 p-3">
                 <p className="font-display text-[10px] font-semibold uppercase tracking-widest text-primary">
-                  Six Active Investigations
+                  Twenty Active Investigations
                 </p>
                 <p className="mt-1 leading-relaxed text-muted-foreground">
-                  Solve Cases 001–006 across interconnected dossiers, locked locations, and evolving plots.
+                  Solve Cases 001–020 across interconnected dossiers, locked locations, and evolving plots.
                 </p>
               </div>
               <div className="rounded-sm border border-border bg-background/60 p-3">
@@ -337,13 +337,23 @@ export function TitleScreen() {
                   A Game Created Entirely by Farid Suleiman
                 </p>
               </div>
+
+              {/* Privacy & Data Notice (helpful for players and Play Store transparency) */}
+              <div className="cyber-cut-sm flex flex-col gap-1.5 border border-primary/25 bg-background/55 px-3.5 py-3 text-left">
+                <p className="font-display text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">
+                  Privacy &amp; Data Notice
+                </p>
+                <p className="text-[11px] leading-relaxed text-muted-foreground">
+                  Your detective profile (name and age), case progress, orientation, and audio preferences are stored locally on your device. If you enable optional Google Cloud Saves, progress syncs privately to your signed-in account. Interrogations and voice playback only transmit your typed/spoken question when an active internet connection is present.
+                </p>
+              </div>
             </section>
 
-            <div className="flex justify-end border-t border-border pt-3">
+            <div className="cyber-bar-edge-top flex justify-end pt-3">
               <button
                 type="button"
                 onClick={() => setAboutOpen(false)}
-                className="rounded-sm bg-primary px-4 py-2 font-display text-xs font-bold uppercase tracking-wider text-primary-foreground transition-opacity hover:opacity-90"
+                className="cyber-cut-bar bg-primary px-5 py-2 font-display text-xs font-bold uppercase tracking-wider text-primary-foreground transition-opacity hover:opacity-90"
               >
                 Close
               </button>

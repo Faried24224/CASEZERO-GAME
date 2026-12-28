@@ -498,8 +498,8 @@ function AudioForensicsLab({ forensics }: { forensics: AudioForensicsMeta }) {
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-sm border border-primary/50 bg-background p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
+    <div className="cyber-cut-panel flex flex-col gap-3 border border-primary/50 bg-background p-4">
+      <div className="cyber-bar-edge -mx-4 -mt-4 flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
         <div className="flex items-center gap-2">
           <Volume2 className={cn('size-4', playing ? 'text-accent animate-pulse' : 'text-primary')} aria-hidden="true" />
           <div className="min-w-0">
@@ -518,10 +518,10 @@ function AudioForensicsLab({ forensics }: { forensics: AudioForensicsMeta }) {
               type="button"
               onClick={() => switchMode(mode === 'normal' ? 'reversed' : 'normal')}
               className={cn(
-                'flex items-center gap-1 rounded-sm border px-2 py-1 font-display text-[10px] font-bold uppercase tracking-wider transition-colors',
+                'cyber-cut-sm-alt flex items-center gap-1 border px-2.5 py-1 font-display text-[10px] font-bold uppercase tracking-wider transition-colors',
                 mode === 'reversed'
                   ? 'border-accent bg-accent/20 text-accent'
-                  : 'border-border text-muted-foreground hover:border-accent hover:text-accent',
+                  : 'border-border bg-background/60 text-muted-foreground hover:border-accent hover:text-accent',
               )}
             >
               <RotateCcw className="size-3" aria-hidden="true" />
@@ -532,7 +532,7 @@ function AudioForensicsLab({ forensics }: { forensics: AudioForensicsMeta }) {
             type="button"
             onClick={playing ? stopPlayback : startPlayback}
             className={cn(
-              'flex items-center gap-1.5 rounded-sm border px-2.5 py-1 font-display text-[10px] font-bold uppercase tracking-wider transition-colors',
+              'cyber-cut-sm flex items-center gap-1.5 border px-2.5 py-1 font-display text-[10px] font-bold uppercase tracking-wider transition-colors',
               playing
                 ? 'border-accent bg-accent text-accent-foreground'
                 : 'border-primary bg-primary text-primary-foreground hover:opacity-90',

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" width="640" height="420">
+  <rect width="640" height="420" fill="#0d0810"/>
+  <g stroke="#fb7185" stroke-opacity="0.16" stroke-width="1">
+    <line x1="0" y1="84" x2="640" y2="84"/><line x1="0" y1="168" x2="640" y2="168"/>
+    <line x1="0" y1="252" x2="640" y2="252"/><line x1="0" y1="336" x2="640" y2="336"/>
+    <line x1="160" y1="0" x2="160" y2="420"/><line x1="320" y1="0" x2="320" y2="420"/><line x1="480" y1="0" x2="480" y2="420"/>
+  </g>
+  <rect x="34" y="34" width="572" height="352" fill="none" stroke="#fb7185" stroke-opacity="0.55" stroke-width="2"/>
+  <text x="52" y="66" fill="#fda4af" font-family="monospace" font-size="13">VELVET ROTUNDA // DMX CUE #44 REMOTE TRIGGER TRACE</text>
+  <rect x="74" y="130" width="160" height="90" rx="4" fill="#1f1019" stroke="#f43f5e" stroke-width="2"/>
+  <text x="154" y="168" text-anchor="middle" fill="#fecdd3" font-family="monospace" font-size="13">KEYFOB DM-01</text>
+  <text x="154" y="192" text-anchor="middle" fill="#fda4af" font-family="monospace" font-size="11">23:12 · EXTERNAL RF</text>
+  <path d="M234 175 H396" stroke="#22d3ee" stroke-width="3" stroke-dasharray="8 6"/>
+  <rect x="396" y="130" width="170" height="90" rx="4" fill="#101824" stroke="#22d3ee" stroke-width="2"/>
+  <text x="481" y="168" text-anchor="middle" fill="#cffafe" font-family="monospace" font-size="13">CELLAR GLYCOL RIG</text>
+  <text x="481" y="192" text-anchor="middle" fill="#67e8f9" font-family="monospace" font-size="11">IGNITION +42M DELAY</text>
+  <text x="74" y="310" fill="#e2e8f0" font-family="monospace" font-size="12">BOOTH INTERLOCK: SAMIRA CLOCKED OUT 22:30 (BADGE EXIT CONFIRMED)</text>
+  <text x="74" y="336" fill="#fb7185" font-family="monospace" font-size="12">SPRINKLER ISOLATION VALVE: MANUALLY SHUT AT 22:55</text>
+</svg>

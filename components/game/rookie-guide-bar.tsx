@@ -106,7 +106,7 @@ export function RookieGuideBar() {
   const active = guide.currentTask
 
   return (
-    <div ref={containerRef} className="relative z-20 border-b border-primary/25 bg-card/90 backdrop-blur-sm">
+    <div ref={containerRef} className="cyber-bar-edge relative z-20 backdrop-blur-sm">
       {/* Slim active-step strip */}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-4 py-2">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
@@ -135,7 +135,7 @@ export function RookieGuideBar() {
             <button
               type="button"
               onClick={() => runAction(active.action!)}
-              className="rounded-sm bg-primary px-2.5 py-1 font-display text-[10px] font-bold uppercase tracking-wider text-primary-foreground transition-opacity hover:opacity-90"
+              className="cyber-cut-sm bg-primary px-3 py-1 font-display text-[10px] font-bold uppercase tracking-wider text-primary-foreground transition-opacity hover:opacity-90"
             >
               {active.action.label}
             </button>
@@ -144,7 +144,7 @@ export function RookieGuideBar() {
             type="button"
             onClick={() => setExpanded((v) => !v)}
             aria-expanded={expanded}
-            className="flex items-center gap-1 rounded-sm border border-border px-2 py-1 font-display text-[10px] font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
+            className="cyber-cut-sm-alt flex items-center gap-1 border border-primary/40 bg-background/60 px-2.5 py-1 font-display text-[10px] font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:border-primary hover:text-primary"
           >
             <span>
               Tasks {guide.completedCount}/{guide.totalCount}
@@ -163,7 +163,7 @@ export function RookieGuideBar() {
         <div
           role="region"
           aria-label="Rookie step-by-step investigation checklist"
-          className="absolute inset-x-0 top-full max-h-[65dvh] overflow-y-auto border-b border-primary/40 bg-card p-4 shadow-2xl shadow-background/90"
+          className="cyber-bar-edge absolute inset-x-0 top-full max-h-[65dvh] overflow-y-auto p-4 shadow-2xl shadow-background/90"
         >
           <div className="mx-auto flex max-w-2xl flex-col gap-3">
             <div className="flex items-center justify-between gap-2 border-b border-border pb-2.5">
@@ -179,15 +179,15 @@ export function RookieGuideBar() {
                 type="button"
                 onClick={() => setExpanded(false)}
                 aria-label="Close checklist"
-                className="rounded-sm border border-border p-1 text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground"
+                className="cyber-cut-sm border border-primary/40 bg-background/60 p-1 text-muted-foreground transition-colors hover:border-primary hover:text-primary"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
+            <div className="cyber-progress-track h-1.5 w-full">
               <div
-                className="h-full bg-primary transition-all duration-300"
+                className="cyber-progress-fill transition-all duration-300"
                 style={{ width: `${Math.round((guide.completedCount / guide.totalCount) * 100)}%` }}
               />
             </div>

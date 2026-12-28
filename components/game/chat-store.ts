@@ -2,7 +2,7 @@
 
 import { Chat } from '@ai-sdk/react'
 import { DefaultChatTransport, type UIMessage } from 'ai/ui'
-import { getCaseBundle } from '@/lib/cases'
+import { CASE_LIST, getCaseBundle } from '@/lib/cases'
 import type { CaseKey } from '@/lib/cases/types'
 
 function storageKeyForCase(caseKey: CaseKey): string {
@@ -75,9 +75,8 @@ export function resetChats(caseKey?: CaseKey) {
     chats.clear()
     if (typeof window === 'undefined') return
     try {
-      const allCases: CaseKey[] = ['cz-0001', 'cz-0002', 'cz-0003', 'cz-0004', 'cz-0005', 'cz-0006']
-      for (const key of allCases) {
-        window.localStorage.removeItem(storageKeyForCase(key))
+      for (const entry of CASE_LIST) {
+        window.localStorage.removeItem(storageKeyForCase(entry.id))
       }
     } catch {
       // ignore

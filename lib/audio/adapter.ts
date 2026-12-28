@@ -12,6 +12,7 @@ import type {
 import { isUiSfxEnabled } from './ui-clicks'
 
 const VOICE_MUTED_KEY = 'casezero:voice-muted:v1'
+const VOICE_VOL_KEY = 'casezero:voice-vol:v1'
 const AUTO_SPEAK_KEY = 'casezero:auto-speak:v1'
 const autoSpeakListeners = new Set<(enabled: boolean) => void>()
 
@@ -22,6 +23,20 @@ export function isVoiceMutedSaved(): boolean {
   } catch {
     return false
   }
+}
+
+export function getSavedVoiceVolume(): number {
+  if (typeof window === 'undefined') return 0.95
+  try {
+    const raw = window.localStorage.getItem(VOICE_VOL_KEY)
+    if (raw !== null) {
+      const parsed = Number(raw)
+      if (Number.isFinite(parsed)) return Math.min(1, Math.max(0, parsed))
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return 0.95
 }
 
 export function isAutoSpeakEnabled(): boolean {
@@ -437,6 +452,7 @@ class CaseZeroAudioAdapter implements AudioAdapter {
   private activeUtterance: SpeechSynthesisUtterance | null = null
   private abortController: AbortController | null = null
   private playToken = 0
+  private voiceVolume = getSavedVoiceVolume()
   private cache = new Map<string, string>()
   private inFlightFetches = new Map<string, Promise<FetchAudioResult>>()
 
@@ -642,7 +658,7 @@ class CaseZeroAudioAdapter implements AudioAdapter {
     }
 
     const audio = new Audio(objectUrl)
-    audio.volume = 0.96
+    audio.volume = this.voiceVolume
     // Keep strictly 1.0x so neural timbre stays crisp and human with zero resampling artifacts
     audio.playbackRate = 1.0
     this.activeAudio = audio
@@ -720,7 +736,7 @@ class CaseZeroAudioAdapter implements AudioAdapter {
     if (chosen) utterance.voice = chosen
     utterance.rate = 0.98
     utterance.pitch = 1.0
-    utterance.volume = 0.95
+    utterance.volume = this.voiceVolume
 
     this.activeUtterance = utterance
     this.emit({ state: 'playing', messageId: messageId ?? null, progress: 0, error: undefined })
@@ -877,6 +893,7 @@ class CaseZeroAudioAdapter implements AudioAdapter {
   }
 
   hydrateVoicePrefs() {
+    this.voiceVolume = getSavedVoiceVolume()
     const savedMuted = isVoiceMutedSaved()
     if (savedMuted !== this.status.muted) {
       if (savedMuted) this.stopCurrentPlayback()
@@ -887,6 +904,25 @@ class CaseZeroAudioAdapter implements AudioAdapter {
         progress: savedMuted ? 0 : this.status.progress,
         error: undefined,
       })
+    }
+  }
+
+  getVoiceVolume(): number {
+    return this.voiceVolume
+  }
+
+  setVoiceVolume(vol: number) {
+    const clamped = Math.min(1, Math.max(0, vol))
+    this.voiceVolume = clamped
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(VOICE_VOL_KEY, String(clamped))
+      } catch {
+        // ignore storage errors
+      }
+    }
+    if (this.activeAudio) {
+      this.activeAudio.volume = clamped
     }
   }
 

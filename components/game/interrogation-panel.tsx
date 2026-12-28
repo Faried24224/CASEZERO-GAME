@@ -364,24 +364,25 @@ function ChatWindow({ characterId }: { characterId: string }) {
       ref={dialogRef}
       role="dialog"
       aria-label={`Interrogation with ${character.name}`}
-      className="fixed inset-x-2 bottom-2 z-30 flex h-[74dvh] max-h-[calc(100dvh-1rem)] flex-col overflow-hidden rounded-sm border border-primary/60 bg-card shadow-2xl shadow-background lg:absolute lg:inset-x-auto lg:bottom-4 lg:left-4 lg:h-[540px] lg:max-h-[calc(100%-2rem)] lg:w-[440px]"
+      className="cyber-cut-panel fixed inset-x-2 bottom-2 z-30 flex h-[74dvh] max-h-[calc(100dvh-1rem)] flex-col overflow-hidden bg-gradient-to-br from-primary/70 via-primary/35 to-accent/55 p-[1.5px] shadow-[0_0_28px_oklch(0.8_0.13_205_/_22%)] lg:absolute lg:inset-x-auto lg:bottom-4 lg:left-4 lg:h-[540px] lg:max-h-[calc(100%-2rem)] lg:w-[440px]"
     >
-      <div
-        className={cn(
-          'flex shrink-0 items-center border-b border-border',
-          compactHeight ? 'gap-2 px-2.5 py-1' : 'gap-2.5 p-3',
-        )}
-      >
-        <Image
-          src={character.image}
-          alt=""
-          width={40}
-          height={40}
+      <div className="cyber-cut-panel flex min-h-0 flex-1 flex-col overflow-hidden bg-card">
+        <div
           className={cn(
-            'shrink-0 rounded-sm border border-primary/40 object-cover',
-            compactHeight ? 'size-7' : 'size-10',
+            'cyber-bar-edge flex shrink-0 items-center',
+            compactHeight ? 'gap-2 px-2.5 py-1' : 'gap-2.5 p-3',
           )}
-        />
+        >
+          <Image
+            src={character.image}
+            alt=""
+            width={40}
+            height={40}
+            className={cn(
+              'cyber-cut-sm shrink-0 border border-primary/40 object-cover',
+              compactHeight ? 'size-7' : 'size-10',
+            )}
+          />
         <div className="min-w-0 flex-1">
           <p className={cn('truncate font-display font-bold uppercase', compactHeight ? 'text-xs' : 'text-sm')}>
             {character.name}
@@ -647,7 +648,7 @@ function ChatWindow({ characterId }: { characterId: string }) {
 
       {/* Quick Free Daily Hint shortcut when consulting Inspector Hale Rourke */}
       {characterId === 'rourke' && !tightKeyboard && (
-        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-primary/40 bg-primary/10 px-3 py-1.5">
+        <div className="cyber-bar-edge-top flex shrink-0 items-center justify-between gap-2 bg-primary/10 px-3 py-1.5">
           <span className="flex items-center gap-1.5 text-[10px] text-foreground">
             <Lightbulb className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
             {dailyHint.used
@@ -657,7 +658,7 @@ function ChatWindow({ characterId }: { characterId: string }) {
           <button
             type="button"
             onClick={() => dispatch({ type: 'setHintModalOpen', open: true })}
-            className="shrink-0 rounded-sm border border-primary/70 bg-background px-2 py-0.5 font-display text-[9px] font-bold uppercase tracking-wider text-primary hover:bg-primary hover:text-primary-foreground"
+            className="cyber-cut-sm shrink-0 border border-primary/70 bg-background px-2.5 py-0.5 font-display text-[9px] font-bold uppercase tracking-wider text-primary hover:bg-primary hover:text-primary-foreground"
           >
             {dailyHint.used ? 'View Hint' : 'Get Hint'}
           </button>
@@ -666,13 +667,13 @@ function ChatWindow({ characterId }: { characterId: string }) {
 
       {/* Voice status & subtitle bar */}
       {(activeSubtitle || micError || (audioStatus.state === 'error' && audioStatus.error) || (ttsSupported && !tightKeyboard)) && (
-        <div className="shrink-0 border-t border-border/60 bg-background/50 px-3 py-1 text-[10px]">
+        <div className="shrink-0 border-t border-primary/20 bg-background/60 px-3 py-1 text-[10px]">
           {activeSubtitle ? (
             <div className="flex flex-col gap-1">
               <p className="line-clamp-2 italic text-foreground">&ldquo;{activeSubtitle}&rdquo;</p>
-              <div className="h-0.5 w-full overflow-hidden rounded-full bg-muted">
+              <div className="cyber-progress-track h-1 w-full">
                 <div
-                  className="h-full bg-primary transition-all duration-150"
+                  className="cyber-progress-fill transition-all duration-150"
                   style={{ width: `${Math.max(8, Math.round(audioStatus.progress * 100))}%` }}
                 />
               </div>
@@ -707,7 +708,7 @@ function ChatWindow({ characterId }: { characterId: string }) {
       <form
         onSubmit={submit}
         className={cn(
-          'flex shrink-0 border-t border-border bg-card',
+          'cyber-bar-edge-top flex shrink-0',
           compactHeight ? 'gap-1 p-1.5' : 'gap-1.5 p-3',
         )}
       >
@@ -719,11 +720,11 @@ function ChatWindow({ characterId }: { characterId: string }) {
           aria-label="Present evidence"
           aria-pressed={showEvidenceTray}
           className={cn(
-            'flex shrink-0 items-center justify-center rounded-sm border transition-colors disabled:opacity-40',
+            'cyber-cut-sm flex shrink-0 items-center justify-center border transition-colors disabled:opacity-40',
             compactHeight ? 'size-8' : 'size-9',
             showEvidenceTray
               ? 'border-accent bg-accent text-accent-foreground'
-              : 'border-accent/50 text-accent hover:bg-accent/10',
+              : 'border-accent/55 bg-accent/10 text-accent hover:bg-accent/20',
           )}
         >
           <FileSearch className="size-4" aria-hidden="true" />
@@ -745,7 +746,7 @@ function ChatWindow({ characterId }: { characterId: string }) {
           placeholder={listening ? 'Listening… speak your question' : 'Type interrogation query…'}
           autoComplete="off"
           className={cn(
-            'min-w-0 flex-1 rounded-sm border border-input bg-background placeholder:text-muted-foreground focus:border-primary focus:outline-none',
+            'cyber-cut-sm min-w-0 flex-1 border border-primary/35 bg-background placeholder:text-muted-foreground focus:border-primary focus:outline-none',
             compactHeight ? 'px-2.5 py-1 text-xs' : 'px-3 py-2 text-sm',
           )}
         />
@@ -763,11 +764,11 @@ function ChatWindow({ characterId }: { characterId: string }) {
           aria-label={listening ? 'Stop voice input' : 'Start voice input'}
           aria-pressed={listening}
           className={cn(
-            'flex shrink-0 items-center justify-center rounded-sm border transition-colors disabled:cursor-not-allowed disabled:opacity-40',
+            'cyber-cut-sm-alt flex shrink-0 items-center justify-center border transition-colors disabled:cursor-not-allowed disabled:opacity-40',
             compactHeight ? 'size-8' : 'size-9',
             listening
               ? 'border-accent bg-accent text-accent-foreground animate-pulse'
-              : 'border-border text-muted-foreground hover:border-primary hover:text-primary',
+              : 'border-border bg-background/60 text-muted-foreground hover:border-primary hover:text-primary',
           )}
         >
           {micSupported ? <Mic className="size-4" aria-hidden="true" /> : <MicOff className="size-4" aria-hidden="true" />}
@@ -777,13 +778,14 @@ function ChatWindow({ characterId }: { characterId: string }) {
           disabled={busy || !input.trim()}
           aria-label="Send question"
           className={cn(
-            'flex shrink-0 items-center justify-center rounded-sm bg-primary text-primary-foreground disabled:opacity-40',
+            'cyber-cut-sm flex shrink-0 items-center justify-center bg-primary text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-40',
             compactHeight ? 'size-8' : 'size-9',
           )}
         >
           <SendHorizonal className="size-4" />
         </button>
       </form>
+      </div>
     </div>
   )
 }

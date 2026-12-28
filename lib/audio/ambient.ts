@@ -431,6 +431,21 @@ const MOVEMENTS: NeonMovement[] = [
 // Rotate soundtrack automatically every 90 seconds
 const MOVEMENT_DURATION_MS = 90_000
 const AMBIENT_PREF_KEY = 'casezero:ambient:v1'
+const MUSIC_VOL_KEY = 'casezero:music-vol:v1'
+
+function loadSavedMusicVolume(): number {
+  if (typeof window === 'undefined') return 0.78
+  try {
+    const raw = window.localStorage.getItem(MUSIC_VOL_KEY)
+    if (raw !== null) {
+      const parsed = Number(raw)
+      if (Number.isFinite(parsed)) return Math.min(1, Math.max(0, parsed))
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return 0.78
+}
 
 export type AmbientTrackInfo = {
   index: number
@@ -441,6 +456,7 @@ export type AmbientTrackInfo = {
 
 export type AmbientSnapshot = {
   playing: boolean
+  volume: number
   trackIndex: number
   totalTracks: number
   trackTitle: string
@@ -480,6 +496,8 @@ class AmbientNeonMusicEngine {
   private stepInChord = 0
   private globalStep = 0
   private active = false
+  private volume = loadSavedMusicVolume()
+  private ducked = false
 
   private listeners = new Set<AmbientListener>()
   private stateListeners = new Set<AmbientStateListener>()
@@ -488,10 +506,20 @@ class AmbientNeonMusicEngine {
     return this.active
   }
 
+  get currentVolume(): number {
+    return this.volume
+  }
+
+  private get effectiveMasterGain(): number {
+    const base = 0.36 * this.volume
+    return Math.max(0.0001, this.ducked ? base * 0.24 : base)
+  }
+
   get snapshot(): AmbientSnapshot {
     const mv = MOVEMENTS[this.movementIndex] ?? MOVEMENTS[0]
     return {
       playing: this.active,
+      volume: this.volume,
       trackIndex: this.movementIndex,
       totalTracks: MOVEMENTS.length,
       trackTitle: mv.title,
@@ -535,7 +563,41 @@ class AmbientNeonMusicEngine {
     }
   }
 
+  setVolume(vol: number) {
+    const clamped = Math.min(1, Math.max(0, vol))
+    this.volume = clamped
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(MUSIC_VOL_KEY, String(clamped))
+      } catch {
+        // ignore storage errors
+      }
+    }
+    this.rampMasterGain(0.14)
+    this.emit()
+  }
+
+  setDucked(ducked: boolean) {
+    if (this.ducked === ducked) return
+    this.ducked = ducked
+    this.rampMasterGain(ducked ? 0.22 : 0.65)
+  }
+
+  private rampMasterGain(durationSec: number) {
+    if (!this.ctx || !this.masterGain || !this.active) return
+    try {
+      const now = this.ctx.currentTime
+      const param = this.masterGain.gain
+      param.cancelScheduledValues(now)
+      param.setValueAtTime(Math.max(0.0001, param.value), now)
+      param.linearRampToValueAtTime(this.effectiveMasterGain, now + durationSec)
+    } catch {
+      // ignore AudioContext scheduling race
+    }
+  }
+
   restoreSaved(): boolean {
+    this.volume = loadSavedMusicVolume()
     if (typeof window === 'undefined') return false
     try {
       if (window.localStorage.getItem(AMBIENT_PREF_KEY) !== 'on') return false
@@ -608,7 +670,7 @@ class AmbientNeonMusicEngine {
 
       const master = ctx.createGain()
       master.gain.setValueAtTime(0.0001, ctx.currentTime)
-      master.gain.exponentialRampToValueAtTime(0.28, ctx.currentTime + 1.1)
+      master.gain.exponentialRampToValueAtTime(this.effectiveMasterGain, ctx.currentTime + 1.1)
       comp.connect(master)
       master.connect(ctx.destination)
 

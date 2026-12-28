@@ -44,7 +44,7 @@ export function CaseFilesSidebar() {
   const completedStages = stages.filter((s) => s.completed).length
 
   return (
-    <aside aria-label="Case files" className="flex flex-col gap-5 overflow-y-auto border-r border-border bg-sidebar p-4">
+    <aside aria-label="Case files" className="flex flex-col gap-5 overflow-y-auto border-r border-primary/25 bg-sidebar p-4">
       <section className="flex flex-col gap-3">
         <SectionTitle icon={<FolderOpen className="size-4" aria-hidden="true" />}>Case Briefing</SectionTitle>
         <p className="rounded-sm border border-dashed border-primary/30 bg-background/60 p-3 font-display text-sm italic leading-relaxed text-muted-foreground">

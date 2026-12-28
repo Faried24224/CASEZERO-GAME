@@ -23,7 +23,7 @@ export function SuspectsSidebar() {
   const unverifiedCount = alibis.filter((a) => a.status === 'unverified').length
 
   return (
-    <aside aria-label="Suspects and verdict" className="flex flex-col gap-4 overflow-y-auto border-l border-border bg-sidebar p-4">
+    <aside aria-label="Suspects and verdict" className="flex flex-col gap-4 overflow-y-auto border-l border-primary/25 bg-sidebar p-4">
       <section className="flex flex-col gap-2.5">
         <div className="flex items-center justify-between gap-2">
           <SectionTitle icon={<Users className="size-4" aria-hidden="true" />}>
@@ -35,7 +35,7 @@ export function SuspectsSidebar() {
           <button
             type="button"
             onClick={() => dispatch({ type: 'openDossier' })}
-            className="flex items-center justify-center gap-1.5 rounded-sm border border-primary/60 bg-card px-2 py-1.5 font-display text-[10px] font-semibold uppercase tracking-wider text-primary transition-colors hover:bg-primary/10"
+            className="cyber-cut-sm flex items-center justify-center gap-1.5 border border-primary/60 bg-card px-2 py-1.5 font-display text-[10px] font-semibold uppercase tracking-wider text-primary transition-colors hover:bg-primary/15"
           >
             <Database className="size-3.5" aria-hidden="true" />
             Dossiers
@@ -43,14 +43,14 @@ export function SuspectsSidebar() {
           <button
             type="button"
             onClick={() => dispatch({ type: 'setAlibiBoardOpen', open: true })}
-            className="flex items-center justify-center gap-1.5 rounded-sm border border-accent/60 bg-card px-2 py-1.5 font-display text-[10px] font-semibold uppercase tracking-wider text-accent transition-colors hover:bg-accent/10"
+            className="cyber-cut-sm-alt flex items-center justify-center gap-1.5 border border-accent/60 bg-card px-2 py-1.5 font-display text-[10px] font-semibold uppercase tracking-wider text-accent transition-colors hover:bg-accent/15"
           >
             <Scale className="size-3.5" aria-hidden="true" />
             Alibis{unverifiedCount > 0 ? ` (${unverifiedCount})` : ''}
           </button>
         </div>
 
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-1 border-b border-primary/20 pb-2.5">
           {(
             [
               ['all', 'All'],
@@ -65,10 +65,10 @@ export function SuspectsSidebar() {
               onClick={() => setTab(id)}
               aria-pressed={tab === id}
               className={cn(
-                'rounded-sm border px-2 py-0.5 font-display text-[9px] font-semibold uppercase tracking-wider transition-colors',
+                'cyber-cut-sm border px-2.5 py-0.5 font-display text-[9px] font-semibold uppercase tracking-wider transition-colors',
                 tab === id
                   ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-border text-muted-foreground hover:border-primary/40 hover:text-foreground',
+                  : 'border-border bg-card/50 text-muted-foreground hover:border-primary/40 hover:text-foreground',
               )}
             >
               {label}
