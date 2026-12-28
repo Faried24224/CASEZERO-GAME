@@ -99,7 +99,10 @@ function ChatWindow({ characterId }: { characterId: string }) {
     progress: 0,
     muted: false,
   })
+  const [compactHeight, setCompactHeight] = useState(false)
+  const [tightKeyboard, setTightKeyboard] = useState(false)
 
+  const dialogRef = useRef<HTMLDivElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const lastScannedRef = useRef<string>('')
@@ -120,10 +123,69 @@ function ChatWindow({ characterId }: { characterId: string }) {
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight })
-  }, [messages, showEvidenceTray])
+  }, [messages, showEvidenceTray, tightKeyboard])
 
   useEffect(() => {
-    inputRef.current?.focus()
+    // Only auto-focus on pointer-fine (desktop) devices so mobile/landscape keyboards don't hide the greeting on open.
+    if (typeof window !== 'undefined' && window.matchMedia?.('(pointer: fine)').matches) {
+      inputRef.current?.focus()
+    }
+  }, [])
+
+  // Keep the chat pinned strictly inside the visible viewport when the mobile keyboard opens (especially in landscape).
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const vv = window.visualViewport
+    const syncViewport = () => {
+      const el = dialogRef.current
+      const height = vv ? vv.height : window.innerHeight
+      const top = vv ? vv.offsetTop : 0
+      const width = vv ? vv.width : window.innerWidth
+      const isCompact = height < 520
+      const isTight = height < 310
+      setCompactHeight(isCompact)
+      setTightKeyboard(isTight)
+
+      if (!el) return
+      const shouldPinToVisualViewport = isCompact || width < 1024
+      if (shouldPinToVisualViewport) {
+        const pad = isTight ? 2 : 6
+        const targetH = Math.max(120, Math.round(height - pad * 2))
+        el.style.position = 'fixed'
+        el.style.top = `${Math.round(top + pad)}px`
+        el.style.bottom = 'auto'
+        el.style.left = `${pad}px`
+        el.style.right = `${pad}px`
+        el.style.width = 'auto'
+        el.style.height = `${targetH}px`
+        el.style.maxHeight = `${targetH}px`
+        if (isTight) {
+          setShowEvidenceTray(false)
+          scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight })
+        }
+      } else {
+        el.style.position = ''
+        el.style.top = ''
+        el.style.bottom = ''
+        el.style.left = ''
+        el.style.right = ''
+        el.style.width = ''
+        el.style.height = ''
+        el.style.maxHeight = ''
+      }
+    }
+
+    syncViewport()
+    vv?.addEventListener('resize', syncViewport)
+    vv?.addEventListener('scroll', syncViewport)
+    window.addEventListener('resize', syncViewport)
+    window.addEventListener('orientationchange', syncViewport)
+    return () => {
+      vv?.removeEventListener('resize', syncViewport)
+      vv?.removeEventListener('scroll', syncViewport)
+      window.removeEventListener('resize', syncViewport)
+      window.removeEventListener('orientationchange', syncViewport)
+    }
   }, [])
 
   // Persist transcript, discover references ($0 extra API cost), and optionally speak new replies
@@ -299,24 +361,37 @@ function ChatWindow({ characterId }: { characterId: string }) {
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-label={`Interrogation with ${character.name}`}
-      className="fixed inset-x-2 bottom-2 z-30 flex h-[74dvh] max-h-[calc(100dvh-1rem)] flex-col rounded-sm border border-primary/60 bg-card shadow-2xl shadow-background lg:absolute lg:inset-x-auto lg:bottom-4 lg:left-4 lg:h-[540px] lg:max-h-[calc(100%-2rem)] lg:w-[440px]"
+      className="fixed inset-x-2 bottom-2 z-30 flex h-[74dvh] max-h-[calc(100dvh-1rem)] flex-col overflow-hidden rounded-sm border border-primary/60 bg-card shadow-2xl shadow-background lg:absolute lg:inset-x-auto lg:bottom-4 lg:left-4 lg:h-[540px] lg:max-h-[calc(100%-2rem)] lg:w-[440px]"
     >
-      <div className="flex items-center gap-2.5 border-b border-border p-3">
+      <div
+        className={cn(
+          'flex shrink-0 items-center border-b border-border',
+          compactHeight ? 'gap-2 px-2.5 py-1' : 'gap-2.5 p-3',
+        )}
+      >
         <Image
           src={character.image}
           alt=""
           width={40}
           height={40}
-          className="size-10 rounded-sm border border-primary/40 object-cover"
+          className={cn(
+            'shrink-0 rounded-sm border border-primary/40 object-cover',
+            compactHeight ? 'size-7' : 'size-10',
+          )}
         />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-display text-sm font-bold uppercase">{character.name}</p>
-          <p className="flex items-center gap-1.5 truncate font-display text-[10px] uppercase tracking-widest text-primary">
-            <span className="size-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
-            Channel secured · {character.role}
+          <p className={cn('truncate font-display font-bold uppercase', compactHeight ? 'text-xs' : 'text-sm')}>
+            {character.name}
           </p>
+          {!tightKeyboard && (
+            <p className="flex items-center gap-1.5 truncate font-display text-[10px] uppercase tracking-widest text-primary">
+              <span className="size-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
+              Channel secured · {character.role}
+            </p>
+          )}
         </div>
 
         <button
@@ -357,7 +432,14 @@ function ChatWindow({ characterId }: { characterId: string }) {
         </button>
       </div>
 
-      <div ref={scrollRef} className="flex flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-3" aria-live="polite">
+      <div
+        ref={scrollRef}
+        className={cn(
+          'flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain',
+          compactHeight ? 'gap-2 px-2.5 py-1.5' : 'gap-3 p-3',
+        )}
+        aria-live="polite"
+      >
         {messages.map((m) => {
           const text = m.parts
             .filter((p) => p.type === 'text')
@@ -564,8 +646,8 @@ function ChatWindow({ characterId }: { characterId: string }) {
       )}
 
       {/* Quick Free Daily Hint shortcut when consulting Inspector Hale Rourke */}
-      {characterId === 'rourke' && (
-        <div className="flex items-center justify-between gap-2 border-t border-primary/40 bg-primary/10 px-3 py-1.5">
+      {characterId === 'rourke' && !tightKeyboard && (
+        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-primary/40 bg-primary/10 px-3 py-1.5">
           <span className="flex items-center gap-1.5 text-[10px] text-foreground">
             <Lightbulb className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
             {dailyHint.used
@@ -583,8 +665,8 @@ function ChatWindow({ characterId }: { characterId: string }) {
       )}
 
       {/* Voice status & subtitle bar */}
-      {(activeSubtitle || micError || (audioStatus.state === 'error' && audioStatus.error) || ttsSupported) && (
-        <div className="border-t border-border/60 bg-background/50 px-3 py-1.5 text-[10px]">
+      {(activeSubtitle || micError || (audioStatus.state === 'error' && audioStatus.error) || (ttsSupported && !tightKeyboard)) && (
+        <div className="shrink-0 border-t border-border/60 bg-background/50 px-3 py-1 text-[10px]">
           {activeSubtitle ? (
             <div className="flex flex-col gap-1">
               <p className="line-clamp-2 italic text-foreground">&ldquo;{activeSubtitle}&rdquo;</p>
@@ -622,7 +704,13 @@ function ChatWindow({ characterId }: { characterId: string }) {
         </div>
       )}
 
-      <form onSubmit={submit} className="flex gap-1.5 border-t border-border p-3">
+      <form
+        onSubmit={submit}
+        className={cn(
+          'flex shrink-0 border-t border-border bg-card',
+          compactHeight ? 'gap-1 p-1.5' : 'gap-1.5 p-3',
+        )}
+      >
         <button
           type="button"
           onClick={() => setShowEvidenceTray((v) => !v)}
@@ -631,7 +719,8 @@ function ChatWindow({ characterId }: { characterId: string }) {
           aria-label="Present evidence"
           aria-pressed={showEvidenceTray}
           className={cn(
-            'flex size-9 shrink-0 items-center justify-center rounded-sm border transition-colors disabled:opacity-40',
+            'flex shrink-0 items-center justify-center rounded-sm border transition-colors disabled:opacity-40',
+            compactHeight ? 'size-8' : 'size-9',
             showEvidenceTray
               ? 'border-accent bg-accent text-accent-foreground'
               : 'border-accent/50 text-accent hover:bg-accent/10',
@@ -647,10 +736,18 @@ function ChatWindow({ characterId }: { characterId: string }) {
           ref={inputRef}
           value={input}
           onChange={(e) => setInput(e.target.value)}
+          onFocus={() => {
+            if (typeof window !== 'undefined' && (window.visualViewport?.height ?? window.innerHeight) < 360) {
+              setShowEvidenceTray(false)
+            }
+          }}
           maxLength={500}
           placeholder={listening ? 'Listening… speak your question' : 'Type interrogation query…'}
           autoComplete="off"
-          className="min-w-0 flex-1 rounded-sm border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+          className={cn(
+            'min-w-0 flex-1 rounded-sm border border-input bg-background placeholder:text-muted-foreground focus:border-primary focus:outline-none',
+            compactHeight ? 'px-2.5 py-1 text-xs' : 'px-3 py-2 text-sm',
+          )}
         />
         <button
           type="button"
@@ -666,7 +763,8 @@ function ChatWindow({ characterId }: { characterId: string }) {
           aria-label={listening ? 'Stop voice input' : 'Start voice input'}
           aria-pressed={listening}
           className={cn(
-            'flex size-9 shrink-0 items-center justify-center rounded-sm border transition-colors disabled:cursor-not-allowed disabled:opacity-40',
+            'flex shrink-0 items-center justify-center rounded-sm border transition-colors disabled:cursor-not-allowed disabled:opacity-40',
+            compactHeight ? 'size-8' : 'size-9',
             listening
               ? 'border-accent bg-accent text-accent-foreground animate-pulse'
               : 'border-border text-muted-foreground hover:border-primary hover:text-primary',
@@ -678,7 +776,10 @@ function ChatWindow({ characterId }: { characterId: string }) {
           type="submit"
           disabled={busy || !input.trim()}
           aria-label="Send question"
-          className="flex size-9 shrink-0 items-center justify-center rounded-sm bg-primary text-primary-foreground disabled:opacity-40"
+          className={cn(
+            'flex shrink-0 items-center justify-center rounded-sm bg-primary text-primary-foreground disabled:opacity-40',
+            compactHeight ? 'size-8' : 'size-9',
+          )}
         >
           <SendHorizonal className="size-4" />
         </button>

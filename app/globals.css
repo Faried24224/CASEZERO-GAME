@@ -339,6 +339,13 @@
   animation: emblemBlinkSeam 8.5s cubic-bezier(0.45, 0, 0.25, 1) infinite;
 }
 
+@media (max-height: 540px) {
+  .city-ken-burns {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .city-ken-burns,
   .city-mist,

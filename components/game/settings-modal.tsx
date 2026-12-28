@@ -1,7 +1,18 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { MessageSquareText, Mic, Music, SkipForward, Volume2, VolumeX } from 'lucide-react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import {
+  Maximize2,
+  MessageSquareText,
+  Mic,
+  Minimize2,
+  Music,
+  RotateCw,
+  SkipForward,
+  Smartphone,
+  Volume2,
+  VolumeX,
+} from 'lucide-react'
 import {
   audioAdapter,
   setAutoSpeakEnabled,
@@ -9,6 +20,14 @@ import {
 } from '@/lib/audio/adapter'
 import { ambientNoir, type AmbientSnapshot } from '@/lib/audio/ambient'
 import { isUiSfxEnabled, playUiClick, setUiSfxEnabled } from '@/lib/audio/ui-clicks'
+import {
+  applyOrientationPref,
+  isFullscreenActive,
+  isFullscreenSupported,
+  loadOrientationPref,
+  toggleFullscreen,
+  type OrientationPref,
+} from '@/lib/orientation'
 import { cn } from '@/lib/utils'
 import { Modal } from './modal'
 
@@ -77,6 +96,21 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   const [sfxEnabled, setSfxEnabled] = useState<boolean>(() => isUiSfxEnabled())
   const [voiceMuted, setVoiceMuted] = useState<boolean>(() => audioAdapter.getStatus().muted)
   const [autoSpeak, setAutoSpeak] = useState<boolean>(false)
+  const [orientationPref, setOrientationPref] = useState<OrientationPref>(() => loadOrientationPref())
+  const [orientationNote, setOrientationNote] = useState<string | null>(null)
+  const fullscreenSupported = useSyncExternalStore(
+    () => () => {},
+    () => isFullscreenSupported(),
+    () => false,
+  )
+  const fullscreenOn = useSyncExternalStore(
+    (onStoreChange) => {
+      document.addEventListener('fullscreenchange', onStoreChange)
+      return () => document.removeEventListener('fullscreenchange', onStoreChange)
+    },
+    () => isFullscreenActive(),
+    () => false,
+  )
 
   useEffect(() => {
     audioAdapter.hydrateVoicePrefs()
@@ -89,6 +123,14 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
       unsubAutoSpeak()
     }
   }, [])
+
+  const selectOrientation = async (next: OrientationPref) => {
+    setOrientationPref(next)
+    setOrientationNote(null)
+    if (sfxEnabled) playUiClick('section')
+    const res = await applyOrientationPref(next)
+    if (res.note) setOrientationNote(res.note)
+  }
 
   const musicOn = ambientState.playing
   const voicesOn = !voiceMuted
@@ -164,6 +206,79 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           disabled={!voicesOn}
           onToggle={() => setAutoSpeakEnabled(!autoSpeak)}
         />
+
+        {/* Screen Orientation & Display */}
+        <div className="flex flex-col gap-2 rounded-sm border border-border bg-background/60 px-3.5 py-3">
+          <div className="flex items-start gap-3">
+            <RotateCw className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+            <div className="min-w-0 flex-1">
+              <p className="font-display text-xs font-semibold uppercase tracking-wider text-foreground">
+                Screen Orientation
+              </p>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+                Switch between Auto, Landscape, or Portrait view anytime.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Screen orientation mode">
+            {(
+              [
+                { id: 'auto', label: 'Auto' },
+                { id: 'landscape', label: 'Landscape' },
+                { id: 'portrait', label: 'Portrait' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                aria-pressed={orientationPref === opt.id}
+                onClick={() => void selectOrientation(opt.id)}
+                className={cn(
+                  'flex items-center justify-center gap-1 rounded-sm border px-2 py-1.5 font-display text-[10px] font-semibold uppercase tracking-wider transition-colors',
+                  orientationPref === opt.id
+                    ? 'border-primary bg-primary/20 text-primary'
+                    : 'border-border bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground',
+                )}
+              >
+                <Smartphone
+                  className={cn(
+                    'size-3 shrink-0',
+                    opt.id === 'landscape' && 'rotate-90',
+                  )}
+                  aria-hidden="true"
+                />
+                <span>{opt.label}</span>
+              </button>
+            ))}
+          </div>
+
+          {orientationNote && (
+            <p className="text-[10px] leading-relaxed text-muted-foreground">
+              {orientationNote}
+            </p>
+          )}
+
+          {fullscreenSupported && (
+            <button
+              type="button"
+              onClick={() => void toggleFullscreen()}
+              className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-sm border border-primary/40 bg-background/70 px-3 py-1.5 font-display text-[10px] font-semibold uppercase tracking-wider text-primary transition-colors hover:bg-primary/15"
+            >
+              {fullscreenOn ? (
+                <>
+                  <Minimize2 className="size-3.5" aria-hidden="true" />
+                  Exit Full Screen
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="size-3.5" aria-hidden="true" />
+                  Enter Full Screen
+                </>
+              )}
+            </button>
+          )}
+        </div>
 
         <div className="mt-1 flex justify-end border-t border-border pt-3">
           <button

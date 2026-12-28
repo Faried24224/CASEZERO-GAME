@@ -2,13 +2,14 @@
 
 import Image from 'next/image'
 import { useEffect, useState } from 'react'
-import { BookOpen, Cloud, HelpCircle, Layers, Lightbulb, Loader2, LogOut, SkipForward, Zap, ZapOff } from 'lucide-react'
+import { BookOpen, Cloud, HelpCircle, Layers, Lightbulb, Loader2, LogOut, Settings, SkipForward, Zap, ZapOff } from 'lucide-react'
 import { DIFFICULTY_CONFIG } from '@/lib/case-data'
 import { ambientNoir, type AmbientSnapshot } from '@/lib/audio/ambient'
 import { cn } from '@/lib/utils'
 import { useFirebase } from '@/components/firebase/firebase-provider'
 import { useGame } from './game-provider'
 import { resetChats } from './chat-store'
+import { SettingsModal } from './settings-modal'
 
 export function GameHeader() {
   const {
@@ -27,6 +28,7 @@ export function GameHeader() {
   const { user, signingIn, cloudSyncing, lastSyncedAt, syncError, signIn, signOut } = useFirebase()
   const diffConfig = DIFFICULTY_CONFIG[difficulty]
   const [ambientState, setAmbientState] = useState<AmbientSnapshot>(() => ambientNoir.snapshot)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const ambientOn = ambientState.playing
 
   useEffect(() => {
@@ -157,6 +159,17 @@ export function GameHeader() {
 
         <button
           type="button"
+          onClick={() => setSettingsOpen(true)}
+          title="Settings — orientation, fullscreen, music & voices"
+          aria-label="Open Settings"
+          className="flex items-center gap-1 rounded-sm border border-border px-2 py-1.5 font-display text-xs font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:border-primary/60 hover:text-primary"
+        >
+          <Settings className="size-3.5" aria-hidden="true" />
+          <span className="hidden sm:inline">Settings</span>
+        </button>
+
+        <button
+          type="button"
           onClick={() => dispatch({ type: 'setHelpOpen', open: true })}
           title="Open player guide & field manual"
           aria-label="Open Help guide"
@@ -259,6 +272,7 @@ export function GameHeader() {
           </button>
         )}
       </div>
+      {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
     </header>
   )
 }

@@ -20,11 +20,11 @@ const plex = IBM_Plex_Sans({
 export const metadata: Metadata = {
   title: 'CASE ZERO — Cyber Noir Detective',
   description:
-    'Examine evidence, interrogate suspects who might be lying, and solve five connected cyber-noir mysteries across Precinct 9.',
+    'Examine evidence, interrogate suspects who might be lying, and solve six connected cyber-noir mysteries across Precinct 9.',
   openGraph: {
     title: 'CASE ZERO — Cyber Noir Detective',
     description:
-      'Examine evidence, interrogate suspects who might be lying, and solve five connected cyber-noir mysteries across Precinct 9.',
+      'Examine evidence, interrogate suspects who might be lying, and solve six connected cyber-noir mysteries across Precinct 9.',
     images: [
       {
         url: '/assets/aistudio/mm_87e4f97e.jpeg',
@@ -54,6 +54,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  viewportFit: 'cover',
+  interactiveWidget: 'resizes-content',
   colorScheme: 'dark',
   themeColor: '#0b121b',
 }

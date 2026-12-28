@@ -691,7 +691,7 @@ export function CityBackdrop({ active = true }: { active?: boolean }) {
   }, [active])
 
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden">
+    <div className="pointer-events-none absolute inset-0 overflow-hidden bg-[#0b121b] bg-[url('/case/neon-precinct-clean.jpg')] bg-cover bg-center">
       <div className="city-ken-burns absolute inset-0">
         <Image
           src="/case/neon-precinct-clean.jpg"

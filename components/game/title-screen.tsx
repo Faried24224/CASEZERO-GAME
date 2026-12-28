@@ -29,14 +29,14 @@ export function TitleScreen() {
     <div
       role="region"
       aria-label="Case Zero Welcome Screen"
-      className="fixed inset-0 z-50 flex flex-col justify-between overflow-hidden bg-background"
+      className="fixed inset-0 z-50 flex flex-col justify-between overflow-x-hidden overflow-y-auto bg-background"
     >
       <CityBackdrop active={showTitle && !creditsOpen} />
 
       {/* Top minimal chrome */}
-      <header className="relative z-10 flex items-center justify-between gap-4 px-5 py-4 sm:px-10 sm:py-5">
+      <header className="relative z-10 flex shrink-0 items-center justify-between gap-4 px-5 py-4 sm:px-10 sm:py-5 [@media(max-height:540px)]:px-4 [@media(max-height:540px)]:py-1.5">
         <div className="flex shrink-0 items-center gap-2.5 whitespace-nowrap">
-          <span className="relative size-8 shrink-0 overflow-hidden rounded-sm border border-primary/60 bg-black shadow-[0_0_16px_oklch(0.78_0.14_205_/_28%)]">
+          <span className="relative size-8 shrink-0 overflow-hidden rounded-sm border border-primary/60 bg-black shadow-[0_0_16px_oklch(0.78_0.14_205_/_28%)] [@media(max-height:540px)]:size-6">
             <Image
               src="/assets/aistudio/mm_87e4f97e.jpeg"
               alt="Case Zero icon"
@@ -46,7 +46,7 @@ export function TitleScreen() {
               priority
             />
           </span>
-          <span className="font-display text-sm font-bold tracking-[0.22em] text-foreground">
+          <span className="font-display text-sm font-bold tracking-[0.22em] text-foreground [@media(max-height:540px)]:text-xs">
             Precinct 9
           </span>
         </div>
@@ -57,10 +57,10 @@ export function TitleScreen() {
       </header>
 
       {/* Top-right title lockup with vertical action stack nudged down near the bottom and slightly left */}
-      <main className="relative z-10 flex flex-1 items-stretch justify-end px-5 pb-3 pt-4 sm:px-10 sm:pb-4 sm:pt-6 lg:pr-14 lg:pt-8">
-        <div className="flex flex-col items-end gap-4 text-right">
-          <div className="flex flex-row-reverse items-center gap-3.5">
-            <div className="relative size-14 shrink-0 overflow-hidden rounded-sm border border-primary/50 bg-black shadow-[0_0_24px_oklch(0.78_0.14_205_/_26%)] sm:size-16">
+      <main className="relative z-10 flex min-h-0 flex-1 items-stretch justify-end px-5 pb-3 pt-4 sm:px-10 sm:pb-4 sm:pt-6 lg:pr-14 lg:pt-8 [@media(max-height:540px)]:px-5 [@media(max-height:540px)]:pb-2 [@media(max-height:540px)]:pt-0.5">
+        <div className="flex flex-col items-end gap-4 text-right [@media(max-height:540px)]:gap-1.5">
+          <div className="flex flex-row-reverse items-center gap-3.5 [@media(max-height:540px)]:gap-2.5">
+            <div className="relative size-14 shrink-0 overflow-hidden rounded-sm border border-primary/50 bg-black shadow-[0_0_24px_oklch(0.78_0.14_205_/_26%)] sm:size-16 [@media(max-height:540px)]:size-11">
               <Image
                 src="/assets/aistudio/mm_87e4f97e.jpeg"
                 alt="Case Zero emblem"
@@ -83,11 +83,11 @@ export function TitleScreen() {
                 className="emblem-blink-seam pointer-events-none absolute inset-x-[15%] top-[43%] h-[1.5px] bg-primary shadow-[0_0_6px_var(--primary)]"
               />
             </div>
-            <div className="flex flex-col gap-1">
-              <p className="font-display text-[11px] font-medium uppercase tracking-[0.24em] text-primary drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
+            <div className="flex flex-col gap-1 [@media(max-height:540px)]:gap-0">
+              <p className="font-display text-[11px] font-medium uppercase tracking-[0.24em] text-primary drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] [@media(max-height:540px)]:text-[9px]">
                 Cyber-Noir Anthology · 2087
               </p>
-              <h1 className="font-display text-4xl font-bold leading-[1.02] tracking-tight text-foreground drop-shadow-[0_4px_20px_rgba(0,0,0,0.85)] sm:text-5xl lg:text-6xl">
+              <h1 className="font-display text-4xl font-bold leading-[1.02] tracking-tight text-foreground drop-shadow-[0_4px_20px_rgba(0,0,0,0.85)] sm:text-5xl lg:text-6xl [@media(max-height:540px)]:text-3xl">
                 Case Zero
               </h1>
             </div>
@@ -95,7 +95,7 @@ export function TitleScreen() {
 
           <nav
             aria-label="Title screen actions"
-            className="mb-1 mr-4 mt-auto flex w-44 flex-col gap-2 sm:mb-2 sm:mr-10 lg:mr-14"
+            className="mb-1 mr-4 mt-auto flex w-44 flex-col gap-2 sm:mb-2 sm:mr-10 lg:mr-14 [@media(max-height:540px)]:mb-0 [@media(max-height:540px)]:mr-2 [@media(max-height:540px)]:w-40 [@media(max-height:540px)]:gap-1.5"
           >
             {accepted && (
               <button
@@ -104,10 +104,10 @@ export function TitleScreen() {
                 className="group cyber-btn-start-glow relative w-full cursor-pointer transition-[filter,transform] duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <span className="cyber-cut-bar block bg-gradient-to-br from-primary via-primary/70 to-[oklch(0.62_0.15_215)] p-[1.5px]">
-                  <span className="cyber-cut-bar relative flex h-9 items-center justify-center gap-1.5 overflow-hidden bg-[oklch(0.18_0.035_235_/_90%)] px-3.5 font-display text-[11px] font-semibold uppercase tracking-[0.16em] text-primary backdrop-blur-sm transition-colors group-hover:bg-[oklch(0.24_0.055_225_/_92%)]">
+                  <span className="cyber-cut-bar relative flex h-9 items-center justify-center gap-1.5 overflow-hidden bg-[oklch(0.18_0.035_235_/_90%)] px-3.5 font-display text-[11px] font-semibold uppercase tracking-[0.16em] text-primary backdrop-blur-sm transition-colors group-hover:bg-[oklch(0.24_0.055_225_/_92%)] [@media(max-height:540px)]:h-7 [@media(max-height:540px)]:text-[10px]">
                     <span aria-hidden="true" className="pointer-events-none absolute inset-x-3 top-[2px] h-px bg-primary/45" />
                     <span aria-hidden="true" className="cyber-sheen cyber-sheen-active" />
-                    <Play className="relative size-3.5 shrink-0" aria-hidden="true" />
+                    <Play className="relative size-3.5 shrink-0 [@media(max-height:540px)]:size-3" aria-hidden="true" />
                     <span className="relative">Resume</span>
                   </span>
                 </span>
@@ -120,13 +120,13 @@ export function TitleScreen() {
               className="group cyber-btn-start-glow relative w-full cursor-pointer transition-[filter,transform] duration-150 hover:brightness-110 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <span className="cyber-cut-bar block bg-gradient-to-br from-[oklch(0.96_0.07_200)] via-primary to-[oklch(0.58_0.15_215)] p-[1.5px]">
-                <span className="cyber-cut-bar relative flex h-9 items-center justify-center gap-1.5 overflow-hidden bg-gradient-to-r from-[oklch(0.76_0.13_208)] via-[oklch(0.84_0.13_200)] to-[oklch(0.74_0.14_212)] px-4 font-display text-[11px] font-bold uppercase tracking-[0.18em] text-primary-foreground">
+                <span className="cyber-cut-bar relative flex h-9 items-center justify-center gap-1.5 overflow-hidden bg-gradient-to-r from-[oklch(0.76_0.13_208)] via-[oklch(0.84_0.13_200)] to-[oklch(0.74_0.14_212)] px-4 font-display text-[11px] font-bold uppercase tracking-[0.18em] text-primary-foreground [@media(max-height:540px)]:h-7 [@media(max-height:540px)]:text-[10px]">
                   <span aria-hidden="true" className="pointer-events-none absolute inset-x-3 top-[2px] h-px bg-[oklch(0.98_0.03_200_/_55%)]" />
                   <span aria-hidden="true" className="pointer-events-none absolute bottom-[2px] right-3 h-px w-6 bg-[oklch(0.16_0.02_245_/_35%)]" />
                   <span aria-hidden="true" className="cyber-sheen cyber-sheen-active" />
                   <span className="relative">Start</span>
                   <ArrowRight
-                    className="relative size-3.5 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
+                    className="relative size-3.5 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 [@media(max-height:540px)]:size-3"
                     aria-hidden="true"
                   />
                 </span>
@@ -139,10 +139,10 @@ export function TitleScreen() {
               className="group relative w-full cursor-pointer transition-[filter,transform] duration-150 hover:drop-shadow-[0_0_12px_oklch(0.8_0.13_205_/_28%)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <span className="cyber-cut-bar-alt block bg-gradient-to-br from-primary/55 via-border to-primary/25 p-[1.5px] transition-colors group-hover:from-primary/85 group-hover:to-primary/50">
-                <span className="cyber-cut-bar-alt relative flex h-9 items-center justify-center gap-1.5 overflow-hidden bg-[oklch(0.16_0.02_245_/_82%)] px-3.5 font-display text-[11px] font-semibold uppercase tracking-[0.16em] text-foreground backdrop-blur-sm transition-colors group-hover:bg-[oklch(0.21_0.035_235_/_88%)] group-hover:text-primary">
+                <span className="cyber-cut-bar-alt relative flex h-9 items-center justify-center gap-1.5 overflow-hidden bg-[oklch(0.16_0.02_245_/_82%)] px-3.5 font-display text-[11px] font-semibold uppercase tracking-[0.16em] text-foreground backdrop-blur-sm transition-colors group-hover:bg-[oklch(0.21_0.035_235_/_88%)] group-hover:text-primary [@media(max-height:540px)]:h-7 [@media(max-height:540px)]:text-[10px]">
                   <span aria-hidden="true" className="pointer-events-none absolute inset-x-3 top-[2px] h-px bg-primary/25" />
                   <span aria-hidden="true" className="cyber-sheen cyber-sheen-active" />
-                  <Settings className="relative size-3.5 shrink-0 text-primary" aria-hidden="true" />
+                  <Settings className="relative size-3.5 shrink-0 text-primary [@media(max-height:540px)]:size-3" aria-hidden="true" />
                   <span className="relative">Settings</span>
                 </span>
               </span>
@@ -154,10 +154,10 @@ export function TitleScreen() {
               className="group cyber-btn-help-glow relative w-full cursor-pointer transition-[filter,transform] duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <span className="cyber-cut-bar block bg-gradient-to-br from-accent/80 via-accent/45 to-primary/35 p-[1.5px] transition-colors group-hover:from-accent group-hover:to-accent/70">
-                <span className="cyber-cut-bar relative flex h-9 items-center justify-center gap-1.5 overflow-hidden bg-[oklch(0.16_0.02_245_/_82%)] px-3.5 font-display text-[11px] font-semibold uppercase tracking-[0.16em] text-foreground backdrop-blur-sm transition-colors group-hover:bg-[oklch(0.21_0.035_325_/_86%)] group-hover:text-accent">
+                <span className="cyber-cut-bar relative flex h-9 items-center justify-center gap-1.5 overflow-hidden bg-[oklch(0.16_0.02_245_/_82%)] px-3.5 font-display text-[11px] font-semibold uppercase tracking-[0.16em] text-foreground backdrop-blur-sm transition-colors group-hover:bg-[oklch(0.21_0.035_325_/_86%)] group-hover:text-accent [@media(max-height:540px)]:h-7 [@media(max-height:540px)]:text-[10px]">
                   <span aria-hidden="true" className="pointer-events-none absolute inset-x-3 top-[2px] h-px bg-accent/30" />
                   <span aria-hidden="true" className="cyber-sheen-subtle" />
-                  <BookOpen className="relative size-3.5 shrink-0 text-accent" aria-hidden="true" />
+                  <BookOpen className="relative size-3.5 shrink-0 text-accent [@media(max-height:540px)]:size-3" aria-hidden="true" />
                   <span className="relative">Help</span>
                 </span>
               </span>
@@ -169,10 +169,10 @@ export function TitleScreen() {
               className="group relative w-full cursor-pointer transition-[filter,transform] duration-150 hover:drop-shadow-[0_0_12px_oklch(0.8_0.13_205_/_32%)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <span className="cyber-cut-bar-alt block bg-gradient-to-br from-primary/70 via-primary/35 to-[oklch(0.55_0.12_225_/_55%)] p-[1.5px] transition-colors group-hover:from-primary group-hover:to-primary/65">
-                <span className="cyber-cut-bar-alt relative flex h-9 items-center justify-center gap-1.5 overflow-hidden bg-[oklch(0.16_0.02_245_/_82%)] px-3.5 font-display text-[11px] font-semibold uppercase tracking-[0.16em] text-foreground backdrop-blur-sm transition-colors group-hover:bg-[oklch(0.21_0.038_230_/_88%)] group-hover:text-primary">
+                <span className="cyber-cut-bar-alt relative flex h-9 items-center justify-center gap-1.5 overflow-hidden bg-[oklch(0.16_0.02_245_/_82%)] px-3.5 font-display text-[11px] font-semibold uppercase tracking-[0.16em] text-foreground backdrop-blur-sm transition-colors group-hover:bg-[oklch(0.21_0.038_230_/_88%)] group-hover:text-primary [@media(max-height:540px)]:h-7 [@media(max-height:540px)]:text-[10px]">
                   <span aria-hidden="true" className="pointer-events-none absolute inset-x-3 top-[2px] h-px bg-primary/35" />
                   <span aria-hidden="true" className="cyber-sheen cyber-sheen-active" />
-                  <Info className="relative size-3.5 shrink-0 text-primary" aria-hidden="true" />
+                  <Info className="relative size-3.5 shrink-0 text-primary [@media(max-height:540px)]:size-3" aria-hidden="true" />
                   <span className="relative">About</span>
                 </span>
               </span>
