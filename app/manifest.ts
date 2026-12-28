@@ -3,7 +3,7 @@ import type { MetadataRoute } from 'next'
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
-    name: 'CASE ZERO — Cyber Noir Detective',
+    name: 'Case Zero — Cyber Noir Detective',
     short_name: 'Case Zero',
     description:
       'Examine evidence, interrogate suspects who might be lying, and solve six connected cyber-noir mysteries across Precinct 9.',

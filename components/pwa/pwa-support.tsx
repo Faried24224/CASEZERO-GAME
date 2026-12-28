@@ -206,7 +206,7 @@ export function AndroidApkButton() {
                       Full Store Package (.ZIP)
                     </h4>
                     <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-                      Contains <code className="text-primary font-mono text-[10px]">CASE ZERO.aab</code> for Google Play Console, keystore, and key passwords.
+                      Contains <code className="text-primary font-mono text-[10px]">Case Zero.aab</code> for Google Play Console, keystore, and key passwords.
                     </p>
                   </div>
                 </div>

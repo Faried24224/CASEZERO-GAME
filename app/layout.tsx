@@ -18,11 +18,11 @@ const plex = IBM_Plex_Sans({
 })
 
 export const metadata: Metadata = {
-  title: 'CASE ZERO — Cyber Noir Detective',
+  title: 'Case Zero — Cyber Noir Detective',
   description:
     'Examine evidence, interrogate suspects who might be lying, and solve six connected cyber-noir mysteries across Precinct 9.',
   openGraph: {
-    title: 'CASE ZERO — Cyber Noir Detective',
+    title: 'Case Zero — Cyber Noir Detective',
     description:
       'Examine evidence, interrogate suspects who might be lying, and solve six connected cyber-noir mysteries across Precinct 9.',
     images: [
