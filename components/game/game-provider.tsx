@@ -1113,6 +1113,15 @@ export function GameProvider({ children }: { children: ReactNode }) {
         'cz-0019',
         'cz-0020',
       ]
+      let mergedActiveSlice: ReturnType<typeof mergeCloudSaveIntoSlice> | null = null
+      const targetActiveKey =
+        !state.accepted &&
+        Object.keys(state.career.solvedCases).length === 0 &&
+        cloud.profile?.activeCaseKey &&
+        cloud.profile.activeCaseKey !== state.caseKey
+          ? cloud.profile.activeCaseKey
+          : null
+
       for (const k of keys) {
         const cloudSave = cloud.saves[k]
         if (!cloudSave) continue
@@ -1120,6 +1129,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
         writeStoredSlice(k, mergedSlice)
         if (k === state.caseKey) {
           dispatch({ type: 'hydrate', data: mergedSlice })
+        }
+        if (k === targetActiveKey) {
+          mergedActiveSlice = mergedSlice
         }
         if (cloudSave.solved && cloudSave.score > 0 && !state.career.solvedCases[k]) {
           const b = getCaseBundle(k)
@@ -1138,12 +1150,16 @@ export function GameProvider({ children }: { children: ReactNode }) {
           })
         }
       }
+
+      if (targetActiveKey && mergedActiveSlice) {
+        dispatch({ type: 'switchCase', caseKey: targetActiveKey, hydrated: mergedActiveSlice })
+      }
     })()
 
     return () => {
       cancelled = true
     }
-  }, [authReady, user, pullCloudState, state.playerProfile, state.caseKey, state.career.solvedCases])
+  }, [authReady, user, pullCloudState, state.playerProfile, state.caseKey, state.accepted, state.career.solvedCases])
 
   // Debounced milestone-only cloud sync (>= 3000ms) — never triggers on board drag or keystrokes
   const milestoneSignature = useMemo(() => {

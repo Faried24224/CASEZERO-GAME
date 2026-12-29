@@ -505,7 +505,7 @@ function AlibiCard({
           alt=""
           width={44}
           height={44}
-          className="size-11 shrink-0 rounded-sm border border-border object-cover"
+          className="size-11 shrink-0 rounded-sm border border-border object-cover object-top"
         />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center justify-between gap-2">

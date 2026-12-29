@@ -338,6 +338,67 @@ export function TitleScreen() {
                 </p>
               </div>
 
+              {/* Creator Contact Icons (links only — no visible handles) */}
+              <div className="flex flex-col items-center gap-3 border-t border-border/60 pt-4">
+                <p className="font-display text-[10px] font-semibold uppercase tracking-[0.24em] text-primary">
+                  Contact
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-3">
+                  <a
+                    href="https://www.facebook.com/search/top?q=Farid%20Suleiman"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Facebook"
+                    title="Facebook"
+                    className="cyber-cut-sm flex size-11 items-center justify-center border border-primary/40 bg-background/70 text-foreground transition-colors hover:border-primary hover:bg-primary/15 hover:text-primary"
+                  >
+                    <svg viewBox="0 0 24 24" className="size-5 fill-current" aria-hidden="true">
+                      <path d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.4-4 4.1v2.1H7.5v3h2.7V21h3.3z" />
+                    </svg>
+                  </a>
+
+                  <a
+                    href="https://instagram.com/ascendxplus"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Instagram"
+                    title="Instagram"
+                    className="cyber-cut-sm flex size-11 items-center justify-center border border-primary/40 bg-background/70 text-foreground transition-colors hover:border-primary hover:bg-primary/15 hover:text-primary"
+                  >
+                    <svg viewBox="0 0 24 24" className="size-5 fill-none stroke-current" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="3" y="3" width="18" height="18" rx="5" />
+                      <circle cx="12" cy="12" r="4" />
+                      <circle cx="17.5" cy="6.5" r="1" className="fill-current stroke-none" />
+                    </svg>
+                  </a>
+
+                  <a
+                    href="https://t.me/AscendXplus"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Telegram"
+                    title="Telegram"
+                    className="cyber-cut-sm flex size-11 items-center justify-center border border-primary/40 bg-background/70 text-foreground transition-colors hover:border-primary hover:bg-primary/15 hover:text-primary"
+                  >
+                    <svg viewBox="0 0 24 24" className="size-5 fill-current" aria-hidden="true">
+                      <path d="M21.4 4.4 2.9 11.6c-.8.3-.8 1.5 0 1.8l4.7 1.5 1.8 5.4c.2.7 1.1.9 1.6.4l2.7-2.7 4.7 3.4c.7.5 1.7.1 1.9-.7l2.9-14.6c.2-1-.7-2-1.8-1.7zM9.2 14.3l8.6-5.5c.2-.1.4.2.2.3l-7.1 6.4-.3 3.2-1.4-4.4z" />
+                    </svg>
+                  </a>
+
+                  <a
+                    href="mailto:faried24224@gmail.com"
+                    aria-label="Gmail"
+                    title="Gmail"
+                    className="cyber-cut-sm flex size-11 items-center justify-center border border-primary/40 bg-background/70 text-foreground transition-colors hover:border-primary hover:bg-primary/15 hover:text-primary"
+                  >
+                    <svg viewBox="0 0 24 24" className="size-5 fill-none stroke-current" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="3" y="5" width="18" height="14" rx="2" />
+                      <path d="M3 7l9 6 9-6" />
+                    </svg>
+                  </a>
+                </div>
+              </div>
+
               {/* Privacy & Data Notice (helpful for players and Play Store transparency) */}
               <div className="cyber-cut-sm flex flex-col gap-1.5 border border-primary/25 bg-background/55 px-3.5 py-3 text-left">
                 <p className="font-display text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">

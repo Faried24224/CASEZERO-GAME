@@ -88,7 +88,7 @@ export function BoardCard({ item }: { item: BoardItem }) {
           )}
         >
           <span className="relative block aspect-[4/5] overflow-hidden rounded-sm">
-            <Image src={character.image} alt="" fill sizes="170px" className="object-cover" draggable={false} />
+            <Image src={character.image} alt="" fill sizes="170px" className="object-cover object-top" draggable={false} />
           </span>
           <span className="mt-2 block text-center font-display text-sm font-bold uppercase leading-tight">
             {character.name}

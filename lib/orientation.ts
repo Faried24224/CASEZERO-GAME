@@ -22,7 +22,7 @@ type CaseZeroNativeWindow = Window & {
 }
 
 export function loadOrientationPref(): OrientationPref {
-  if (typeof window === 'undefined') return 'auto'
+  if (typeof window === 'undefined') return 'landscape'
   try {
     const raw = window.localStorage.getItem(ORIENTATION_STORAGE_KEY)
     if (raw === 'landscape' || raw === 'portrait' || raw === 'auto') {
@@ -31,25 +31,30 @@ export function loadOrientationPref(): OrientationPref {
   } catch {
     // ignore storage errors
   }
-  return 'auto'
+  return 'landscape'
 }
 
 export function saveOrientationPref(pref: OrientationPref): void {
   if (typeof window === 'undefined') return
   try {
     window.localStorage.setItem(ORIENTATION_STORAGE_KEY, pref)
+    document.documentElement.dataset.orientationPref = pref
   } catch {
     // ignore storage errors
   }
 }
 
-export async function applyOrientationPref(pref: OrientationPref): Promise<boolean> {
+export async function applyOrientationPref(
+  pref: OrientationPref,
+  options?: { allowFullscreen?: boolean },
+): Promise<boolean> {
+  const allowFullscreen = options?.allowFullscreen ?? true
   saveOrientationPref(pref)
   if (typeof window === 'undefined') return false
 
   let locked = false
 
-  // 1. Native Android Capacitor bridge if present on MainActivity
+  // 1. Native Android Capacitor/WebView bridge if present on MainActivity
   try {
     const nativeBridge = (window as CaseZeroNativeWindow).CaseZeroNative
     if (nativeBridge && typeof nativeBridge.setOrientation === 'function') {
@@ -82,7 +87,11 @@ export async function applyOrientationPref(pref: OrientationPref): Promise<boole
           return true
         } catch {
           // Try requesting fullscreen once and retrying if browser requires fullscreen for orientation lock
-          if (document.fullscreenElement === null && document.documentElement.requestFullscreen) {
+          if (
+            allowFullscreen &&
+            document.fullscreenElement === null &&
+            document.documentElement.requestFullscreen
+          ) {
             try {
               await document.documentElement.requestFullscreen()
               await orientation.lock(target)
@@ -104,7 +113,7 @@ export async function applyOrientationPref(pref: OrientationPref): Promise<boole
 export function syncSavedOrientation(): void {
   const pref = loadOrientationPref()
   if (pref !== 'auto') {
-    void applyOrientationPref(pref)
+    void applyOrientationPref(pref, { allowFullscreen: false })
   }
 }
 

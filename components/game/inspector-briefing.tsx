@@ -65,7 +65,7 @@ export function InspectorBriefing() {
         <div className="flex flex-col gap-4 rounded-sm border border-primary/40 bg-background/70 p-4 sm:flex-row">
           {rourke && (
             <div className="relative aspect-[3/4] w-28 shrink-0 overflow-hidden rounded-sm border border-primary/50 sm:w-32">
-              <Image src={rourke.image} alt={rourke.name} fill sizes="128px" className="object-cover" priority />
+              <Image src={rourke.image} alt={rourke.name} fill sizes="128px" className="object-cover object-top" priority />
             </div>
           )}
           <div className="flex min-w-0 flex-1 flex-col gap-2.5">
@@ -143,7 +143,7 @@ export function InspectorBriefing() {
                 className="flex items-start gap-3 rounded-sm border border-border bg-card p-3"
               >
                 <div className="relative h-16 w-12 shrink-0 overflow-hidden rounded-sm border border-accent/40">
-                  <Image src={s.image} alt={s.name} fill sizes="48px" className="object-cover" />
+                  <Image src={s.image} alt={s.name} fill sizes="48px" className="object-cover object-top" />
                 </div>
                 <div className="min-w-0">
                   <p className="truncate font-display text-sm font-bold uppercase text-foreground">{s.name}</p>

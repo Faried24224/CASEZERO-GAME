@@ -30,6 +30,11 @@ export function PwaLifecycle() {
 
   useEffect(() => {
     syncSavedOrientation()
+    const onFirstGesture = () => {
+      syncSavedOrientation()
+    }
+    window.addEventListener('pointerdown', onFirstGesture, { once: true, passive: true })
+
     const unsubDucking = audioAdapter.subscribe((status) => {
       ambientNoir.setDucked(status.state === 'playing' || status.state === 'loading')
     })
@@ -43,6 +48,7 @@ export function PwaLifecycle() {
     }
 
     return () => {
+      window.removeEventListener('pointerdown', onFirstGesture)
       unsubDucking()
       ambientNoir.setDucked(false)
     }

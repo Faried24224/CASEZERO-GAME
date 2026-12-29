@@ -80,7 +80,7 @@ export function HintModal() {
         <div className="flex items-start gap-3">
           {rourke && (
             <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-sm border border-primary/50">
-              <Image src={rourke.image} alt={rourke.name} fill sizes="64px" className="object-cover" />
+              <Image src={rourke.image} alt={rourke.name} fill sizes="64px" className="object-cover object-top" />
             </div>
           )}
           <div className="min-w-0 flex-1">

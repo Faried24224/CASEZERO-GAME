@@ -6,11 +6,11 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'Case Zero — Cyber Noir Detective',
     short_name: 'Case Zero',
     description:
-      'Examine evidence, interrogate suspects who might be lying, and solve six connected cyber-noir mysteries across Precinct 9.',
+      'Examine evidence, interrogate suspects who might be lying, and solve twenty connected cyber-noir mysteries across Precinct 9.',
     start_url: '/',
     scope: '/',
     display: 'fullscreen',
-    orientation: 'any',
+    orientation: 'landscape',
     background_color: '#0b121b',
     theme_color: '#0b121b',
     icons: [

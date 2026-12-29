@@ -140,7 +140,7 @@ function CharacterRow({ character }: { character: GenericCharacter }) {
           alt={`Portrait of ${character.name}`}
           width={48}
           height={48}
-          className="size-12 shrink-0 rounded-sm object-cover"
+          className="size-12 shrink-0 rounded-sm object-cover object-top"
         />
         <div className="min-w-0 flex-1">
           <p className="truncate font-display text-sm font-bold uppercase">{character.name}</p>

@@ -11,6 +11,9 @@ export type EmotionTag =
   | 'weary'
   | 'sharp'
   | 'cryptic'
+  | 'calm'
+  | 'smug'
+  | 'urgent'
 
 export type GeminiVoiceName =
   | 'Zephyr'

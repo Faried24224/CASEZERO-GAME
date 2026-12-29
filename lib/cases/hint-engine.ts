@@ -99,16 +99,16 @@ export function computeInspectorHint(params: {
       return `Rourke points at the depth chart: "Match the diver’s bell timestamp against surface valve commands. Sweep ${unexploredUnlockedLoc.name} next — ${unexploredUnlockedLoc.description.toLowerCase()}"`
     }
     if (bundle.id === 'cz-0015') {
-      return `Rourke points at the arena floor cables: "Watch the stage floor under Pod #2, Detective. Sweep ${unexploredUnlockedLoc.name} next — ${unexploredUnlockedLoc.description.toLowerCase()}"`
+      return `Rourke points at the scorched chair base: "Clean tox just clears drugs, Detective. Sweep ${unexploredUnlockedLoc.name} next — ${unexploredUnlockedLoc.description.toLowerCase()}"`
     }
     if (bundle.id === 'cz-0014') {
       return `Rourke taps the automated crane log: "No ghost swung that steel billet, Detective. Sweep ${unexploredUnlockedLoc.name} next — ${unexploredUnlockedLoc.description.toLowerCase()}"`
     }
     if (bundle.id === 'cz-0013') {
-      return `Rourke checks the ward breaker chart: "Follow the 40-second brownout, Detective. Sweep ${unexploredUnlockedLoc.name} next — ${unexploredUnlockedLoc.description.toLowerCase()}"`
+      return `Rourke checks the generator breaker chart: "Follow the 12-minute blackout, Detective. Sweep ${unexploredUnlockedLoc.name} next — ${unexploredUnlockedLoc.description.toLowerCase()}"`
     }
     if (bundle.id === 'cz-0012') {
-      return `Rourke peers past the glass dome: "Check who handled that rescue puffer before the gavel fell. Sweep ${unexploredUnlockedLoc.name} next — ${unexploredUnlockedLoc.description.toLowerCase()}"`
+      return `Rourke peers past the glass dome: "Check who handled that rescue puffer at Coat Check. Sweep ${unexploredUnlockedLoc.name} next — ${unexploredUnlockedLoc.description.toLowerCase()}"`
     }
     if (bundle.id === 'cz-0011') {
       return `Rourke taps the Frostbridge viaduct map: "Side doors stayed welded—look below the train frame. Sweep ${unexploredUnlockedLoc.name} next — ${unexploredUnlockedLoc.description.toLowerCase()}"`
@@ -192,16 +192,16 @@ export function computeInspectorHint(params: {
     return `Rourke closes the subsea ledger: "Every bulkhead is cleared, Detective. Compare Dive Bell #2’s 23:12 arrival against Valve 3C’s 23:08 activation from Surface Cabin #2 and Omar’s core canister."`
   }
   if (bundle.id === 'cz-0015') {
-    return `Rourke taps the finals match spectrogram: "Every booth is cleared, Detective. Pair Pod #2’s cut ground pin with the 160 BPM DMX strobe bridge and Viktor’s offshore debt."`
+    return `Rourke taps the arena wiring chart: "Every booth is cleared, Detective. Pair Pod B’s scorched chair rail with the 21:05 160-BPM understage relay and the $12M match-fixing ledger."`
   }
   if (bundle.id === 'cz-0014') {
-    return `Rourke closes the foundry log: "Every catwalk is cleared, Detective. Track whose keycard entered Sub-Panel 4B at 02:11, check Crane #4’s magnet drop, and trace the slag disposal audit."`
+    return `Rourke closes the foundry log: "Every gantry is cleared, Detective. Match the upward boot tear against Crane #2’s 22:18 magnet drop, Talia’s 21:55 gate exit, and the brittle alloy report."`
   }
   if (bundle.id === 'cz-0013') {
-    return `Rourke shuts the surgical chart: "Every ward is cleared, Detective. Match the 40-second stairwell brownout to who swapped Room 4B’s IV bag and harvested Kael’s optic drive."`
+    return `Rourke shuts the surgical chart: "Every ward is cleared, Detective. Match the 03:05 ICU voice buffer to Scrub Bay 2’s rigged potassium IV and Helena’s cartel extraction contract."`
   }
   if (bundle.id === 'cz-0012') {
-    return `Rourke sets the orchid bell jar down: "Every greenhouse wing is cleared, Detective. Trace the swapped bronchodilator cartridge back to the auction greenhouse mist bay."`
+    return `Rourke sets the orchid bell jar down: "Every wing is cleared, Detective. Match Booth 1’s synthetic peptide inhaler against VIP Coat Check’s 22:05 swap and Bench #CL-8’s stolen patent."`
   }
   if (bundle.id === 'cz-0011') {
     return `Rourke rolls up the Frostbridge map: "Every relay is cleared, Detective. Connect Car #3’s belly-hatch scoring to the Span 7 cargo drone radar and Desk #1’s manual CO2 override."`
@@ -298,46 +298,46 @@ export function getInspectorBriefingIntro(caseKey: CaseKey): {
   }
   if (caseKey === 'cz-0015') {
     return {
-      headline: 'Precinct 9 Cyber-Crime Brief — Valiant Cyber-Arena',
+      headline: 'Precinct 9 Cyber-Crime Brief — Apex Coliseum Esports',
       briefingLines: [
-        'Ten thousand fans watched it happen live, Detective. Pro captain Jin Park collapsed mid-match inside soundproof Pod #2 from a lethal electrical shock.',
-        'Pod #2 looks grounded on paper, yet someone clipped its chassis ground strap and rode 160-BPM strobe surges straight through his headset.',
-        'Follow the match replay waveform, check Team Coach Viktor’s betting ledger, and stop pinning glitches on rival teammates.',
+        'Ten thousand fans watched it happen live, Detective. Star prodigy Kaito Tanaka convulsed fatally inside soundproof Player Pod B from 340 volts straight up his chair frame.',
+        'Arena medics jumped to illegal neural stims, yet Kaito’s blood screen is zero—and somebody clipped a conditional 160-BPM ground-fault jumper onto the understage rack.',
+        'Play the halftime understage mic, check Viktor Kroll’s $12M match-fixing tablet, and check Coach Jin Park’s side cleanly.',
       ],
-      suspectLeadNote: 'Coach, Rival Prodigy, Stage Tech & League Caster Logged',
+      suspectLeadNote: 'Franchise Owner, Coach, Electrician & League Caster Logged',
     }
   }
   if (caseKey === 'cz-0014') {
     return {
-      headline: 'Precinct 9 Industrial Homicide — Ironworks Foundry Line 4',
+      headline: 'Precinct 9 Industrial Homicide — Vulkan Automated Foundry',
       briefingLines: [
-        'No ghosts in a steel mill, Detective. Union safety rep Caleb Mercer was crushed under a seven-ton steel billet after automated Overhead Crane #4 dropped load off schedule at 02:14.',
-        'Remote sensors say Crane #4 operated fully unmanned—yet Sub-Panel 4B shows a physical manual override bypass three minutes prior.',
-        'Trace whose maintenance badge actually entered Bay 4, inspect the crane telemetry box, and uncover what slag dumping audit Caleb held.',
+        'No ghosts in a steel mill, Detective. Union auditor Darius Cole vanished beside Crucible Pour Line 4 leaving a single torn work boot behind.',
+        'Management blames a reckless catwalk fall, yet Overhead Crane #2 swung unscheduled at 22:18 ninety seconds BEFORE any floor optical curtain tripped.',
+        'Play Crane Cab #2’s voice buffer, clear Talia Reyes’s 21:55 gate exit, and uncover what brittle armor-plate alloy failure report Cole carried.',
       ],
-      suspectLeadNote: 'Mill Manager, Crane Programmer, Foreman & Accountant Logged',
+      suspectLeadNote: 'Plant Director, Crane Operator, Shift Foreman & Union Advocate Logged',
     }
   }
   if (caseKey === 'cz-0013') {
     return {
-      headline: 'Precinct 9 ICU Inquiry — St. Jude Neuro-Trauma Wing',
+      headline: 'Precinct 9 ICU Inquiry — St. Jude Neural & Prosthetic Clinic',
       briefingLines: [
-        'A forty-second dark corridor, Detective. Protected federal witness Kael Sorin coded from fatal potassium arrest inside ICU Room 4B during an unscheduled floor brownout—missing an encrypted retinal optic chip.',
-        'Nurse Dev Kapoor ran routine triage nearby, yet somebody triggered the floor breaker deliberately to mask the bed swap.',
-        'Compare ward breaker resets against the pharmacy IV dispense stamp and check who paid off Wing Director Helena’s surgical debts.',
+        'A twelve-minute blackout down in the subterranean wing, Detective. Night surgeon Dr. Rowan Bell coded from potassium arrest inside Scrub Bay 2 while John Doe #44 vanished from ICU Bed 4.',
+        'Hospital brass blames a routine city substation sag, yet Backup Generator #2 tripped offline seconds after Bell refused an illegal cortical chip extraction.',
+        'Listen to ICU Bed 4’s voice buffer, check the Scrub Bay 2 narcotics log, and inspect Helena Cho’s vault safe.',
       ],
-      suspectLeadNote: 'Wing Director, Ward Nurse, Chief Surgeon & Federal Marshal Logged',
+      suspectLeadNote: 'Clinic Director, Night Resident, ICU Nurse & Facilities Tech Logged',
     }
   }
   if (caseKey === 'cz-0012') {
     return {
-      headline: 'Precinct 9 Botanical Brief — Conservatory Bio-Dome',
+      headline: 'Precinct 9 Botanical Brief — Veridian Bio-Dome',
       briefingLines: [
-        'Humid air hides clean evidence, Detective. Botanical collector Evelyn Ward collapsed from acute asphyxiation during the midnight Midnight-Orchid bidding inside the sealed bio-dome.',
-        'Her emergency rescue inhaler sat right in her clutch—only someone swapped her pressurized capsule for neuro-paralytic mist.',
-        'Trace who had private greenhouse lab clearance, audit the auction escrow rivalry, and match the swapped propellant batch.',
+        'Humid glass hides subtle poisons, Detective. Wealthy collector Alistair Crane collapsed inside sealed Bidding Booth #1 seconds after puffing his own rescue asthma inhaler.',
+        'Booth champagne and greenhouse orchid mist both tested clean—only Crane’s inhaler cartridge carried synthetic bradykinin allergen peptide.',
+        'Pull the 22:05 VIP Coat Check camera audio, verify auctioneer shill bids separately, and trace peptide Bench #CL-8 in the Tissue Lab.',
       ],
-      suspectLeadNote: 'Curator, Bidder Rival, Greenhouse Bot & Chemist Logged',
+      suspectLeadNote: 'Geneticist, Auctioneer, Niece & VIP Coat Valet Logged',
     }
   }
   if (caseKey === 'cz-0011') {

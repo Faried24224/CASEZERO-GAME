@@ -69,7 +69,7 @@ export async function fetchCloudUserState(uid: string): Promise<CloudUserState> 
     const q = query(
       collection(db, 'users', uid, 'caseSaves'),
       where('ownerId', '==', uid),
-      limit(10),
+      limit(25),
     )
     const snap = await getDocs(q)
     for (const d of snap.docs) {

@@ -11,7 +11,7 @@ service cloud.firestore {
     }
 
     function isValidCaseKey(k) {
-      return k is string && (k == 'cz-0001' || k == 'cz-0002' || k == 'cz-0003' || k == 'cz-0004' || k == 'cz-0005');
+      return k is string && k.matches('^cz-00(0[1-9]|1[0-9]|20)$');
     }
 
     function incoming() {
@@ -78,7 +78,7 @@ service cloud.firestore {
         && isValidCaseKey(data.activeCaseKey)
         && data.totalSolved is int
         && data.totalSolved >= 0
-        && data.totalSolved <= 10
+        && data.totalSolved <= 20
         && data.bestScore is int
         && data.bestScore >= 0
         && data.bestScore <= 100

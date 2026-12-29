@@ -46,7 +46,7 @@ export const CASE_0006_BUNDLE: GenericCaseBundle = {
         'Escalating financial dispute and unpaid underground loans.',
         'Panic over being framed after earlier public threats.',
       ],
-      defaultStatus: 'suspect',
+      defaultStatus: 'under_scrutiny',
       greeting:
         '*He rests both hands flat on the interrogation table and fixes a cold stare across the glass.* I collect debts, Detective. I don’t waste time answering fishing expeditions. What do you want?',
       isSuspect: true,
@@ -92,7 +92,7 @@ export const CASE_0006_BUNDLE: GenericCaseBundle = {
       possibleMotives: [
         'Protecting Echelon Tower’s luxury reputation after a high-profile death.',
       ],
-      defaultStatus: 'person_of_interest',
+      defaultStatus: 'active_lead',
       greeting:
         '*She folds her hands neatly over the brass folder.* Echelon Tower is cooperating fully with your inquiry, Detective. Just remember — administrative errors happen, and they aren’t crimes.',
       isSuspect: true,
@@ -131,7 +131,7 @@ export const CASE_0006_BUNDLE: GenericCaseBundle = {
       possibleMotives: [
         'Hiding a procedural maintenance violation to avoid dismissal.',
       ],
-      defaultStatus: 'person_of_interest',
+      defaultStatus: 'active_lead',
       greeting:
         '*He sets his security keycard beside the monitor.* You got the files I was cleared to pull, Detective. Ask your questions straight — I’ve had a long night.',
       isSuspect: true,
@@ -171,7 +171,7 @@ export const CASE_0006_BUNDLE: GenericCaseBundle = {
         'Stepped into the 9th-floor corridor around 21:24 — later than she first admitted.',
       ],
       possibleMotives: ['Avoiding personal embarrassment over an unrelated late-night call.'],
-      defaultStatus: 'person_of_interest',
+      defaultStatus: 'active_lead',
       greeting:
         '*She wraps her arms loosely across her sweater.* I told the officer downstairs everything I heard. I didn’t see anyone go inside 909 — just voices through the wall.',
       isSuspect: true,
@@ -211,7 +211,7 @@ export const CASE_0006_BUNDLE: GenericCaseBundle = {
         'Sent a quiet last-resort transfer that cleared on Dec 28 at 19:05.',
       ],
       possibleMotives: ['Keeping the extent of his financial support hidden from family.'],
-      defaultStatus: 'person_of_interest',
+      defaultStatus: 'active_lead',
       greeting:
         '*He adjusts his wire-frame glasses with a quiet sigh.* I know how Adrian lived, Detective. I tried to pull him out years ago. Are you telling me someone finally hurt him?',
       isSuspect: true,

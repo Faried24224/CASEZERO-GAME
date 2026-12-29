@@ -2,11 +2,15 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import {
+  Cloud,
+  Loader2,
+  LogOut,
   Maximize2,
   MessageSquareText,
   Mic,
   Minimize2,
   Music,
+  RefreshCw,
   RotateCw,
   SkipBack,
   SkipForward,
@@ -14,6 +18,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react'
+import { useFirebase } from '@/components/firebase/firebase-provider'
 import {
   audioAdapter,
   getSavedVoiceVolume,
@@ -31,6 +36,7 @@ import {
   type OrientationPref,
 } from '@/lib/orientation'
 import { cn } from '@/lib/utils'
+import { useGame } from './game-provider'
 import { Modal } from './modal'
 
 function SettingToggleRow({
@@ -133,6 +139,8 @@ function VolumeSliderBar({
 }
 
 export function SettingsModal({ onClose }: { onClose: () => void }) {
+  const { syncNow } = useGame()
+  const { user, signingIn, cloudSyncing, lastSyncedAt, syncError, signIn, signOut } = useFirebase()
   const [ambientState, setAmbientState] = useState<AmbientSnapshot>(() => ambientNoir.snapshot)
   const [sfxEnabled, setSfxEnabled] = useState<boolean>(() => isUiSfxEnabled())
   const [voiceMuted, setVoiceMuted] = useState<boolean>(() => audioAdapter.getStatus().muted)
@@ -178,15 +186,78 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
     <Modal title="Settings" onClose={onClose}>
       <div className="flex flex-col gap-3">
         <p className="text-xs leading-relaxed text-muted-foreground">
-          Adjust music, sound effects, and character voice playback. Your choices save automatically on this device.
+          Adjust music, sound effects, voice playback, and cross-device cloud saves.
         </p>
+
+        {/* Cloud Save & Cross-Device Sync */}
+        <div className="flex flex-col gap-2.5 rounded-sm border border-primary/35 bg-primary/5 px-3.5 py-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 items-start gap-3">
+              <Cloud className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+              <div className="min-w-0">
+                <p className="font-display text-xs font-semibold uppercase tracking-wider text-foreground">
+                  Cloud Save &amp; Sync
+                </p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+                  {user
+                    ? `Signed in as ${user.email ?? 'your account'}.${lastSyncedAt ? ` Last synced at ${lastSyncedAt}.` : ' Progress syncs automatically across devices.'}`
+                    : 'Sign in with Google to back up progress across all 20 cases and continue on other devices.'}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {syncError && (
+            <p className="text-[11px] leading-relaxed text-accent">{syncError}</p>
+          )}
+
+          {user ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void syncNow()}
+                disabled={cloudSyncing}
+                className="cyber-cut-sm inline-flex items-center gap-1.5 border border-primary/60 bg-background/80 px-3 py-1.5 font-display text-[10px] font-semibold uppercase tracking-wider text-primary transition-colors hover:bg-primary/15 disabled:opacity-60"
+              >
+                {cloudSyncing ? (
+                  <Loader2 className="size-3 animate-spin" aria-hidden="true" />
+                ) : (
+                  <RefreshCw className="size-3" aria-hidden="true" />
+                )}
+                <span>{cloudSyncing ? 'Syncing…' : 'Sync Now'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void signOut()}
+                className="cyber-cut-sm inline-flex items-center gap-1.5 border border-border bg-background/70 px-3 py-1.5 font-display text-[10px] font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+              >
+                <LogOut className="size-3" aria-hidden="true" />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void signIn()}
+              disabled={signingIn}
+              className="cyber-cut-sm inline-flex w-fit items-center gap-1.5 bg-primary px-3.5 py-1.5 font-display text-[10px] font-bold uppercase tracking-wider text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+            >
+              {signingIn ? (
+                <Loader2 className="size-3 animate-spin" aria-hidden="true" />
+              ) : (
+                <Cloud className="size-3" aria-hidden="true" />
+              )}
+              <span>{signingIn ? 'Signing In…' : 'Sign In to Sync Progress'}</span>
+            </button>
+          )}
+        </div>
 
         {/* Background Music */}
         <div className="flex flex-col gap-2">
           <SettingToggleRow
             icon={<Music className="size-4" aria-hidden="true" />}
-            title="Neon Synth Music"
-            description="8 original cyber-noir synthwave tracks (ducks automatically during voices)."
+            title="Noir Background Music"
+            description="8 distinct soothing crime-thriller tracks — rain piano, midnight Rhodes, strings, kalimba, lofi & bells."
             checked={musicOn}
             onToggle={() => ambientNoir.toggle()}
           />

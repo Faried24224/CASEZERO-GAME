@@ -182,7 +182,7 @@ export function CharacterDossier() {
                     alt=""
                     width={36}
                     height={36}
-                    className="size-9 shrink-0 rounded-sm object-cover"
+                    className="size-9 shrink-0 rounded-sm object-cover object-top"
                   />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-display text-xs font-bold uppercase">{ch.name}</span>
@@ -229,7 +229,7 @@ export function CharacterDossier() {
                       alt={`Portrait of ${selected.name}`}
                       fill
                       sizes="128px"
-                      className="object-cover"
+                      className="object-cover object-top"
                     />
                   </div>
                   <div className="flex min-w-0 flex-1 flex-col gap-2">

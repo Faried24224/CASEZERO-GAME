@@ -111,10 +111,10 @@ export function GameHeader() {
             aria-pressed={ambientOn}
             title={
               ambientOn
-                ? `Playing: ${ambientState.trackTitle} (${ambientState.trackSubtitle}) — auto-switches every 90s. Click to mute.`
-                : 'Play evolving cyber-noir neon synth music (changes every 90s, $0)'
+                ? `Playing: ${ambientState.trackTitle} (${ambientState.trackSubtitle}) — auto-switches every 2 min. Click to mute.`
+                : 'Play soothing background music (8 distinct ambient, piano & lofi tracks)'
             }
-            aria-label={ambientOn ? 'Mute ambient neon music' : 'Play ambient neon music'}
+            aria-label={ambientOn ? 'Mute soothing background music' : 'Play soothing background music'}
             className={cn(
               'cyber-cut-sm-alt flex items-center gap-1 border px-2.5 py-1.5 font-display text-xs font-semibold uppercase tracking-wider transition-colors',
               ambientOn
@@ -123,14 +123,14 @@ export function GameHeader() {
             )}
           >
             {ambientOn ? <Zap className="size-3.5" aria-hidden="true" /> : <ZapOff className="size-3.5" aria-hidden="true" />}
-            <span className="hidden sm:inline">Neon</span>
+            <span className="hidden sm:inline">Music</span>
           </button>
           {ambientOn && (
             <button
               type="button"
               onClick={() => ambientNoir.nextTrack()}
-              title={`Now playing: ${ambientState.trackTitle}. Skip to next neon track`}
-              aria-label="Next neon track"
+              title={`Now playing: ${ambientState.trackTitle}. Skip to next soothing track`}
+              aria-label="Next track"
               className="cyber-cut-sm border border-primary/40 bg-background/50 p-1.5 text-primary transition-colors hover:bg-primary/15"
             >
               <SkipForward className="size-3.5" aria-hidden="true" />

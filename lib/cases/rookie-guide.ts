@@ -166,16 +166,16 @@ export function computeRookieGuide(input: RookieGuideInput): RookieGuideState {
       'Play Car #3’s Intercom & Dispatch Audio to hear Guard Caleb Ward right before manual CO2 fired.'
   } else if (caseKey === 'cz-0012') {
     step3Instruction =
-      'Listen to the Bio-Dome Auction Gavel & Distress Audio to pinpoint when Evelyn’s inhaler failed.'
+      'Play VIP Coat Check’s Camera & Audio mic to catch who stepped out and snapped a new pod into Crane’s coat.'
   } else if (caseKey === 'cz-0013') {
     step3Instruction =
-      'Play the ICU Telemetry & Brownout Dispatch Audio to time the 40-second stairwell blackout.'
+      'Play ICU Bed 4’s Monitor & Voice Buffer to hear Dr. Bell refuse the extraction before Backup Generator #2 tripped.'
   } else if (caseKey === 'cz-0014') {
     step3Instruction =
-      'Inspect Line 4 Crane & Catwalk Audio to separate automated relays from manual lever overrides.'
+      'Inspect Overhead Crane #2’s Cab Audio to verify who operated Magnet #2 at 22:18 after Talia badged out.'
   } else if (caseKey === 'cz-0015') {
     step3Instruction =
-      'Run the Pod #2 Arena Audio & DMX Sync capture to spot the 160-BPM ground surge.'
+      'Run Understage Power Rack’s Halftime Audio to catch Viktor coercing Maya to wire the 160-BPM ground shunt.'
   } else if (caseKey === 'cz-0016') {
     step3Instruction =
       'Listen to Chamber C’s Subsea Hydrophone Loop to catch Nora’s final core report before Valve 3C locked.'
@@ -282,10 +282,10 @@ export function computeRookieGuide(input: RookieGuideInput): RookieGuideState {
     'cz-0018': 'Once Bay 2’s USB log, the signed 0m hex dump, and the Zurich $18M warning match, complete the six Orbit Drop conclusions.',
     'cz-0017': 'Once Exhibit Vol. IX’s zirconia dust, Gate B’s clerk cart log, and the dictation loop lock together, file the six Chambers 3 findings.',
     'cz-0016': 'Once Dive Bell #2 timestamps, Cabin #2 Valve 3C commands, and Omar’s core canister match, file the six Sector 9 conclusions.',
-    'cz-0015': 'Once Pod #2’s cut ground pin, the 160-BPM strobe bridge, and Viktor’s match-fixing debt align, submit the six Arena findings.',
-    'cz-0014': 'Once Sub-Panel 4B’s manual bypass, Crane #4 telemetry, and the slag audit line up, complete the six Foundry determinations.',
-    'cz-0013': 'Once the 40-second stairwell brownout, potassium IV swap, and optic-chip trail align, submit the six ICU determinations.',
-    'cz-0012': 'Once the swapped rescue inhaler batch, mist greenhouse logs, and auction rivalry lock together, file the six Bio-Dome findings.',
+    'cz-0015': 'Once Pod B’s scorched ground cable, the 21:05 160-BPM understage audio, and the $12M bet ledger align, submit the six Coliseum findings.',
+    'cz-0014': 'Once the upward boot tear, Crane Cab #2’s 22:18 audio, and the brittle armor alloy report line up, complete the six Foundry determinations.',
+    'cz-0013': 'Once the 03:05 ICU voice buffer, Scrub Bay 2 potassium swap, and Helena’s cartel contract align, submit the six St. Jude determinations.',
+    'cz-0012': 'Once the swapped peptide inhaler cartridge, VIP Coat Check audio, and Bench #CL-8’s patent suit lock together, file the six Bio-Dome findings.',
     'cz-0011': 'Once Car #3’s belly hatch, Span 7 cargo drone radar, and Desk #1’s CO2 purge lock together, file the six Convoy conclusions.',
     'cz-0010': 'Once the pneumatic SOS taps pinpoint where Gideon is trapped and who hijacked the chimes, file the six rescue conclusions on the right.',
     'cz-0009': 'Once pre-fire trauma, Cue #44 origin, and the $14M bond trail lock together, submit the six arson determinations on the right.',

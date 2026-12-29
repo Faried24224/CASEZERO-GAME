@@ -297,17 +297,17 @@ function ChatWindow({ characterId }: { characterId: string }) {
     audioAdapter.speak(text, voiceProfile, voiceProfile.defaultEmotion, msgId).catch(() => {})
   }
 
-  const toggleMic = async () => {
+  const toggleMic = () => {
     if (!micSupported) return
     if (listening) {
-      await speechInputAdapter.stopListening()
+      void speechInputAdapter.stopListening()
       setListening(false)
       return
     }
     audioAdapter.stop()
     setMicError(null)
     setListening(true)
-    await speechInputAdapter.startListening(
+    void speechInputAdapter.startListening(
       (transcript, isFinal) => {
         setInput(transcript)
         if (isFinal) {
@@ -379,7 +379,7 @@ function ChatWindow({ characterId }: { characterId: string }) {
             width={40}
             height={40}
             className={cn(
-              'cyber-cut-sm shrink-0 border border-primary/40 object-cover',
+              'cyber-cut-sm shrink-0 border border-primary/40 object-cover object-top',
               compactHeight ? 'size-7' : 'size-10',
             )}
           />
@@ -448,7 +448,7 @@ function ChatWindow({ characterId }: { characterId: string }) {
             .join('')
           if (!text) return null
           const mine = m.role === 'user'
-          const evidenceMatch = mine ? text.match(/^\[Presents Evidence:\s*([^\]]+)\]\s*(.*)$/s) : null
+          const evidenceMatch = mine ? text.match(/^\[Presents Evidence:\s*([^\]]+)\]\s*([\s\S]*)$/) : null
           const isEvidenceCard = Boolean(evidenceMatch)
           const presentedClue = evidenceMatch
             ? activeCase.clues.find((c) => c.title.toLowerCase() === evidenceMatch[1].trim().toLowerCase())

@@ -64,6 +64,9 @@ const EMOTION_DELIVERY_HINTS: Record<EmotionTag, string> = {
   weary: 'world-weary, unhurried candor',
   sharp: 'crisp, alert, direct delivery',
   cryptic: 'low, close-mic, calm understatement',
+  calm: 'grounded, calm, reassuring cadence',
+  smug: 'polished, self-assured, subtly condescending poise',
+  urgent: 'focused, brisk, determined energy',
 }
 
 type SynthesizedAudio = { wav: Buffer; mimeType: string; model: TtsModelName }
