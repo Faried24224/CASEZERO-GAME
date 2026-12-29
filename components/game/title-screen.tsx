@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import { useState } from 'react'
-import { ArrowRight, BookOpen, CheckCircle2, Info, Lock, Play, Settings, Sparkles } from 'lucide-react'
+import { ArrowRight, BookOpen, CheckCircle2, Info, Lock, LogOut, Play, Settings, Sparkles } from 'lucide-react'
 import { PwaInstallButton } from '@/components/pwa/pwa-support'
 import { CASE_REGISTRY, careerRankFromTotal, isCaseUnlocked } from '@/lib/cases/registry'
 import { CityBackdrop } from './city-backdrop'
@@ -19,8 +19,32 @@ export function TitleScreen() {
   const { showTitle, creditsOpen, accepted, career, dispatch } = useGame()
   const [aboutOpen, setAboutOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [exitConfirmOpen, setExitConfirmOpen] = useState(false)
+  const [exited, setExited] = useState(false)
 
   if (!showTitle || creditsOpen) return null
+
+  const handleExit = () => {
+    setExitConfirmOpen(false)
+    try {
+      const nativeBridge = (window as Window & { CaseZeroNative?: { exitApp?: () => void } }).CaseZeroNative
+      if (nativeBridge && typeof nativeBridge.exitApp === 'function') {
+        nativeBridge.exitApp()
+        return
+      }
+    } catch {
+      // fall through to web close
+    }
+    try {
+      if (document.fullscreenElement) {
+        void document.exitFullscreen().catch(() => {})
+      }
+      window.close()
+    } catch {
+      // browsers may block script close on normal tabs
+    }
+    setExited(true)
+  }
 
   const overallRank = careerRankFromTotal(career.totalSolved, career.bestScore)
   const allSolved = career.totalSolved >= CASE_REGISTRY.length
@@ -178,6 +202,25 @@ export function TitleScreen() {
               </span>
             </button>
           </nav>
+        </div>
+
+        {/* Bottom-left Exit bar — 3/4 scale (half + quarter) of the right-hand bars */}
+        <div className="mb-1 mr-auto mt-auto self-end sm:mb-2 [@media(max-height:540px)]:mb-0 order-first">
+          <button
+            type="button"
+            onClick={() => setExitConfirmOpen(true)}
+            aria-label="Exit Case Zero"
+            className="group cyber-btn-help-glow relative w-[132px] cursor-pointer transition-[filter,transform] duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [@media(max-height:540px)]:w-[120px]"
+          >
+            <span className="cyber-cut-bar-alt block bg-gradient-to-br from-accent/75 via-accent/40 to-primary/30 p-[1.5px] transition-colors group-hover:from-accent group-hover:to-accent/65">
+              <span className="cyber-cut-bar-alt relative flex h-[27px] items-center justify-center gap-1 overflow-hidden bg-[oklch(0.16_0.02_245_/_82%)] px-2.5 font-display text-[9px] font-semibold uppercase tracking-[0.16em] text-foreground backdrop-blur-sm transition-colors group-hover:bg-[oklch(0.21_0.035_325_/_88%)] group-hover:text-accent [@media(max-height:540px)]:h-[21px] [@media(max-height:540px)]:text-[8px]">
+                <span aria-hidden="true" className="pointer-events-none absolute inset-x-2 top-[2px] h-px bg-accent/30" />
+                <span aria-hidden="true" className="cyber-sheen-subtle" />
+                <LogOut className="relative size-2.5 shrink-0 text-accent" aria-hidden="true" />
+                <span className="relative">Exit</span>
+              </span>
+            </span>
+          </button>
         </div>
       </main>
 
@@ -424,6 +467,59 @@ export function TitleScreen() {
       )}
 
       {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
+
+      {exitConfirmOpen && (
+        <Modal title="Exit Case Zero" onClose={() => setExitConfirmOpen(false)}>
+          <div className="flex flex-col gap-4">
+            <p className="text-sm leading-relaxed text-foreground/90">
+              Your progress is saved on this device{accepted ? ' automatically' : ''}. Leave Precinct 9 for now?
+            </p>
+            <div className="cyber-bar-edge-top flex items-center justify-end gap-2 pt-3">
+              <button
+                type="button"
+                onClick={() => setExitConfirmOpen(false)}
+                className="cyber-cut-sm border border-border bg-background/60 px-4 py-1.5 font-display text-xs font-semibold uppercase tracking-wider text-foreground transition-colors hover:border-primary/60 hover:text-primary"
+              >
+                Stay
+              </button>
+              <button
+                type="button"
+                onClick={handleExit}
+                className="cyber-cut-bar flex items-center gap-1.5 bg-accent px-4 py-1.5 font-display text-xs font-bold uppercase tracking-wider text-accent-foreground transition-opacity hover:opacity-90"
+              >
+                <LogOut className="size-3.5" aria-hidden="true" />
+                Exit
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {exited && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Session Closed"
+          className="fixed inset-0 z-[80] flex flex-col items-center justify-center gap-4 bg-[#050911]/95 px-6 text-center backdrop-blur-md"
+        >
+          <p className="font-display text-[10px] font-semibold uppercase tracking-[0.32em] text-accent">
+            Precinct 9 · Offline
+          </p>
+          <h2 className="font-display text-2xl font-bold uppercase tracking-[0.18em] text-foreground sm:text-3xl">
+            Session Closed
+          </h2>
+          <p className="max-w-sm text-xs leading-relaxed text-muted-foreground sm:text-sm">
+            It is safe to close this browser tab or app window. Your investigation progress has been saved.
+          </p>
+          <button
+            type="button"
+            onClick={() => setExited(false)}
+            className="cyber-cut-bar mt-2 border border-primary/60 bg-primary/15 px-5 py-2 font-display text-xs font-semibold uppercase tracking-[0.18em] text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
+          >
+            Return to Title
+          </button>
+        </div>
+      )}
     </div>
   )
 }
