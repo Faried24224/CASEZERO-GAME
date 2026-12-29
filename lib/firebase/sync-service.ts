@@ -21,7 +21,7 @@ import {
   type CloudCaseSavePayload,
   type CloudUserProfilePayload,
 } from './cloud-sync'
-import { handleFirestoreError, OperationType } from './errors'
+import { FirestoreOfflineError, handleFirestoreError, OperationType } from './errors'
 import type { CaseKey } from '@/lib/cases/types'
 
 export type CloudUserState = {
@@ -40,6 +40,10 @@ function toMillis(value: unknown): number {
 export async function fetchCloudUserState(uid: string): Promise<CloudUserState> {
   const userPath = `users/${uid}`
   const savesPath = `users/${uid}/caseSaves`
+
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    throw new FirestoreOfflineError('Failed to get document because the client is offline.', OperationType.GET, userPath)
+  }
 
   let profile: CloudUserState['profile'] = null
   try {
@@ -111,6 +115,9 @@ export async function upsertCloudUserProfile(
   input: Omit<CloudUserProfilePayload, 'ownerId'>,
 ): Promise<boolean> {
   const userPath = `users/${uid}`
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    throw new FirestoreOfflineError('Client is offline.', OperationType.WRITE, userPath)
+  }
   const clean = sanitizeUserProfilePayload({ ...input, ownerId: uid })
   const ref = doc(db, 'users', uid)
 

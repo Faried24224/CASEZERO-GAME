@@ -8,6 +8,7 @@ import {
   upsertCloudCaseSave,
   type CloudUserState,
 } from '@/lib/firebase/sync-service'
+import { isFirestoreOfflineError } from '@/lib/firebase/errors'
 import type { CloudCaseSavePayload, CloudUserProfilePayload } from '@/lib/firebase/cloud-sync'
 
 type FirebaseContextValue = {
@@ -30,9 +31,15 @@ type FirebaseContextValue = {
 const FirebaseContext = createContext<FirebaseContextValue | null>(null)
 
 function friendlyAuthMessage(err: unknown): string {
+  if (isFirestoreOfflineError(err)) return 'Offline — local progress saved cleanly.'
   const msg = err instanceof Error ? err.message : String(err)
   if (msg.includes('popup-closed-by-user')) return 'Sign-in cancelled before completion.'
-  if (msg.includes('popup-blocked')) return 'Browser blocked the sign-in window. Allow popups to link cloud saves.'
+  if (msg.includes('popup-blocked')) return 'Browser blocked the sign-in window. Allow popups (or open in Chrome/Safari) to link cloud saves.'
+  if (msg.includes('unauthorized-domain')) return 'This domain is not yet allowed for Google Sign-In in Firebase Auth.'
+  if (msg.includes('operation-not-supported-in-this-environment') || msg.includes('web-storage-unsupported')) {
+    return 'This embedded browser blocked sign-in cookies. Open the game directly in Chrome or Safari to sync.'
+  }
+  if (msg.includes('disallowed_useragent')) return 'Google blocks sign-in inside in-app browsers. Open in Chrome or Safari to sync.'
   if (msg.includes('offline')) return 'Offline — local progress saved cleanly.'
   if (msg.startsWith('{')) return 'Cloud sync permission check failed. Local precinct save remains active.'
   return 'Could not connect to cloud sync right now. Local progress stays safe.'
@@ -85,6 +92,10 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
     async (explicitUid?: string): Promise<CloudUserState | null> => {
       const activeUser = explicitUid ? { uid: explicitUid, emailVerified: true } : user
       if (!activeUser || !activeUser.emailVerified) return null
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        setSyncError('Offline — local progress saved cleanly.')
+        return null
+      }
       setCloudSyncing(true)
       setSyncError(null)
       try {
@@ -107,6 +118,10 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       save: Omit<CloudCaseSavePayload, 'ownerId'>,
     ): Promise<boolean> => {
       if (!user || !user.emailVerified) return false
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        setSyncError('Offline — local progress saved cleanly.')
+        return false
+      }
       setCloudSyncing(true)
       setSyncError(null)
       try {

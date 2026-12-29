@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import {
   DIFFICULTY_CONFIG,
   type AlibiStatus,
@@ -921,9 +921,31 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, 'cz-0001' as CaseKey, (k) => initialStateForCase(k))
   const hydratedRef = useRef(false)
   const pulledUidRef = useRef<string | null>(null)
+  const pullSucceededUidRef = useRef<string | null>(null)
   const lastPushedSigRef = useRef<string>('')
+  const [onlineRetry, setOnlineRetry] = useState(0)
 
   const { user, authReady, pullCloudState, pushCloudState } = useFirebase()
+
+  useEffect(() => {
+    const triggerRetryIfNeeded = () => {
+      if (user && pullSucceededUidRef.current !== user.uid) {
+        pulledUidRef.current = null
+        setOnlineRetry((n) => n + 1)
+      }
+    }
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        triggerRetryIfNeeded()
+      }
+    }
+    window.addEventListener('online', triggerRetryIfNeeded)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      window.removeEventListener('online', triggerRetryIfNeeded)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+  }, [user])
 
   // Hydrate persisted active case, profile, career, and daily hint cleanly on client after mount
   useEffect(() => {
@@ -1061,21 +1083,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
     user?.displayName,
   ])
 
-  // One-time cloud pull & smart merge when authenticated with verified email
-  useEffect(() => {
-    if (!authReady || !hydratedRef.current) return
-    if (!user || !user.emailVerified) {
-      pulledUidRef.current = null
-      return
-    }
-    if (pulledUidRef.current === user.uid) return
-    pulledUidRef.current = user.uid
-
-    let cancelled = false
-    void (async () => {
-      const cloud = await pullCloudState(user.uid)
-      if (cancelled || !cloud) return
-
+  const applyCloudSnapshot = useCallback(
+    (cloud: NonNullable<Awaited<ReturnType<typeof pullCloudState>>>) => {
       const resolvedProfile: PlayerProfile | null =
         state.playerProfile ??
         (cloud.profile
@@ -1154,12 +1163,33 @@ export function GameProvider({ children }: { children: ReactNode }) {
       if (targetActiveKey && mergedActiveSlice) {
         dispatch({ type: 'switchCase', caseKey: targetActiveKey, hydrated: mergedActiveSlice })
       }
+    },
+    [state.playerProfile, state.caseKey, state.accepted, state.career.solvedCases],
+  )
+
+  // One-time cloud pull & smart merge when authenticated with verified email
+  useEffect(() => {
+    if (!authReady || !hydratedRef.current) return
+    if (!user || !user.emailVerified) {
+      pulledUidRef.current = null
+      pullSucceededUidRef.current = null
+      return
+    }
+    if (pulledUidRef.current === user.uid) return
+    pulledUidRef.current = user.uid
+
+    let cancelled = false
+    void (async () => {
+      const cloud = await pullCloudState(user.uid)
+      if (cancelled || !cloud) return
+      pullSucceededUidRef.current = user.uid
+      applyCloudSnapshot(cloud)
     })()
 
     return () => {
       cancelled = true
     }
-  }, [authReady, user, pullCloudState, state.playerProfile, state.caseKey, state.accepted, state.career.solvedCases])
+  }, [authReady, user, pullCloudState, applyCloudSnapshot, onlineRetry])
 
   // Debounced milestone-only cloud sync (>= 3000ms) — never triggers on board drag or keystrokes
   const milestoneSignature = useMemo(() => {
@@ -1219,10 +1249,19 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const syncNow = useCallback(async (): Promise<boolean> => {
     if (!user || !user.emailVerified) return false
+    const cloud = await pullCloudState(user.uid)
+    if (cloud) {
+      pullSucceededUidRef.current = user.uid
+      pulledUidRef.current = user.uid
+      applyCloudSnapshot(cloud)
+    }
+    if (!state.playerProfile || !state.accepted) {
+      return Boolean(cloud)
+    }
     const { profilePayload, savePayload } = buildCloudPayloads()
     lastPushedSigRef.current = milestoneSignature
     return pushCloudState(profilePayload, savePayload)
-  }, [user, buildCloudPayloads, milestoneSignature, pushCloudState])
+  }, [user, pullCloudState, applyCloudSnapshot, state.playerProfile, state.accepted, buildCloudPayloads, milestoneSignature, pushCloudState])
 
   useEffect(() => {
     if (!state.discoveryNotice) return

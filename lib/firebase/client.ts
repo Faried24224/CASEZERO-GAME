@@ -7,7 +7,6 @@ import {
   getDocFromServer,
   getFirestore,
   initializeFirestore,
-  setLogLevel,
   type Firestore,
 } from 'firebase/firestore'
 import firebaseConfig from '../../firebase-applet-config.json'
@@ -18,7 +17,7 @@ function createFirestoreInstance(): Firestore {
   try {
     return initializeFirestore(
       app,
-      { experimentalAutoDetectLongPolling: true },
+      { experimentalForceLongPolling: true },
       firebaseConfig.firestoreDatabaseId,
     )
   } catch {
@@ -40,17 +39,14 @@ export async function testFirestoreConnection(): Promise<void> {
     return
   }
   connectionTested = true
-  setLogLevel('silent')
   try {
     await getDocFromServer(doc(db, 'test', 'connection'))
   } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
+    if (error instanceof Error && error.message.toLowerCase().includes('client is offline')) {
       console.warn(
         'Firestore connection check: client is currently offline; local precinct saves remain active.',
       )
     }
-  } finally {
-    setLogLevel('error')
   }
 }
 
